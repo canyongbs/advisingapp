@@ -44,6 +44,7 @@ use AdvisingApp\Form\Filament\Blocks\EducatableEmailFormFieldBlock;
 use AdvisingApp\Form\Filament\Blocks\EducatableNameFormFieldBlock;
 use AdvisingApp\Form\Filament\Blocks\EducatablePhoneNumberFormFieldBlock;
 use AdvisingApp\Form\Filament\Blocks\EducatableUploadFormFieldBlock;
+use AdvisingApp\Form\Filament\Blocks\PasswordFormFieldBlock;
 use AdvisingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AdvisingApp\Form\Models\Form;
 use AdvisingApp\Form\Models\FormFieldSubmission;
@@ -52,7 +53,9 @@ use AdvisingApp\Form\Models\Submission;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationForm;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationFormFieldSubmission;
 use AdvisingApp\Prospect\Models\Prospect;
+use App\Features\PasswordFormFieldFeature;
 use App\Settings\ImportSettings;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -81,6 +84,19 @@ class ProcessSubmissionField
             assert($fieldSubmission instanceof FormFieldSubmission || $fieldSubmission instanceof ApplicationFieldSubmission || $fieldSubmission instanceof EventRegistrationFormFieldSubmission);
 
             $this->attachUploads($submission, $fieldSubmission, $response);
+        }
+
+        if (
+            PasswordFormFieldFeature::active()
+            && $field
+            && $field->type === PasswordFormFieldBlock::type()
+            && is_string($response)
+            && filled($response)
+        ) {
+            $fieldSubmission = $field->pivot; /** @phpstan-ignore property.notFound */
+            assert($fieldSubmission instanceof Model);
+
+            app(AttachSubmissionSecret::class)($submission, $fieldSubmission, $response);
         }
 
         if ($field && $field->type === EducatableUploadFormFieldBlock::type() && is_array($response)) {
