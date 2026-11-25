@@ -195,6 +195,32 @@ class OrganizationForm
                     ])
                     ->columns()
                     ->columnSpanFull(),
+                Section::make('Domains')
+                    ->schema([
+                        Repeater::make('domains')
+                            ->hiddenLabel()
+                            ->table([
+                                TableColumn::make('Domain'),
+                            ])
+                            ->schema([
+                                TextInput::make('domain')
+                                    ->label('Domain')
+                                    ->required()
+                                    ->maxLength(255)
+                                    ->regex(Organization::DOMAIN_PATTERN)
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(fn (?string $state, Set $set) => $set('domain', filled($state) ? Str::lower($state) : $state))
+                                    ->distinct()
+                                    ->validationMessages([
+                                        'distinct' => 'This :attribute is already in use and may not be used a second time.',
+                                    ])
+                                    ->rule(fn (?Organization $record): UniqueOrganizationDomain => new UniqueOrganizationDomain($record?->getKey())),
+                            ])
+                            ->defaultItems(0)
+                            ->reorderable(false)
+                            ->addActionLabel('Add domain'),
+                    ])
+                    ->columnSpanFull(),
             ]);
     }
 }
