@@ -57,9 +57,6 @@ use function Tests\asSuperAdmin;
 
 beforeEach(function (): void {
     asSuperAdmin();
-
-    // The flag has no activation migration yet, so it is inactive in tests.
-    OrganizationFeature::activate();
 });
 
 it('can create an organization', function (): void {
