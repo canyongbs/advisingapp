@@ -37,9 +37,11 @@
 namespace AdvisingApp\Organization\Models;
 
 use AdvisingApp\Organization\Database\Factories\OrganizationFactory;
+use AdvisingApp\Organization\Observers\OrganizationObserver;
 use AdvisingApp\Prospect\Models\Prospect;
 use App\Models\Media;
 use CanyonGBS\Common\Models\Concerns\CanBeArchived;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -53,6 +55,7 @@ use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
 /**
  * @mixin IdeHelperOrganization
  */
+#[ObservedBy([OrganizationObserver::class])]
 class Organization extends Model implements HasMedia
 {
     /** @use HasFactory<OrganizationFactory> */
