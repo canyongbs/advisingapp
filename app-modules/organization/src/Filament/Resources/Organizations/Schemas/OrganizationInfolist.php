@@ -120,6 +120,15 @@ class OrganizationInfolist
                     ])
                     ->columns()
                     ->columnSpanFull(),
+                Section::make('Domains')
+                    ->schema([
+                        TextEntry::make('domains')
+                            ->hiddenLabel()
+                            ->state(fn (Organization $record): array => collect($record->domains)->pluck('domain')->all())
+                            ->listWithLineBreaks()
+                            ->placeholder('-'),
+                    ])
+                    ->columnSpanFull(),
             ]);
     }
 }
