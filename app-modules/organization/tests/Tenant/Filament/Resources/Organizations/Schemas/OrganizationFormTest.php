@@ -82,6 +82,34 @@ it('can create an organization', function (): void {
     ]);
 });
 
+it('can create an organization with domains', function (): void {
+    $repeaterFake = Repeater::fake();
+
+    $data = Organization::factory()->raw();
+
+    Livewire::test(ListOrganizations::class)
+        ->callAction(CreateAction::class, $data)
+        ->assertHasNoFormErrors();
+
+    expect(Organization::query()->where('name', $data['name'])->sole()->domains)->toBe($data['domains']);
+
+    $repeaterFake();
+});
+
+it('saves domains in lowercase', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $data = [...Organization::factory()->raw(), 'domains' => [['domain' => 'ACME.com']]];
+
+    Livewire::test(ListOrganizations::class)
+        ->callAction(CreateAction::class, $data)
+        ->assertHasNoFormErrors();
+
+    expect(Organization::query()->where('name', $data['name'])->sole()->domains)->toBe([['domain' => 'acme.com']]);
+
+    $undoRepeaterFake();
+});
+
 it('can update an organization', function (): void {
     $organization = Organization::factory()->create(['name' => 'Acme Industries']);
 
@@ -102,6 +130,22 @@ it('allows an organization to keep its own name when updated', function (): void
         ->assertHasNoFormErrors();
 
     expect($organization->refresh()->email)->toBe('hello@acme.test');
+});
+
+it('allows an organization to keep its own domains when updated', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $organization = Organization::factory()->create(['domains' => [['domain' => 'acme.com']]]);
+
+    Livewire::test(ViewOrganization::class, ['record' => $organization->getRouteKey()])
+        ->callAction(EditAction::class, ['email' => 'hello@acme.test'])
+        ->assertHasNoFormErrors();
+
+    expect($organization->refresh())
+        ->email->toBe('hello@acme.test')
+        ->domains->toBe([['domain' => 'acme.com']]);
+
+    $undoRepeaterFake();
 });
 
 it('fills the address fields when an address suggestion is selected', function (): void {
