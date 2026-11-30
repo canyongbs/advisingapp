@@ -146,6 +146,7 @@ it('validates the inputs', function (array $data, array $errors) use ($createTas
 })->with([
     'title required' => [['title' => null], ['title' => 'required']],
     'title max' => [['title' => str_repeat('a', 101)], ['title' => 'max']],
+    'status required' => [['status' => null], ['status' => 'required']],
     'description required' => [['description' => null], ['description' => 'required']],
 ]);
 
@@ -321,23 +322,15 @@ describe('authorization', function () use ($createTaskUser): void {
     });
 
     it('allows access to the manage student tasks page with the `task.view-any` permission', function () use ($createTaskUser): void {
-        $user = $createTaskUser();
-
-        actingAs($user);
+        actingAs($createTaskUser());
 
         $student = Student::factory()->create();
-
-        actingAs($createTaskUser());
 
         get(StudentResource::getUrl('tasks', ['record' => $student]))
             ->assertSuccessful();
     });
 
-    it('hides the create action without the `task.create` permission', function () use ($createTaskUser): void {
-        $user = $createTaskUser();
-
-        actingAs($user);
-
+    it('hides the create action without the `task.create` permission', function (): void {
         $student = Student::factory()->create();
 
         $user = User::factory()->licensed(LicenseType::cases())->create();

@@ -58,3 +58,9 @@ it('allows a task to transition from every status to every other status', functi
 
     return $transitions;
 });
+
+it('starts a task as pending when no status is set', function (): void {
+    $task = Task::factory()->concerningStudent()->create(['status' => null]);
+
+    expect($task->refresh()->status)->toBe(TaskStatus::Pending);
+});

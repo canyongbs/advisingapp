@@ -76,7 +76,6 @@ class TaskTable
                     ->icon(fn (Task $record): ?string => $record->is_confidential ? 'heroicon-m-lock-closed' : null)
                     ->tooltip(fn (Task $record): ?string => $record->is_confidential ? 'Confidential' : null),
                 TextColumn::make('status')
-                    ->formatStateUsing(fn (TaskStatus $state): string => str($state->value)->title()->headline())
                     ->badge()
                     ->sortable(),
                 TextColumn::make('due')
@@ -129,7 +128,7 @@ class TaskTable
                         $task = new Task(Arr::except($data, ['assigned_to', 'status']));
 
                         $task->assigned_to = $data['assigned_to'] ?? null;
-                        $task->status = static::resolveStatus($data['status'] ?? null) ?? TaskStatus::Pending;
+                        $task->status = static::resolveStatus($data['status'] ?? null);
 
                         $task->concern()->associate($owner);
 
