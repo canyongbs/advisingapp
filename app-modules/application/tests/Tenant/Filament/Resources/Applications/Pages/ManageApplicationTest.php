@@ -258,7 +258,6 @@ describe('tabs', function () use ($actingAsUserWithPermissions, $getTabLabels, $
 
         expect($getRenderedFormIds($component))->toBe([]);
     });
-
 });
 
 describe('edit tab', function () use ($archiveAction): void {
