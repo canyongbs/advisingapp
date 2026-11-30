@@ -41,6 +41,7 @@ use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\StudentDataModel\Models\Term;
 use AdvisingApp\StudentDataModel\Settings\ManageStudentConfigurationSettings;
+use App\Features\EnrollmentStatusFeature;
 use Filament\Actions\CreateAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Actions\ViewAction;
@@ -110,6 +111,100 @@ describe('sis term id', function (): void {
         ])
             ->mountAction(TestAction::make(ViewAction::class)->table($student->enrollments->sole()))
             ->assertSchemaComponentVisible('sis_term_id');
+    });
+});
+
+describe('status', function (): void {
+    beforeEach(function (): void {
+        asSuperAdmin();
+
+        $studentConfigurationSettings = app(ManageStudentConfigurationSettings::class);
+        $studentConfigurationSettings->is_enabled = true;
+        $studentConfigurationSettings->save();
+    });
+
+    it('can create an enrollment with a `status`', function (): void {
+        EnrollmentStatusFeature::activate();
+
+        $student = Student::factory()->create();
+
+        Livewire::test(EnrollmentsRelationManager::class, [
+            'ownerRecord' => $student,
+            'pageClass' => ViewStudent::class,
+        ])
+            ->callAction(TestAction::make(CreateAction::class)->table(), [
+                'status' => 'Withdrawn',
+            ])
+            ->assertHasNoFormErrors();
+
+        expect($student->enrollments()->sole()->status)->toBe('Withdrawn');
+    });
+
+    it('can search by `status`', function (): void {
+        EnrollmentStatusFeature::activate();
+
+        $student = Student::factory()
+            ->has(Enrollment::factory()->state(['status' => 'Withdrawn']), 'enrollments')
+            ->has(Enrollment::factory()->state(['status' => 'Add']), 'enrollments')
+            ->create();
+
+        Livewire::test(EnrollmentsRelationManager::class, [
+            'ownerRecord' => $student,
+            'pageClass' => ViewStudent::class,
+        ])
+            ->searchTable('Withdrawn')
+            ->assertCanSeeTableRecords([$student->enrollments->firstWhere('status', 'Withdrawn')])
+            ->assertCanNotSeeTableRecords([$student->enrollments->firstWhere('status', 'Add')]);
+    });
+
+    it('shows the `status` column', function (): void {
+        EnrollmentStatusFeature::activate();
+
+        $student = Student::factory()->create();
+
+        Livewire::test(EnrollmentsRelationManager::class, [
+            'ownerRecord' => $student,
+            'pageClass' => ViewStudent::class,
+        ])
+            ->assertTableColumnVisible('status');
+    });
+
+    it('hides the `status` column when `EnrollmentStatusFeature` is inactive', function (): void {
+        EnrollmentStatusFeature::deactivate();
+
+        $student = Student::factory()->create();
+
+        Livewire::test(EnrollmentsRelationManager::class, [
+            'ownerRecord' => $student,
+            'pageClass' => ViewStudent::class,
+        ])
+            ->assertTableColumnHidden('status');
+    });
+
+    it('shows the `status` when viewing an enrollment', function (): void {
+        EnrollmentStatusFeature::activate();
+
+        $student = Student::factory()->has(Enrollment::factory(['status' => 'Withdrawn']), 'enrollments')->create();
+
+        Livewire::test(EnrollmentsRelationManager::class, [
+            'ownerRecord' => $student,
+            'pageClass' => ViewStudent::class,
+        ])
+            ->mountAction(TestAction::make(ViewAction::class)->table($student->enrollments->sole()))
+            ->assertSchemaComponentVisible('status');
+    });
+
+    it('hides the `status` when viewing an enrollment when `EnrollmentStatusFeature` is inactive', function (): void {
+        EnrollmentStatusFeature::deactivate();
+
+        $student = Student::factory()->has(Enrollment::factory(['status' => 'Withdrawn']), 'enrollments')->create();
+
+        Livewire::test(EnrollmentsRelationManager::class, [
+            'ownerRecord' => $student,
+            'pageClass' => ViewStudent::class,
+        ])
+            ->mountAction(TestAction::make(ViewAction::class)->table($student->enrollments->sole()))
+            ->assertSchemaComponentHidden('status');
     });
 });
 

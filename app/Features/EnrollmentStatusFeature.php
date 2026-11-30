@@ -34,21 +34,14 @@
 </COPYRIGHT>
 */
 
-namespace Database\Factories;
+namespace App\Features;
 
-use AdvisingApp\StudentDataModel\Models\Enrollment;
-use Illuminate\Database\Eloquent\Factories\Factory;
+use App\Support\AbstractFeatureFlag;
 
-/**
- * @extends Factory<Enrollment>
- */
-class EnrollmentFactory extends Factory
+class EnrollmentStatusFeature extends AbstractFeatureFlag
 {
-    public function definition(): array
+    public function resolve(mixed $scope): mixed
     {
-        return [
-            'enrollment_id' => $this->faker->randomNumber(9),
-            'status' => $this->faker->randomElement(['enrolled', 'dropped', 'passed']),
-        ];
+        return false;
     }
 }
