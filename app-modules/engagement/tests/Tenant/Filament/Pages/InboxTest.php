@@ -89,10 +89,7 @@ it('syncs the active tab into the component state when switching tabs', function
 });
 
 it('keeps an authorized requested tab selected', function (): void {
-    $user = User::factory()->licensed(LicenseType::cases())->create();
-    $user->givePermissionTo('engagement.view-any', 'engagement.*.view');
-
-    actingAs($user);
+    asSuperAdmin();
 
     Livewire::withQueryParams(['tab' => 'sent-items'])
         ->test(Inbox::class)

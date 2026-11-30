@@ -229,7 +229,8 @@ describe('tabs', function () use ($actingAsUserWithPermissions, $getTabLabels, $
         $application = Application::factory()->create();
 
         $component = Livewire::withQueryParams(['tab' => $tab])
-            ->test(ManageApplication::class, ['record' => $application->getRouteKey()]);
+            ->test(ManageApplication::class, ['record' => $application->getRouteKey()])
+            ->assertSet('activeRelationManager', null);
 
         expect($getRenderedFormIds($component))->toBe([]);
     })->with(['edit', 'notifications', 'email-auto-reply']);
@@ -258,17 +259,6 @@ describe('tabs', function () use ($actingAsUserWithPermissions, $getTabLabels, $
         expect($getRenderedFormIds($component))->toBe([]);
     });
 
-    it('falls back to the first visible tab for a valid but unauthorized tab', function () use ($actingAsUserWithPermissions, $getRenderedFormIds): void {
-        $actingAsUserWithPermissions('application.*.view');
-
-        $application = Application::factory()->create();
-
-        $component = Livewire::withQueryParams(['tab' => 'edit'])
-            ->test(ManageApplication::class, ['record' => $application->getRouteKey()])
-            ->assertSet('activeRelationManager', null);
-
-        expect($getRenderedFormIds($component))->toBe([]);
-    });
 });
 
 describe('edit tab', function () use ($archiveAction): void {
@@ -761,6 +751,20 @@ describe('email auto reply tab', function () use ($richText): void {
 });
 
 describe('authorization', function () use ($actingAsUserWithPermissions, $archiveAction, $richText): void {
+    it('opens workflows when the user can only access relation manager tabs', function (?string $requestedTab) use ($actingAsUserWithPermissions): void {
+        $actingAsUserWithPermissions();
+
+        $application = Application::factory()->create();
+
+        Livewire::withQueryParams(['tab' => $requestedTab])
+            ->test(ManageApplication::class, ['record' => $application->getRouteKey()])
+            ->assertSet('activeRelationManager', 'workflows')
+            ->assertSeeLivewire(WorkflowsRelationManager::class);
+    })->with([
+        'no requested tab' => null,
+        'hidden tab requested' => 'edit',
+    ]);
+
     it('denies access to the manage application page without the `application.*.view` permission', function (): void {
         actingAs(User::factory()->licensed(LicenseType::cases())->create());
 

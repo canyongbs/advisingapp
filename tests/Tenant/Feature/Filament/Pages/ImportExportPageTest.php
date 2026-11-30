@@ -371,6 +371,7 @@ it('keeps an authorized requested tab selected', function () {
     $settings->save();
 
     $user = User::factory()->create();
+    $user->givePermissionTo('export_hub.view-any');
     $user->givePermissionTo('record_sync.view-any');
 
     actingAs($user);
@@ -401,24 +402,6 @@ it('falls back to the first visible tab for an unknown tab', function () {
         ->assertDontSeeLivewire(ExportsTable::class);
 });
 
-it('falls back to the first visible tab for a valid but unauthorized tab', function () {
-    $settings = app(ManageStudentConfigurationSettings::class);
-    $settings->is_enabled = true;
-    $settings->save();
-
-    $user = User::factory()->create();
-    $user->givePermissionTo('record_sync.view-any');
-
-    actingAs($user);
-
-    Livewire::withQueryParams(['tab' => 'import'])
-        ->test(ImportExport::class)
-        ->assertSet('activeTab', 'student-sync')
-        ->assertSeeLivewire(StudentDataImportsTable::class)
-        ->assertDontSeeLivewire(ImportsTable::class)
-        ->assertDontSeeLivewire(ExportsTable::class);
-});
-
 it('does not render a tab the user cannot access', function (string $tab, string $table) {
     $settings = app(ManageStudentConfigurationSettings::class);
     $settings->is_enabled = true;
@@ -429,8 +412,9 @@ it('does not render a tab the user cannot access', function (string $tab, string
 
     actingAs($user);
 
-    get(ImportExport::getUrl(['tab' => $tab]))
-        ->assertSuccessful()
+    Livewire::withQueryParams(['tab' => $tab])
+        ->test(ImportExport::class)
+        ->assertSet('activeTab', 'student-sync')
         ->assertDontSeeLivewire($table);
 })->with([
     'import' => ['import', ImportsTable::class],

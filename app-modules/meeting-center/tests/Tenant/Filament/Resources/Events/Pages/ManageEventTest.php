@@ -203,7 +203,7 @@ describe('tabs', function () use ($actingAsUserWithPermissions, $getTabLabels, $
     })->with(['details', 'landing-page', 'registration-form', 'email-auto-reply']);
 
     it('keeps an authorized requested tab selected', function () use ($actingAsUserWithPermissions): void {
-        $actingAsUserWithPermissions('event_attendee.view-any');
+        $actingAsUserWithPermissions('event.*.view', 'event_attendee.view-any');
 
         $event = Event::factory()->create();
 
