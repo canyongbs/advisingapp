@@ -51,19 +51,17 @@ use AdvisingApp\Ai\Models\CustomerAdvisorFile;
 use AdvisingApp\Ai\Models\CustomerAdvisorLink;
 use AdvisingApp\Ai\Services\LlamaParse\LlamaParseV2Client;
 use AdvisingApp\Ai\Settings\AiIntegrationsSettings;
-use App\Features\LlamaParseFileParsingFeature;
 use App\Features\LlamaParseLinkParsingFeature;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-// TODO: Cleanup Task (llamaparse-file-parsing): `$assistantFile` and `$advisorFile` have no start time, so only `FetchAiFilesParsingResults::pollFilesStillParsingOnV1()` picks them up. Create them with `parsingInProgress()` once that method is removed.
 it('dispatches a parsing results job for each recent unparsed file and submits each recent unparsed link', function (): void {
     Queue::fake();
 
-    $assistantFile = AiAssistantFile::factory()->create(['assistant_id' => AiAssistant::factory(), 'parsing_results' => null]);
+    $assistantFile = AiAssistantFile::factory()->parsingInProgress()->create(['assistant_id' => AiAssistant::factory()]);
     $assistantLink = AiAssistantLink::factory()->create(['parsing_results' => null]);
-    $advisorFile = CustomerAdvisorFile::factory()->create(['parsing_results' => null]);
+    $advisorFile = CustomerAdvisorFile::factory()->parsingInProgress()->create();
     $advisorLink = CustomerAdvisorLink::factory()->create(['parsing_results' => null]);
 
     // Discard anything pushed by model observers while arranging the records.
@@ -270,31 +268,6 @@ it('checks on files submitted at least 5 minutes ago that were not checked in th
         FetchAiAssistantFileParsingResults::class,
     ],
 ]);
-
-// TODO: Cleanup Task (llamaparse-file-parsing): remove this test along with the feature flag.
-it('checks on recent unparsed files every minute while LlamaParse file parsing is inactive', function (): void {
-    LlamaParseFileParsingFeature::deactivate();
-
-    Queue::fake();
-
-    $recentlyCheckedFile = CustomerAdvisorFile::factory()->parsingInProgress()->create([
-        'parsing_started_at' => now()->subMinutes(2),
-        'parsing_last_checked_at' => now()->subMinute(),
-    ]);
-
-    $olderFile = CustomerAdvisorFile::factory()->parsingInProgress()->create([
-        'created_at' => now()->subMinutes(90),
-        'parsing_started_at' => now()->subMinutes(90),
-    ]);
-
-    // Discard anything pushed by model observers while arranging the records.
-    Queue::fake();
-
-    (new FetchAiFilesParsingResults())->handle();
-
-    Queue::assertPushed(FetchCustomerAdvisorFileParsingResults::class, fn (FetchCustomerAdvisorFileParsingResults $job): bool => $job->uniqueId() === $recentlyCheckedFile->getKey());
-    Queue::assertNotPushed(FetchCustomerAdvisorFileParsingResults::class, fn (FetchCustomerAdvisorFileParsingResults $job): bool => $job->uniqueId() === $olderFile->getKey());
-});
 
 // TODO: Cleanup Task (llamaparse-link-parsing): remove this test along with the Jina fallback.
 it('dispatches the Jina parsing jobs for recent unparsed links while LlamaParse link parsing is inactive', function (): void {

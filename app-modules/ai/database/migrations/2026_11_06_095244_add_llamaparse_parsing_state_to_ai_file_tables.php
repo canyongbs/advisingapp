@@ -34,47 +34,36 @@
 </COPYRIGHT>
 */
 
-use App\Features\LlamaParseFileParsingFeature;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Support\Facades\DB;
 use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
 use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
-// TODO: Cleanup Task (llamaparse-file-parsing): remove the `LlamaParseFileParsingFeature` activation and deactivation, and the `DB::transaction()` around them, but keep the schema changes.
 return new class () extends Migration {
     public function up(): void
     {
-        DB::transaction(function (): void {
-            foreach (['customer_advisor_files', 'ai_assistant_files'] as $tableName) {
-                Schema::table($tableName, function (Blueprint $table): void {
-                    $table->timestamp('parsing_started_at')->nullable();
-                    $table->timestamp('parsing_last_checked_at')->nullable();
+        foreach (['customer_advisor_files', 'ai_assistant_files'] as $tableName) {
+            Schema::table($tableName, function (Blueprint $table): void {
+                $table->timestamp('parsing_started_at')->nullable();
+                $table->timestamp('parsing_last_checked_at')->nullable();
 
-                    // Only files that are still being parsed are indexed, so checking on them every minute stays quick
-                    // however many files have been parsed before.
-                    $table->index(['parsing_started_at'])
-                        ->where(fn (Builder $condition) => $condition->whereNull('parsing_results')->whereNull('deleted_at'));
-                });
-            }
-
-            LlamaParseFileParsingFeature::activate();
-        });
+                // Only files that are still being parsed are indexed, so checking on them every minute stays quick
+                // however many files have been parsed before.
+                $table->index(['parsing_started_at'])
+                    ->where(fn (Builder $condition) => $condition->whereNull('parsing_results')->whereNull('deleted_at'));
+            });
+        }
     }
 
     public function down(): void
     {
-        DB::transaction(function (): void {
-            LlamaParseFileParsingFeature::deactivate();
-
-            foreach (['customer_advisor_files', 'ai_assistant_files'] as $tableName) {
-                Schema::table($tableName, function (Blueprint $table): void {
-                    $table->dropColumn([
-                        'parsing_started_at',
-                        'parsing_last_checked_at',
-                    ]);
-                });
-            }
-        });
+        foreach (['customer_advisor_files', 'ai_assistant_files'] as $tableName) {
+            Schema::table($tableName, function (Blueprint $table): void {
+                $table->dropColumn([
+                    'parsing_started_at',
+                    'parsing_last_checked_at',
+                ]);
+            });
+        }
     }
 };

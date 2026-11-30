@@ -39,7 +39,6 @@ use AdvisingApp\Ai\DataTransferObjects\FileParsingResult;
 use AdvisingApp\Ai\Filament\Resources\CustomerAdvisors\Pages\ManageCustomerAdditionalKnowledge;
 use AdvisingApp\Ai\Models\CustomerAdvisor;
 use AdvisingApp\Ai\Models\CustomerAdvisorFile;
-use App\Features\LlamaParseFileParsingFeature;
 use App\Settings\LicenseSettings;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -98,13 +97,4 @@ it('does not record when parsing started for a file that was read directly', fun
 
     expect($file->parsing_results)->toBe('Office hours are on Tuesdays.')
         ->and($file->parsing_started_at)->toBeNull();
-});
-
-// TODO: Cleanup Task (llamaparse-file-parsing): remove this test along with the feature flag.
-it('does not record when parsing started while LlamaParse file parsing is inactive', function () use ($uploadFile): void {
-    LlamaParseFileParsingFeature::deactivate();
-
-    $file = $uploadFile(new FileParsingResult(fileId: '3b0b1f7e-2c6a-4f43-9d5f-1d2a2b7f9c10', parsingResults: null));
-
-    expect($file->parsing_started_at)->toBeNull();
 });

@@ -36,9 +36,7 @@
 
 use AdvisingApp\Ai\Actions\FetchFileParsingResults;
 use AdvisingApp\Ai\Exceptions\FileParsingFailedException;
-use AdvisingApp\Ai\Exceptions\FileParsingTooManyPagesException;
 use AdvisingApp\Ai\Settings\AiIntegrationsSettings;
-use App\Features\LlamaParseFileParsingFeature;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Exceptions;
@@ -109,21 +107,6 @@ it('throws a generic parsing failure when a completed parse job has no content',
         ->toThrow(FileParsingFailedException::class, 'LlamaParse completed the parse job [pjb-123] without any content.');
 });
 
-// TODO: Cleanup Task (llamaparse-file-parsing): remove this test along with the V1 fallback.
-it('fetches the parsing results from V1 for a file that was submitted to V1', function (): void {
-    $fileId = '3b0b1f7e-2c6a-4f43-9d5f-1d2a2b7f9c10';
-
-    Http::fake([
-        'https://api.cloud.llamaindex.ai/api/v2/parse/*' => Http::response(['detail' => 'Parse job not found'], 404),
-        "https://api.cloud.llamaindex.ai/api/v1/parsing/job/{$fileId}/result/markdown" => Http::response(['markdown' => 'Course syllabus']),
-        "https://api.cloud.llamaindex.ai/api/v1/parsing/job/{$fileId}" => Http::response(['id' => $fileId, 'status' => 'SUCCESS']),
-    ]);
-
-    $result = app(FetchFileParsingResults::class)->execute($fileId, 'application/pdf');
-
-    expect($result->parsingResults)->toBe('Course syllabus');
-});
-
 it('reports an error response and returns no parsing results', function (): void {
     Exceptions::fake();
 
@@ -138,32 +121,4 @@ it('reports an error response and returns no parsing results', function (): void
     Exceptions::assertReported(RequestException::class);
 
     Http::assertSentCount(1);
-});
-
-// TODO: Cleanup Task (llamaparse-file-parsing): remove this test along with the feature flag.
-it('fetches the parsing results from V1 while LlamaParse file parsing is inactive', function (): void {
-    LlamaParseFileParsingFeature::deactivate();
-
-    Http::fake([
-        'https://api.cloud.llamaindex.ai/api/v1/parsing/job/pjb-123/result/markdown' => Http::response(['markdown' => 'Course syllabus']),
-        'https://api.cloud.llamaindex.ai/api/v1/parsing/job/pjb-123' => Http::response(['id' => 'pjb-123', 'status' => 'SUCCESS']),
-    ]);
-
-    $result = app(FetchFileParsingResults::class)->execute('pjb-123', 'application/pdf');
-
-    expect($result->parsingResults)->toBe('Course syllabus');
-
-    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/api/v2/'));
-});
-
-// TODO: Cleanup Task (llamaparse-file-parsing): remove this test along with the feature flag.
-it('throws a too many pages failure from V1 while LlamaParse file parsing is inactive', function (): void {
-    LlamaParseFileParsingFeature::deactivate();
-
-    Http::fake([
-        'https://api.cloud.llamaindex.ai/api/v1/parsing/job/pjb-123' => Http::response(['id' => 'pjb-123', 'status' => 'ERROR', 'error_code' => 'TOO_MANY_PAGES']),
-    ]);
-
-    expect(fn () => app(FetchFileParsingResults::class)->execute('pjb-123', 'application/pdf'))
-        ->toThrow(FileParsingTooManyPagesException::class);
 });

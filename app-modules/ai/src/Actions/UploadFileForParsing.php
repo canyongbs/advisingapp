@@ -39,9 +39,6 @@ namespace AdvisingApp\Ai\Actions;
 use AdvisingApp\Ai\DataTransferObjects\FileParsingResult;
 use AdvisingApp\Ai\Enums\LlamaParseV2Tier;
 use AdvisingApp\Ai\Services\LlamaParse\LlamaParseV2Client;
-use AdvisingApp\Ai\Settings\AiIntegrationsSettings;
-use App\Features\LlamaParseFileParsingFeature;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
 use Throwable;
@@ -51,7 +48,6 @@ class UploadFileForParsing
     protected const string PARSING_PROMPT = 'If the upload has images retrieve text from it and also describe the image in detail. If the upload seems to be just an image with no text in it, just return the image description.';
 
     public function __construct(
-        protected AiIntegrationsSettings $aiIntegrationsSettings,
         protected LlamaParseV2Client $llamaParseV2Client,
         protected GetLlamaParseWebhookParameters $getLlamaParseWebhookParameters,
     ) {}
@@ -68,10 +64,7 @@ class UploadFileForParsing
         $resource = $this->openFileStream($path);
 
         try {
-            $fileId = LlamaParseFileParsingFeature::active()
-                ? $this->uploadToLlamaParse($resource, $name, $mimeType)
-                // TODO: Cleanup Task (llamaparse-file-parsing): delete this V1 upload, along with `uploadToLlamaParseV1()`, the `$aiIntegrationsSettings` constructor property it uses, and that argument in `UploadFileForParsingTest`.
-                : $this->uploadToLlamaParseV1($resource, $name, $mimeType);
+            $fileId = $this->uploadToLlamaParse($resource, $name, $mimeType);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -130,32 +123,6 @@ class UploadFileForParsing
                 ...($this->getLlamaParseWebhookParameters)(),
             ],
         );
-    }
-
-    /**
-     * @param resource|false $resource
-     */
-    protected function uploadToLlamaParseV1(mixed $resource, string $name, string $mimeType): ?string
-    {
-        $response = Http::attach(
-            'file',
-            $resource,
-            $name,
-            ['Content-Type' => $mimeType]
-        )
-            ->withToken($this->aiIntegrationsSettings->llamaparse_api_key)
-            ->acceptJson()
-            ->post('https://api.cloud.llamaindex.ai/api/v1/parsing/upload', [
-                'tier' => $this->isImage($mimeType) ? 'agentic' : 'cost_effective',
-                'version' => 'latest',
-                'do_not_cache' => true,
-                'user_prompt' => self::PARSING_PROMPT,
-            ])
-            ->throw();
-
-        $fileId = $response->json('id');
-
-        return (is_string($fileId) && filled($fileId)) ? $fileId : null;
     }
 
     protected function isPlainTextFile(string $name, string $mimeType): bool

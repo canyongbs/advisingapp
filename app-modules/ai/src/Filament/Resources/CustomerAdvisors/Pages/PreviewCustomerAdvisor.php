@@ -38,7 +38,6 @@ namespace AdvisingApp\Ai\Filament\Resources\CustomerAdvisors\Pages;
 
 use AdvisingApp\Ai\Filament\Resources\CustomerAdvisors\CustomerAdvisorResource;
 use AdvisingApp\Ai\Models\CustomerAdvisor;
-use App\Features\LlamaParseFileParsingFeature;
 use App\Features\LlamaParseLinkParsingFeature;
 use App\Models\User;
 use Filament\Resources\Pages\ViewRecord;
@@ -123,10 +122,6 @@ class PreviewCustomerAdvisor extends ViewRecord
      */
     protected function hasFailedFiles(CustomerAdvisor $advisor): bool
     {
-        if (! LlamaParseFileParsingFeature::active()) {
-            return $advisor->files()->whereNull('parsing_results')->where('updated_at', '<', now()->subHour())->exists();
-        }
-
         return $advisor->files()
             ->whereNull('parsing_results')
             ->whereNull('parsing_started_at')
@@ -140,10 +135,6 @@ class PreviewCustomerAdvisor extends ViewRecord
      */
     protected function hasProcessingFiles(CustomerAdvisor $advisor): bool
     {
-        if (! LlamaParseFileParsingFeature::active()) {
-            return $advisor->files()->whereNull('parsing_results')->where('updated_at', '>=', now()->subHour())->exists();
-        }
-
         return $advisor->files()
             ->whereNull('parsing_results')
             ->where(fn (Builder $query): Builder => $query
