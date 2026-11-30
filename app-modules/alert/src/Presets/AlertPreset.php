@@ -139,6 +139,9 @@ enum AlertPreset: string implements HasLabel
                 'minimum_earned_credit_percentage' => 0,
                 'excluded_enrollment_statuses' => [],
             ],
+            self::CourseWithdrawal, self::MultipleCourseWithdrawals => [
+                'withdrawal_enrollment_statuses' => [],
+            ],
             default => [],
         };
     }

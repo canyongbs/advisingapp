@@ -36,13 +36,19 @@
 
 namespace AdvisingApp\Alert\Presets\Handlers;
 
+use AdvisingApp\Alert\Configurations\CourseWithdrawalAlertConfiguration;
 use AdvisingApp\Alert\Contracts\AlertPresetConfiguration;
+use AdvisingApp\Alert\Filament\Forms\Components\EnrollmentStatusesSelect;
+use AdvisingApp\Alert\Presets\Handlers\Concerns\QueriesEnrollmentStatuses;
 use AdvisingApp\Alert\Presets\Handlers\Contracts\AlertPresetHandler;
+use App\Features\EnrollmentStatusFeature;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 class CourseWithdrawalPresetHandler implements AlertPresetHandler
 {
+    use QueriesEnrollmentStatuses;
+
     public function getName(): string
     {
         return 'Course Withdrawal';
@@ -55,19 +61,25 @@ class CourseWithdrawalPresetHandler implements AlertPresetHandler
 
     public function configurationForm(): array
     {
-        return [];
+        return [
+            EnrollmentStatusesSelect::make('withdrawal_enrollment_statuses')
+                ->label('Withdrawal Enrollment Statuses')
+                ->helperText('Enrollments in these statuses count as withdrawals, as well as enrollments with a W grade. Statuses are matched ignoring case.'),
+        ];
     }
 
     public function getConfigurationModel(): ?string
     {
-        return null;
+        return CourseWithdrawalAlertConfiguration::class;
     }
 
     public function getStudentAlertQuery(?AlertPresetConfiguration $configuration): Builder
     {
-        return DB::table('enrollments')
-            ->select('sisid')
-            ->where(DB::raw('UPPER(crse_grade_off)'), 'W')
+        $withdrawalEnrollmentStatuses = ($configuration instanceof CourseWithdrawalAlertConfiguration) && EnrollmentStatusFeature::active()
+            ? $this->toComparableEnrollmentStatuses($configuration->withdrawal_enrollment_statuses)
+            : [];
+
+        return $this->whereWithdrawn(DB::table('enrollments')->select('sisid'), $withdrawalEnrollmentStatuses)
             ->whereNull('deleted_at')
             ->distinct();
     }

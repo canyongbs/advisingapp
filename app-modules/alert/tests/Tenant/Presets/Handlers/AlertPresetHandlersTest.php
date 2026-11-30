@@ -38,7 +38,9 @@ namespace AdvisingApp\Alert\Tests\Tenant;
 
 use AdvisingApp\Alert\Actions\GenerateStudentAlertsView;
 use AdvisingApp\Alert\Configurations\AdultLearnerAlertConfiguration;
+use AdvisingApp\Alert\Configurations\CourseWithdrawalAlertConfiguration;
 use AdvisingApp\Alert\Configurations\LowEarnedCreditPercentageAlertConfiguration;
+use AdvisingApp\Alert\Configurations\MultipleCourseWithdrawalsAlertConfiguration;
 use AdvisingApp\Alert\Configurations\NewStudentAlertConfiguration;
 use AdvisingApp\Alert\Models\AlertConfiguration;
 use AdvisingApp\Alert\Models\StudentAlert;
@@ -55,6 +57,7 @@ use AdvisingApp\StudentDataModel\Models\Term;
 use App\Features\EnrollmentStatusFeature;
 use App\Features\MatchedEnrolledTermsFeature;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 use function Pest\Laravel\assertDatabaseHas;
 
@@ -1635,5 +1638,111 @@ describe('enrollment statuses', function (): void {
             'sisid' => $student->sisid,
             'alert_configuration_id' => $alertConfig->id,
         ]);
+    });
+
+    $createWithdrawalAlert = function (AlertPreset $preset, array $withdrawalEnrollmentStatuses): AlertConfiguration {
+        $config = match ($preset) {
+            AlertPreset::CourseWithdrawal => CourseWithdrawalAlertConfiguration::factory()->create(['withdrawal_enrollment_statuses' => $withdrawalEnrollmentStatuses]),
+            AlertPreset::MultipleCourseWithdrawals => MultipleCourseWithdrawalsAlertConfiguration::factory()->create(['withdrawal_enrollment_statuses' => $withdrawalEnrollmentStatuses]),
+            default => throw new InvalidArgumentException("[{$preset->value}] is not a withdrawal alert."),
+        };
+
+        return AlertConfiguration::factory()
+            ->state([
+                'preset' => $preset,
+                'configuration_id' => $config->getKey(),
+                'configuration_type' => $config->getMorphClass(),
+            ])
+            ->enabled()
+            ->create();
+    };
+
+    $createStudentWithEnrollments = function (array ...$enrollments): Student {
+        $student = Student::factory()->create();
+
+        foreach ($enrollments as $enrollment) {
+            Enrollment::factory()->for($student, 'student')->create($enrollment);
+        }
+
+        return $student;
+    };
+
+    it('counts enrollments with a W grade or in a withdrawal status, ignoring case, as withdrawals (CourseWithdrawalPresetHandler)', function () use ($createWithdrawalAlert, $createStudentWithEnrollments): void {
+        $alertConfig = $createWithdrawalAlert(AlertPreset::CourseWithdrawal, ['Withdrawn']);
+
+        $studentWithWithdrawalStatus = $createStudentWithEnrollments(['crse_grade_off' => null, 'status' => 'WITHDRAWN']);
+        $studentWithWithdrawalGrade = $createStudentWithEnrollments(['crse_grade_off' => 'W', 'status' => null]);
+        $studentWithOtherStatus = $createStudentWithEnrollments(['crse_grade_off' => 'A', 'status' => 'Dropped']);
+
+        app(GenerateStudentAlertsView::class)->execute();
+
+        assertDatabaseHas('student_alerts', [
+            'sisid' => $studentWithWithdrawalStatus->sisid,
+            'alert_configuration_id' => $alertConfig->id,
+        ]);
+
+        assertDatabaseHas('student_alerts', [
+            'sisid' => $studentWithWithdrawalGrade->sisid,
+            'alert_configuration_id' => $alertConfig->id,
+        ]);
+
+        expect(StudentAlert::where('sisid', $studentWithOtherStatus->sisid)->exists())->toBeFalse();
+    });
+
+    it('only counts enrollments with a W grade as withdrawals when no withdrawal statuses are selected (CourseWithdrawalPresetHandler)', function () use ($createWithdrawalAlert, $createStudentWithEnrollments): void {
+        $createWithdrawalAlert(AlertPreset::CourseWithdrawal, []);
+
+        $student = $createStudentWithEnrollments(['crse_grade_off' => null, 'status' => 'Withdrawn']);
+
+        app(GenerateStudentAlertsView::class)->execute();
+
+        expect(StudentAlert::where('sisid', $student->sisid)->exists())->toBeFalse();
+    });
+
+    it('only counts enrollments with a W grade as withdrawals when `EnrollmentStatusFeature` is inactive (CourseWithdrawalPresetHandler)', function () use ($createWithdrawalAlert, $createStudentWithEnrollments): void {
+        EnrollmentStatusFeature::deactivate();
+
+        $createWithdrawalAlert(AlertPreset::CourseWithdrawal, ['Withdrawn']);
+
+        $student = $createStudentWithEnrollments(['crse_grade_off' => null, 'status' => 'Withdrawn']);
+
+        app(GenerateStudentAlertsView::class)->execute();
+
+        expect(StudentAlert::where('sisid', $student->sisid)->exists())->toBeFalse();
+    });
+
+    it('counts enrollments with a W grade and in a withdrawal status together (MultipleCourseWithdrawalsPresetHandler)', function () use ($createWithdrawalAlert, $createStudentWithEnrollments): void {
+        $alertConfig = $createWithdrawalAlert(AlertPreset::MultipleCourseWithdrawals, ['withdrawn']);
+
+        $studentWithTwoWithdrawals = $createStudentWithEnrollments(
+            ['crse_grade_off' => 'W', 'status' => null],
+            ['crse_grade_off' => null, 'status' => 'Withdrawn'],
+        );
+        $studentWithOneWithdrawal = $createStudentWithEnrollments(
+            ['crse_grade_off' => null, 'status' => 'Withdrawn'],
+            ['crse_grade_off' => 'A', 'status' => 'Add'],
+        );
+
+        app(GenerateStudentAlertsView::class)->execute();
+
+        assertDatabaseHas('student_alerts', [
+            'sisid' => $studentWithTwoWithdrawals->sisid,
+            'alert_configuration_id' => $alertConfig->id,
+        ]);
+
+        expect(StudentAlert::where('sisid', $studentWithOneWithdrawal->sisid)->exists())->toBeFalse();
+    });
+
+    it('only counts enrollments with a W grade as withdrawals when no withdrawal statuses are selected (MultipleCourseWithdrawalsPresetHandler)', function () use ($createWithdrawalAlert, $createStudentWithEnrollments): void {
+        $createWithdrawalAlert(AlertPreset::MultipleCourseWithdrawals, []);
+
+        $student = $createStudentWithEnrollments(
+            ['crse_grade_off' => 'W', 'status' => null],
+            ['crse_grade_off' => null, 'status' => 'Withdrawn'],
+        );
+
+        app(GenerateStudentAlertsView::class)->execute();
+
+        expect(StudentAlert::where('sisid', $student->sisid)->exists())->toBeFalse();
     });
 });

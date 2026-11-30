@@ -37,7 +37,9 @@
 namespace AdvisingApp\Alert\Database\Factories;
 
 use AdvisingApp\Alert\Configurations\AdultLearnerAlertConfiguration;
+use AdvisingApp\Alert\Configurations\CourseWithdrawalAlertConfiguration;
 use AdvisingApp\Alert\Configurations\LowEarnedCreditPercentageAlertConfiguration;
+use AdvisingApp\Alert\Configurations\MultipleCourseWithdrawalsAlertConfiguration;
 use AdvisingApp\Alert\Configurations\NewStudentAlertConfiguration;
 use AdvisingApp\Alert\Models\AlertConfiguration;
 use AdvisingApp\Alert\Presets\AlertPreset;
@@ -58,6 +60,8 @@ class AlertConfigurationFactory extends Factory
                     AlertPreset::AdultLearner => new AdultLearnerAlertConfiguration()->getMorphClass(),
                     AlertPreset::NewStudent => new NewStudentAlertConfiguration()->getMorphClass(),
                     AlertPreset::LowEarnedCreditPercentage => new LowEarnedCreditPercentageAlertConfiguration()->getMorphClass(),
+                    AlertPreset::CourseWithdrawal => new CourseWithdrawalAlertConfiguration()->getMorphClass(),
+                    AlertPreset::MultipleCourseWithdrawals => new MultipleCourseWithdrawalsAlertConfiguration()->getMorphClass(),
                     default => null,
                 };
             },
@@ -66,6 +70,8 @@ class AlertConfigurationFactory extends Factory
                     AlertPreset::AdultLearner => AdultLearnerAlertConfiguration::factory(),
                     AlertPreset::NewStudent => NewStudentAlertConfiguration::factory(),
                     AlertPreset::LowEarnedCreditPercentage => LowEarnedCreditPercentageAlertConfiguration::factory(),
+                    AlertPreset::CourseWithdrawal => CourseWithdrawalAlertConfiguration::factory(),
+                    AlertPreset::MultipleCourseWithdrawals => MultipleCourseWithdrawalsAlertConfiguration::factory(),
                     default => null,
                 };
             },
