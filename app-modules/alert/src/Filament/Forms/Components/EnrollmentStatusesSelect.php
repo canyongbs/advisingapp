@@ -39,6 +39,7 @@ namespace AdvisingApp\Alert\Filament\Forms\Components;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use App\Features\EnrollmentStatusFeature;
 use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\StateCasts\OptionsArrayStateCast;
 
 class EnrollmentStatusesSelect
 {
@@ -50,6 +51,8 @@ class EnrollmentStatusesSelect
     {
         return Select::make($name)
             ->multiple()
+            // Statuses are kept as strings, as by default a status of digits such as `1` would become an integer.
+            ->stateCast(app(OptionsArrayStateCast::class, ['shouldCastToInteger' => false]))
             ->options(fn (?array $state): array => self::getOptions(array_filter($state ?? [], is_string(...))))
             ->dehydrateStateUsing(fn (?array $state): array => array_values($state ?? []))
             ->visible(fn (): bool => EnrollmentStatusFeature::active())
@@ -69,7 +72,8 @@ class EnrollmentStatusesSelect
             ->distinct()
             ->pluck('status')
             ->merge($selectedStatuses)
-            ->unique()
+            // Compared strictly, as loosely `'01'` and `'1'` would be the same status.
+            ->uniqueStrict()
             ->sort(fn (string $first, string $second): int => strnatcasecmp($first, $second))
             ->values()
             ->all();

@@ -484,10 +484,11 @@ describe('enrollment statuses', function (): void {
         Enrollment::factory()->create(['status' => 'Dropped']);
         Enrollment::factory()->create(['status' => 'dropped']);
         Enrollment::factory()->create(['status' => 'Add']);
+        Enrollment::factory()->create(['status' => '01']);
         Enrollment::factory()->create();
         Enrollment::factory()->create(['status' => 'Unknown', 'deleted_at' => now()]);
 
-        $alertConfig = $createLowEarnedCreditPercentageAlert(['No Longer Used']);
+        $alertConfig = $createLowEarnedCreditPercentageAlert(['No Longer Used', '1']);
 
         $options = null;
 
@@ -499,6 +500,8 @@ describe('enrollment statuses', function (): void {
             });
 
         expect($options)->toEqualCanonicalizing([
+            '01' => '01',
+            '1' => '1',
             'Add' => 'Add',
             'Dropped' => 'Dropped',
             'dropped' => 'dropped',
@@ -511,12 +514,13 @@ describe('enrollment statuses', function (): void {
 
         Enrollment::factory()->create(['status' => 'Dropped']);
         Enrollment::factory()->create(['status' => 'Withdrawn']);
+        Enrollment::factory()->create(['status' => '1']);
 
         $alertConfig = $createLowEarnedCreditPercentageAlert([]);
 
         Livewire::test(ManageAlerts::class)
             ->fillForm([
-                "{$alertConfig->getKey()}.excluded_enrollment_statuses" => ['Dropped', 'Withdrawn'],
+                "{$alertConfig->getKey()}.excluded_enrollment_statuses" => ['Dropped', 'Withdrawn', '1'],
             ])
             ->call('save')
             ->assertHasNoFormErrors();
@@ -524,7 +528,7 @@ describe('enrollment statuses', function (): void {
         $configuration = $alertConfig->refresh()->configuration;
         assert($configuration instanceof LowEarnedCreditPercentageAlertConfiguration);
 
-        expect($configuration->excluded_enrollment_statuses)->toBe(['Dropped', 'Withdrawn']);
+        expect($configuration->excluded_enrollment_statuses)->toBe(['Dropped', 'Withdrawn', '1']);
     });
 
     it('saves clearing the excluded enrollment statuses', function () use ($createLowEarnedCreditPercentageAlert): void {
