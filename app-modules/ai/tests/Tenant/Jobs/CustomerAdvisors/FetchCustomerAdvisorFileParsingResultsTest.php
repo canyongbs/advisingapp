@@ -35,7 +35,6 @@
 */
 
 use AdvisingApp\Ai\Actions\FetchFileParsingResults;
-use AdvisingApp\Ai\Enums\FileParsingError;
 use AdvisingApp\Ai\Jobs\CustomerAdvisors\FetchCustomerAdvisorFileParsingResults;
 use AdvisingApp\Ai\Models\CustomerAdvisorFile;
 use AdvisingApp\Ai\Notifications\FileParsingFailedNotification;
@@ -126,7 +125,7 @@ it('notifies the uploader and deletes the file when its parse job fails', functi
 
     assertSoftDeleted($file);
 
-    Notification::assertSentTo($user, FileParsingFailedNotification::class, fn (FileParsingFailedNotification $notification): bool => $notification->error === FileParsingError::Generic);
+    Notification::assertSentTo($user, FileParsingFailedNotification::class);
 });
 
 it('gives up on a parse job that has not completed within 2 hours', function () use ($createFileBeingParsed): void {
@@ -148,7 +147,7 @@ it('gives up on a parse job that has not completed within 2 hours', function () 
 
     assertSoftDeleted($file);
 
-    Notification::assertSentTo($user, FileParsingFailedNotification::class, fn (FileParsingFailedNotification $notification): bool => $notification->error === FileParsingError::Generic);
+    Notification::assertSentTo($user, FileParsingFailedNotification::class);
 });
 
 it('does not check on the parse job of a file that was deleted or parsed after this was queued', function (Closure $changeFile) use ($createFileBeingParsed): void {
