@@ -46,7 +46,6 @@ use AdvisingApp\Ai\Models\AiMessageFile;
 use AdvisingApp\Ai\Models\Contracts\AiFile;
 use AdvisingApp\Ai\Models\CustomerAdvisorFile;
 use AdvisingApp\Ai\Models\CustomerAdvisorLink;
-use App\Features\LlamaParseFileParsingFeature;
 use App\Features\LlamaParseLinkParsingFeature;
 use App\Models\Tenant;
 use Illuminate\Database\Eloquent\Model;
@@ -143,25 +142,6 @@ it('dispatches a check of the parse job for a file while LlamaParse link parsing
 
     Queue::assertPushed(FetchCustomerAdvisorFileParsingResults::class, fn (FetchCustomerAdvisorFileParsingResults $job): bool => $job->uniqueId() === $file->getKey());
 });
-
-// TODO: Cleanup Task (llamaparse-file-parsing): remove this test along with the feature flag.
-it('ignores a webhook for a file while LlamaParse file parsing is inactive', function (Closure $createFile) use ($sendSignedWebhook): void {
-    $file = $createFile();
-
-    assert($file instanceof Model && $file instanceof AiFile);
-
-    LlamaParseFileParsingFeature::deactivate();
-
-    Queue::fake();
-
-    $sendSignedWebhook([
-        'event_id' => 'evt-123',
-        'event_type' => 'parse.success',
-        'data' => ['id' => $file->getFileId(), 'job_id' => $file->getFileId()],
-    ])->assertNoContent();
-
-    Queue::assertNothingPushed();
-})->with($fileDataset);
 
 it('ignores a webhook for a file that was deleted', function (Closure $createFile) use ($sendSignedWebhook): void {
     $file = $createFile();

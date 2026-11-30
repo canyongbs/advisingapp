@@ -39,7 +39,6 @@ namespace AdvisingApp\Ai\Filament\Resources\AiAssistants\Concerns;
 use AdvisingApp\Ai\Actions\UploadFileForParsing;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Models\AiAssistantFile;
-use App\Features\LlamaParseFileParsingFeature;
 use Filament\Notifications\Notification;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -80,7 +79,7 @@ trait HandlesFileUploads
             $file->file_id = $result->fileId;
             $file->parsing_results = $result->parsingResults;
 
-            if (LlamaParseFileParsingFeature::active() && filled($result->fileId)) {
+            if (filled($result->fileId)) {
                 $file->parsing_started_at = now();
             }
 
