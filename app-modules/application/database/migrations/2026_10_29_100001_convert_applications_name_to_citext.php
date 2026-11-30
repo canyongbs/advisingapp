@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use Database\Migrations\Concerns\FixesDuplicateNames;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -42,17 +41,9 @@ use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
 use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
 return new class () extends Migration {
-    // TODO: Cleanup Task (application-name-citext) - remove FixesDuplicateNames trait & usages (if no other migration uses it, restore its trait.unused ignore annotation)
-    use FixesDuplicateNames;
-
     protected string $table = 'applications';
 
     protected string $column = 'name';
-
-    // TODO: Cleanup Task (application-name-citext) - remove $chunkSize and $usesSoftDeletes
-    protected int $chunkSize = 500;
-
-    protected bool $usesSoftDeletes = true;
 
     private string $uniqueIndex = 'applications_name_unique';
 
@@ -62,9 +53,6 @@ return new class () extends Migration {
             Schema::table($this->table, function (Blueprint $table): void {
                 $table->dropUniqueIndex($this->uniqueIndex);
             });
-
-            // TODO: Cleanup Task (application-name-citext) - remove the $this->fixDuplicates() call (the surrounding schema changes are permanent)
-            $this->fixDuplicates();
 
             DB::statement("ALTER TABLE {$this->table} ALTER COLUMN {$this->column} TYPE citext");
 
@@ -89,13 +77,5 @@ return new class () extends Migration {
                     ->where(fn (Builder $condition) => $condition->whereNull('archived_at'));
             });
         });
-    }
-
-    /**
-     * Applications are archived rather than soft deleted, so archived records are excluded from de-duplication.
-     */
-    protected function softDeleteColumn(): string
-    {
-        return 'archived_at';
     }
 };
