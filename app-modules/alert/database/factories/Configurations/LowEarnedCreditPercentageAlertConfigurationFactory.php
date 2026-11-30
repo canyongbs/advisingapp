@@ -55,6 +55,7 @@ class LowEarnedCreditPercentageAlertConfigurationFactory extends Factory
     {
         return [
             'minimum_earned_credit_percentage' => $this->faker->numberBetween(1, 100),
+            'excluded_enrollment_statuses' => [],
         ];
     }
 }

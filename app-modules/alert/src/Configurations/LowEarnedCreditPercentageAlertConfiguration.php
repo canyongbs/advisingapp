@@ -61,10 +61,12 @@ class LowEarnedCreditPercentageAlertConfiguration extends Model implements Alert
 
     protected $fillable = [
         'minimum_earned_credit_percentage',
+        'excluded_enrollment_statuses',
     ];
 
     protected $casts = [
         'minimum_earned_credit_percentage' => 'integer',
+        'excluded_enrollment_statuses' => 'array',
     ];
 
     /**
