@@ -40,6 +40,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * A student data import copies `enrollments` into a temporary `import_*_enrollments` table and swaps it in when it completes,
  * so the column is also added to the tables of imports that have not completed, or completing them would drop it.
+ *
+ * An import that fails drops its table without waiting for this migration, so it may be gone by the time it is altered.
+ * Those tables are skipped with `IF EXISTS`, as the import that owned them has ended.
  */
 return new class () extends Migration {
     public function up(): void
@@ -49,7 +52,7 @@ return new class () extends Migration {
             DB::statement('ALTER TABLE "enrollments" ADD COLUMN "status" varchar(255) NULL');
 
             foreach ($this->getImportEnrollmentsTables() as $table) {
-                DB::statement("ALTER TABLE \"{$table}\" ADD COLUMN \"status\" varchar(255) NULL");
+                DB::statement("ALTER TABLE IF EXISTS \"{$table}\" ADD COLUMN \"status\" varchar(255) NULL");
             }
         });
     }
@@ -60,7 +63,7 @@ return new class () extends Migration {
             DB::statement('ALTER TABLE "enrollments" DROP COLUMN "status"');
 
             foreach ($this->getImportEnrollmentsTables() as $table) {
-                DB::statement("ALTER TABLE \"{$table}\" DROP COLUMN \"status\"");
+                DB::statement("ALTER TABLE IF EXISTS \"{$table}\" DROP COLUMN \"status\"");
             }
         });
     }
