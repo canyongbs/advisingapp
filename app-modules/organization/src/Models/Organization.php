@@ -38,6 +38,7 @@ namespace AdvisingApp\Organization\Models;
 
 use AdvisingApp\Organization\Database\Factories\OrganizationFactory;
 use AdvisingApp\Prospect\Models\Prospect;
+use App\Models\Media;
 use CanyonGBS\Common\Models\Concerns\CanBeArchived;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -45,12 +46,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
 
 /**
  * @mixin IdeHelperOrganization
  */
-class Organization extends Model
+class Organization extends Model implements HasMedia
 {
     /** @use HasFactory<OrganizationFactory> */
     use HasFactory;
@@ -59,6 +62,9 @@ class Organization extends Model
     use UsesTenantConnection;
     use CanBeArchived;
     use SoftDeletes;
+
+    /** @use InteractsWithMedia<Media> */
+    use InteractsWithMedia;
 
     protected $fillable = [
         'name',
@@ -83,6 +89,20 @@ class Organization extends Model
     protected $casts = [
         'domains' => 'array',
     ];
+
+    public function registerMediaCollections(): void
+    {
+        $this
+            ->addMediaCollection('organization_logo')
+            ->singleFile()
+            ->acceptsMimeTypes([
+                'image/png',
+                'image/jpeg',
+                'image/gif',
+                'image/webp',
+                'image/jpg',
+            ]);
+    }
 
     /**
      * @return HasMany<Prospect, $this>
