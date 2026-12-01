@@ -44,6 +44,7 @@ use App\DataTransferObjects\AutocompletedAddress;
 use App\Filament\Forms\Components\AddressInput;
 use DefStudio\SearchableInput\DTO\SearchResult;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -76,6 +77,10 @@ class OrganizationForm
                             ->maxLength(255),
                         PhoneInput::make('phone_number')
                             ->label('Organization Phone Number'),
+                        SpatieMediaLibraryFileUpload::make('logo')
+                            ->label('Organization Logo')
+                            ->collection('organization_logo')
+                            ->image(),
                     ])
                     ->columns()
                     ->columnSpanFull(),

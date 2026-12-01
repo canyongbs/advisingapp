@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\Organization\Filament\Resources\Organizations\Schemas;
 
+use Filament\Infolists\Components\SpatieMediaLibraryImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -56,6 +57,10 @@ class OrganizationInfolist
                         TextEntry::make('phone_number')
                             ->label('Organization Phone Number')
                             ->placeholder('-'),
+                        SpatieMediaLibraryImageEntry::make('logo')
+                            ->visibility('private')
+                            ->label('Organization Logo')
+                            ->collection('organization_logo'),
                     ])
                     ->columns()
                     ->columnSpanFull(),
