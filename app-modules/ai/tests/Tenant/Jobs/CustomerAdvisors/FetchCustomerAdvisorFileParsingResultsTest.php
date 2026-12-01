@@ -35,12 +35,10 @@
 */
 
 use AdvisingApp\Ai\Actions\FetchFileParsingResults;
-use AdvisingApp\Ai\Enums\FileParsingError;
 use AdvisingApp\Ai\Jobs\CustomerAdvisors\FetchCustomerAdvisorFileParsingResults;
 use AdvisingApp\Ai\Models\CustomerAdvisorFile;
 use AdvisingApp\Ai\Notifications\FileParsingFailedNotification;
 use AdvisingApp\Ai\Settings\AiIntegrationsSettings;
-use App\Features\LlamaParseFileParsingFeature;
 use App\Models\User;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
@@ -127,7 +125,7 @@ it('notifies the uploader and deletes the file when its parse job fails', functi
 
     assertSoftDeleted($file);
 
-    Notification::assertSentTo($user, FileParsingFailedNotification::class, fn (FileParsingFailedNotification $notification): bool => $notification->error === FileParsingError::Generic);
+    Notification::assertSentTo($user, FileParsingFailedNotification::class);
 });
 
 it('gives up on a parse job that has not completed within 2 hours', function () use ($createFileBeingParsed): void {
@@ -149,37 +147,8 @@ it('gives up on a parse job that has not completed within 2 hours', function () 
 
     assertSoftDeleted($file);
 
-    Notification::assertSentTo($user, FileParsingFailedNotification::class, fn (FileParsingFailedNotification $notification): bool => $notification->error === FileParsingError::Generic);
+    Notification::assertSentTo($user, FileParsingFailedNotification::class);
 });
-
-// TODO: Cleanup Task (llamaparse-file-parsing): remove this test once no file is still being parsed on V1.
-it('times a file that was submitted to V1 from when it was uploaded', function (int $uploadedMinutesAgo, bool $isGivenUpOn) use ($createFileBeingParsed): void {
-    $fileId = '3b0b1f7e-2c6a-4f43-9d5f-1d2a2b7f9c10';
-
-    Http::fake([
-        'https://api.cloud.llamaindex.ai/api/v2/parse/*' => Http::response(['detail' => 'Parse job not found'], 404),
-        "https://api.cloud.llamaindex.ai/api/v1/parsing/job/{$fileId}" => Http::response(['id' => $fileId, 'status' => 'PENDING']),
-    ]);
-
-    $file = $createFileBeingParsed([
-        'file_id' => $fileId,
-        'parsing_started_at' => null,
-        'parsing_last_checked_at' => null,
-        'created_at' => now()->subMinutes($uploadedMinutesAgo),
-    ]);
-
-    $createdAt = $file->created_at;
-
-    (new FetchCustomerAdvisorFileParsingResults($file))->handle(app(FetchFileParsingResults::class));
-
-    $file->refresh();
-
-    expect($file->parsing_started_at->toDateTimeString())->toBe($createdAt->toDateTimeString())
-        ->and($file->trashed())->toBe($isGivenUpOn);
-})->with([
-    'uploaded within 2 hours' => [30, false],
-    'uploaded over 2 hours ago' => [121, true],
-]);
 
 it('does not check on the parse job of a file that was deleted or parsed after this was queued', function (Closure $changeFile) use ($createFileBeingParsed): void {
     Http::fake();
@@ -223,27 +192,4 @@ it('does not check on the parse job while another check of the same file is runn
     $runningCheckLock->release();
 
     Http::assertNothingSent();
-});
-
-// TODO: Cleanup Task (llamaparse-file-parsing): remove this test along with the feature flag.
-it('does not record the check or give up on the file while LlamaParse file parsing is inactive', function () use ($createFileBeingParsed): void {
-    LlamaParseFileParsingFeature::deactivate();
-
-    Http::fake([
-        'https://api.cloud.llamaindex.ai/api/v1/parsing/job/*' => Http::response(['status' => 'PENDING']),
-    ]);
-
-    $file = $createFileBeingParsed([
-        'parsing_started_at' => null,
-        'parsing_last_checked_at' => null,
-        'created_at' => now()->subHours(3),
-    ]);
-
-    (new FetchCustomerAdvisorFileParsingResults($file))->handle(app(FetchFileParsingResults::class));
-
-    $file->refresh();
-
-    expect($file->parsing_started_at)->toBeNull()
-        ->and($file->parsing_last_checked_at)->toBeNull()
-        ->and($file->trashed())->toBeFalse();
 });

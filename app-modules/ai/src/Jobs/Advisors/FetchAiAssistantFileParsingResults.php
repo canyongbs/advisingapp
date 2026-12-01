@@ -39,10 +39,8 @@ namespace AdvisingApp\Ai\Jobs\Advisors;
 use AdvisingApp\Ai\Actions\FetchFileParsingResults;
 use AdvisingApp\Ai\Enums\FileParsingError;
 use AdvisingApp\Ai\Exceptions\FileParsingFailedException;
-use AdvisingApp\Ai\Exceptions\FileParsingTooManyPagesException;
 use AdvisingApp\Ai\Models\AiAssistantFile;
 use AdvisingApp\Ai\Notifications\FileParsingFailedNotification;
-use App\Features\LlamaParseFileParsingFeature;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -91,29 +89,14 @@ class FetchAiAssistantFileParsingResults implements ShouldQueue, TenantAware, Sh
             return;
         }
 
-        $isParsingStateTracked = LlamaParseFileParsingFeature::active();
-
-        if ($isParsingStateTracked) {
-            // A file that was still being parsed on V1 when V2 was enabled has no start time, so it is timed from when it was uploaded.
-            // TODO: Cleanup Task (llamaparse-file-parsing): remove this once no file is still being parsed on V1.
-            if (blank($this->file->parsing_started_at)) {
-                $this->file->parsing_started_at = $this->file->created_at;
-            }
-
-            $this->file->parsing_last_checked_at = now();
-            $this->file->saveParsingState();
-        }
+        $this->file->parsing_last_checked_at = now();
+        $this->file->saveParsingState();
 
         try {
             $result = $fetchFileParsingResults->execute(
                 fileId: $this->file->file_id,
                 mimeType: $this->file->mime_type,
             );
-        } catch (FileParsingTooManyPagesException $exception) {
-            $this->notifyUser(FileParsingError::TooManyPages);
-            $this->file->delete();
-
-            return;
         } catch (FileParsingFailedException $exception) {
             $this->notifyUser(FileParsingError::Generic);
             $this->file->delete();
@@ -122,9 +105,7 @@ class FetchAiAssistantFileParsingResults implements ShouldQueue, TenantAware, Sh
         }
 
         if (blank($result->parsingResults)) {
-            if ($isParsingStateTracked) {
-                $this->giveUpIfTimedOut();
-            }
+            $this->giveUpIfTimedOut();
 
             return;
         }

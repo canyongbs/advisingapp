@@ -52,10 +52,9 @@ use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Consent\Enums\ConsentAgreementType;
 use AdvisingApp\Consent\Models\ConsentAgreement;
 use AdvisingApp\Team\Models\Department;
-use App\Features\LlamaParseFileParsingFeature;
-use App\Features\RemoveAiAssistantApplicationFeature;
 use App\Filament\Pages\Dashboard;
 use App\Models\Authenticatable;
+use App\Features\RemoveAiAssistantApplicationFeature;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
@@ -1357,21 +1356,6 @@ describe('file parsing', function () use ($setUp): void {
 
         expect($page->files)->toBe([$file->getKey()])
             ->and($file->refresh()->parsing_results)->toBe('Course syllabus');
-
-        assertNotSoftDeleted($file);
-    });
-
-    // TODO: Cleanup Task (llamaparse-file-parsing): remove this test along with the feature flag.
-    it('does not give up on a chat file while LlamaParse file parsing is inactive', function () use ($checkChatFile): void {
-        LlamaParseFileParsingFeature::deactivate();
-
-        Http::fake([
-            'https://api.cloud.llamaindex.ai/api/v1/parsing/job/*' => Http::response(['status' => 'PENDING']),
-        ]);
-
-        [$page, $file] = $checkChatFile(uploadedMinutesAgo: 121);
-
-        expect($page->isProcessingFiles())->toBeTrue();
 
         assertNotSoftDeleted($file);
     });

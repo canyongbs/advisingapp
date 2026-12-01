@@ -39,6 +39,7 @@ namespace AdvisingApp\StudentDataModel\Http\Controllers\Api\V1\Students\StudentE
 use AdvisingApp\StudentDataModel\Http\Resources\Api\V1\StudentEnrollmentResource;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Student;
+use App\Features\EnrollmentStatusFeature;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -81,6 +82,7 @@ class ListStudentEnrollmentsController
     #[QueryParameter('filter[sis_term_id]', description: 'Filter the results where the enrollment\'s SIS term ID matches the provided string.', type: 'string')]
     #[QueryParameter('filter[start_date]', description: 'Filter the results where the program\'s Start Date matches the provided date using comparison operators. Supported: =, <, <=, >, >=. Format: YYYY-MM-DD H:i:s.', type: 'datetime')]
     #[QueryParameter('filter[end_date]', description: 'Filter the results where the program\'s End Date matches the provided date using comparison operators. Supported: =, <, <=, >, >=. Format: YYYY-MM-DD H:i:s.', type: 'datetime')]
+    #[QueryParameter('filter[status]', description: 'Filter the results where the enrollment\'s Status contains the provided string.', type: 'string')]
     #[QueryParameter('sort', description: 'Control the order of students\'s enrollments that are returned in the response. Ascending order is used by default, prepend the sort with `-` to sort descending.', type: 'string', default: 'sisid', examples: [
         'division' => new Example('division'),
         'class_nbr' => new Example('class_nbr'),
@@ -98,6 +100,7 @@ class ListStudentEnrollmentsController
         'sis_term_id' => new Example('sis_term_id'),
         'start_date' => new Example('start_date'),
         'end_date' => new Example('end_date'),
+        'status' => new Example('status'),
     ])]
     public function __invoke(Request $request, Student $student): AnonymousResourceCollection
     {
@@ -123,6 +126,7 @@ class ListStudentEnrollmentsController
                 AllowedFilter::exact('sis_term_id'),
                 AllowedFilter::operator('start_date', FilterOperator::DYNAMIC),
                 AllowedFilter::operator('end_date', FilterOperator::DYNAMIC),
+                ...(EnrollmentStatusFeature::active() ? [AllowedFilter::partial('status')] : []),
             ])
             ->allowedSorts([
                 AllowedSort::field('division'),
@@ -141,6 +145,7 @@ class ListStudentEnrollmentsController
                 AllowedSort::field('sis_term_id'),
                 AllowedSort::field('start_date'),
                 AllowedSort::field('end_date'),
+                ...(EnrollmentStatusFeature::active() ? [AllowedSort::field('status')] : []),
             ])
             ->defaultSort(AllowedSort::field('sisid'))
             ->jsonPaginate()

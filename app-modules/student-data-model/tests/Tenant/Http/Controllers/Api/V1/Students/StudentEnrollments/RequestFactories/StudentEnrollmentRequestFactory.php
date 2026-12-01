@@ -61,6 +61,7 @@ class StudentEnrollmentRequestFactory extends RequestFactory
             'sis_term_id' => $this->faker->optional(0.8)->numerify('###'),
             'start_date' => $this->faker->optional(0.8)->date('Y-m-d H:i:s'),
             'end_date' => $this->faker->optional(0.8)->date('Y-m-d H:i:s'),
+            'status' => $this->faker->optional(0.8)->randomElement(['Add', 'New', 'Withdrawn', 'Dropped', 'TransferOrNonCourse']),
         ], filled(...));
     }
 }
