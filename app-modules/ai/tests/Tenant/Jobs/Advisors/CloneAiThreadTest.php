@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Enums\AiModel;
 use AdvisingApp\Ai\Jobs\Advisors\CloneAiThread;
 use AdvisingApp\Ai\Models\AiAssistant;
@@ -55,16 +54,13 @@ it('can clone a thread and its messages', function (): void {
     expect($recipient->aiThreads)->toHaveCount(0);
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
 
     $folder = AiThreadFolder::factory()
         ->for($sender, 'user')
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+      ->create();
 
     $thread = AiThread::factory()
         ->for($assistant, 'assistant')
@@ -111,7 +107,6 @@ it('does not carry over the named_by_user_at state when cloning a thread', funct
     $recipient = User::factory()->licensed(LicenseType::cases())->create();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);

@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Enums\AiModel;
 use AdvisingApp\Ai\Events\Advisors\AdvisorMessageChunk;
 use AdvisingApp\Ai\Events\Advisors\AdvisorMessageFinished;
@@ -62,7 +61,6 @@ it('sends a message', function (): void {
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -111,7 +109,6 @@ it('builds smart prompt content from the editable instructions setting', functio
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -154,7 +151,6 @@ it('dispatches GenerateAiThreadName exactly once, right after the third user mes
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -192,7 +188,6 @@ it('does not dispatch GenerateAiThreadName when the thread has already been rena
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -222,7 +217,6 @@ it('sets saved_at and dispatches the AiThreadSaved tracked event when the first 
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -256,7 +250,6 @@ it('does not update saved_at or dispatch the AiThreadSaved tracked event again o
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -300,7 +293,6 @@ it('does not overwrite an already saved_at thread', function (): void {
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);

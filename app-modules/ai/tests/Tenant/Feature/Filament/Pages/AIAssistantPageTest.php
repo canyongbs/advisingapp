@@ -86,7 +86,6 @@ $setUp = function (
     }
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::PersonalAssistant,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -225,9 +224,7 @@ it('can select a thread', function () use ($setUp): void {
     $newThread = AiThread::factory()
         ->for($assistant, 'assistant')
         ->for($user)
-        ->for(AiThreadFolder::factory()->for($user)->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]), 'folder')
+        ->for(AiThreadFolder::factory()->for($user)->create(), 'folder')
         ->has(AiMessage::factory()->count(5), 'messages')
         ->create();
 
@@ -244,9 +241,7 @@ it('can not select a thread belonging to a different user', function () use ($se
     $newThread = AiThread::factory()
         ->for($assistant, 'assistant')
         ->for($otherUser = User::factory()->create())
-        ->for(AiThreadFolder::factory()->for($otherUser)->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]), 'folder')
+        ->for(AiThreadFolder::factory()->for($otherUser)->create(), 'folder')
         ->has(AiMessage::factory()->count(5), 'messages')
         ->create();
 
@@ -269,7 +264,6 @@ it('shows a link to switch back to the institutional advisor when using an emplo
     ['user' => $user, 'assistant' => $institutionalAdvisor] = $setUp();
 
     $employeeAdvisor = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::PersonalAssistant,
         'is_default' => false,
         'model' => AiModel::Test,
     ]);
@@ -291,7 +285,6 @@ it('does not show the switch link when already using the institutional advisor',
     $setUp();
 
     AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::PersonalAssistant,
         'is_default' => false,
         'model' => AiModel::Test,
     ]);
@@ -304,7 +297,6 @@ it('shows the switch link for a thread on an archived employee advisor even when
     ['user' => $user, 'assistant' => $institutionalAdvisor] = $setUp();
 
     $archivedEmployeeAdvisor = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::PersonalAssistant,
         'is_default' => false,
         'model' => AiModel::Test,
         'archived_at' => now(),
@@ -372,9 +364,7 @@ it('can not create a folder with a duplicate name', function () use ($setUp): vo
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->callAction('newFolder', [
@@ -388,9 +378,7 @@ it('can create a folder with a duplicate name but belonging to a different user'
 
     $folder = AiThreadFolder::factory()
         ->for(User::factory()->create())
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->callAction('newFolder', [
@@ -409,9 +397,7 @@ it('can rename a folder', function () use ($setUp): void {
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->callAction('renameFolder', [
@@ -432,9 +418,7 @@ it('can not rename a folder without a name', function () use ($setUp): void {
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->callAction('renameFolder', [
@@ -450,15 +434,11 @@ it('can not rename a folder with a duplicate name', function () use ($setUp): vo
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     $otherFolder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->callAction('renameFolder', [
@@ -474,15 +454,11 @@ it('can rename a folder with a duplicate name but belonging to a different user'
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     $otherFolder = AiThreadFolder::factory()
         ->for(User::factory()->create())
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->callAction('renameFolder', [
@@ -503,9 +479,7 @@ it('can not rename a folder belonging to a different user', function () use ($se
 
     $folder = AiThreadFolder::factory()
         ->for(User::factory()->create())
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     $oldFolderName = $folder->name;
 
@@ -530,9 +504,7 @@ it('can delete a folder', function () use ($setUp): void {
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->callAction('deleteFolder', arguments: [
@@ -549,9 +521,7 @@ it('can not delete a folder belonging to a different user', function () use ($se
 
     $folder = AiThreadFolder::factory()
         ->for(User::factory()->create())
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->callAction('deleteFolder', arguments: [
@@ -568,9 +538,7 @@ it('can move a thread in to a folder', function () use ($setUp): void {
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->callAction('moveThread', [
@@ -590,18 +558,14 @@ it('can move a thread between folders', function () use ($setUp): void {
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     $thread->folder()->associate($folder);
     $thread->save();
 
     $newFolder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->callAction('moveThread', [
@@ -621,9 +585,7 @@ it('can move a thread out of a folder', function () use ($setUp): void {
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     $thread->folder()->associate($folder);
     $thread->save();
@@ -649,9 +611,7 @@ it('can not move a thread belonging to a different user in to a folder', functio
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->callAction('moveThread', [
@@ -671,9 +631,7 @@ it('can not move a thread in to a folder belonging to a different user', functio
 
     $folder = AiThreadFolder::factory()
         ->for(User::factory()->create())
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->callAction('moveThread', [
@@ -693,9 +651,7 @@ it('can move a thread in to a folder with drag and drop', function () use ($setU
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->call('movedThread', $thread->getKey(), $folder->getKey())
@@ -712,18 +668,14 @@ it('can move a thread between folders with drag and drop', function () use ($set
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     $thread->folder()->associate($folder);
     $thread->save();
 
     $newFolder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->call('movedThread', $thread->getKey(), $newFolder->getKey())
@@ -740,9 +692,7 @@ it('can move a thread out of a folder with drag and drop', function () use ($set
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     $thread->folder()->associate($folder);
     $thread->save();
@@ -765,9 +715,7 @@ it('can not move a thread belonging to a different user in to a folder with drag
 
     $folder = AiThreadFolder::factory()
         ->for($user)
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->call('movedThread', $thread->getKey(), $folder->getKey())
@@ -784,9 +732,7 @@ it('can not move a thread in to a folder belonging to a different user with drag
 
     $folder = AiThreadFolder::factory()
         ->for(User::factory()->create())
-        ->create([
-            'application' => AiAssistantApplication::PersonalAssistant,
-        ]);
+        ->create();
 
     Livewire::test(InstitutionalAdvisor::class)
         ->call('movedThread', $thread->getKey(), $folder->getKey())

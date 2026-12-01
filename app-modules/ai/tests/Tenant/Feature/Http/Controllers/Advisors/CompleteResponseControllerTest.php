@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Enums\AiModel;
 use AdvisingApp\Ai\Jobs\Advisors\CompleteAdvisorResponse;
 use AdvisingApp\Ai\Models\AiAssistant;
@@ -54,7 +53,6 @@ it('completes the last response in a thread', function (): void {
 
     $thread = AiThread::factory()
         ->for(AiAssistant::factory()->create([
-            'application' => AiAssistantApplication::Test,
             'is_default' => true,
             'model' => AiModel::Test,
         ]), 'assistant')
@@ -72,7 +70,6 @@ it('returns a message if the thread is locked', function (): void {
 
     $thread = AiThread::factory()
         ->for(AiAssistant::factory()->create([
-            'application' => AiAssistantApplication::Test,
             'is_default' => true,
             'model' => AiModel::Test,
         ]), 'assistant')
@@ -94,7 +91,6 @@ it('returns a message if the assistant is archived', function (): void {
 
     $thread = AiThread::factory()
         ->for(AiAssistant::factory()->create([
-            'application' => AiAssistantApplication::Test,
             'is_default' => true,
             'model' => AiModel::Test,
             'archived_at' => now(),
@@ -114,7 +110,6 @@ it('prevents users who do not own the thread from completing the latest assistan
 
     $thread = AiThread::factory()
         ->for(AiAssistant::factory()->create([
-            'application' => AiAssistantApplication::Test,
             'is_default' => true,
             'model' => AiModel::Test,
         ]), 'assistant')
