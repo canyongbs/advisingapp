@@ -44,6 +44,7 @@ use AdvisingApp\Task\Models\Task;
 use AdvisingApp\Task\Notifications\TaskAssignedToUserNotification;
 use App\Models\Authenticatable;
 use App\Models\User;
+use CanyonGBS\Common\Filament\Actions\ArchiveBulkAction;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
@@ -362,6 +363,25 @@ describe('assignment', function () use ($createTaskUser): void {
 
         Notification::assertNothingSent();
     });
+});
+
+it('bulk archives tasks', function () use ($createTaskUser): void {
+    $user = $createTaskUser();
+
+    actingAs($user);
+
+    $prospect = Prospect::factory()->create();
+
+    $tasks = Task::factory()->count(2)->concerningProspect($prospect)->create(['status' => TaskStatus::Pending, 'is_confidential' => false]);
+
+    expect($tasks->contains(fn (Task $task): bool => $task->isArchived()))->toBeFalse();
+
+    Livewire::test(ManageProspectTasks::class, ['record' => $prospect->getKey()])
+        ->selectTableRecords($tasks)
+        ->callAction(TestAction::make(ArchiveBulkAction::class)->table()->bulk())
+        ->assertCanNotSeeTableRecords($tasks);
+
+    expect($tasks->every(fn (Task $task): bool => $task->refresh()->isArchived()))->toBeTrue();
 });
 
 describe('authorization', function () use ($createTaskUser): void {
