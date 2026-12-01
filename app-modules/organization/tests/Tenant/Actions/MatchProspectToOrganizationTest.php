@@ -128,6 +128,16 @@ it('does not affiliate a prospect with a soft-deleted organization', function ()
     expect($prospect->refresh()->organization_id)->toBeNull();
 });
 
+it('does not affiliate a prospect with an archived organization', function (): void {
+    Organization::factory()->create(['domains' => [['domain' => 'acme.edu']], 'archived_at' => now()]);
+    $prospect = Prospect::factory()->create();
+    $prospect->primaryEmailAddress->update(['address' => 'person@acme.edu']);
+
+    app(MatchProspectToOrganization::class)($prospect);
+
+    expect($prospect->refresh()->organization_id)->toBeNull();
+});
+
 it('does not affiliate a prospect when no email address matches', function (): void {
     Organization::factory()->create(['domains' => [['domain' => 'acme.edu']]]);
     $prospect = Prospect::factory()->create();

@@ -61,7 +61,7 @@ class MatchUnaffiliatedProspects implements ShouldQueue
             return;
         }
 
-        $organizations = $this->organization ? [$this->organization] : Organization::query()->get(['id', 'domains'])->all();
+        $organizations = $this->organization ? [$this->organization] : Organization::query()->withoutArchived()->get(['id', 'domains'])->all();
 
         $domains = collect($organizations)
             ->flatMap(fn (Organization $organization): array => array_column($organization->domains ?? [], 'domain'))

@@ -65,6 +65,17 @@ it('affiliates unaffiliated prospects with matching organizations', function ():
         ->and($unmatchedProspect->refresh()->organization_id)->toBeNull();
 });
 
+it('does not affiliate prospects with archived organizations', function (): void {
+    Organization::factory()->create(['domains' => [['domain' => 'acme.edu']], 'archived_at' => now()]);
+
+    $prospect = Prospect::factory()->create();
+    $prospect->primaryEmailAddress->update(['address' => 'person@acme.edu']);
+
+    dispatch_sync(new MatchUnaffiliatedProspects());
+
+    expect($prospect->refresh()->organization_id)->toBeNull();
+});
+
 it('only affiliates prospects matching the given organization', function (): void {
     $organization = Organization::factory()->create(['domains' => [['domain' => 'acme.edu']]]);
     Organization::factory()->create(['domains' => [['domain' => 'globex.edu']]]);

@@ -52,6 +52,7 @@ class MatchProspectToOrganization
         }
 
         $organizationIdsByDomain = Organization::query()
+            ->withoutArchived()
             ->get(['id', 'domains'])
             ->flatMap(fn (Organization $organization): array => collect($organization->domains)
                 ->mapWithKeys(fn (array $domain): array => [Str::lower($domain['domain']) => $organization->getKey()])
