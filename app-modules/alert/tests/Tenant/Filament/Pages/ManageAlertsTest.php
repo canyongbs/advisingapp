@@ -490,23 +490,19 @@ describe('enrollment statuses', function (): void {
 
         $alertConfig = $createLowEarnedCreditPercentageAlert(['No Longer Used', '1']);
 
-        $options = null;
-
         Livewire::test(ManageAlerts::class)
-            ->assertFormFieldExists("{$alertConfig->getKey()}.excluded_enrollment_statuses", function (Select $field) use (&$options): bool {
-                $options = $field->getOptions();
+            ->assertFormFieldExists("{$alertConfig->getKey()}.excluded_enrollment_statuses", function (Select $field): bool {
+                expect($field->getOptions())->toBe([
+                    '01' => '01',
+                    '1' => '1',
+                    'Add' => 'Add',
+                    'Dropped' => 'Dropped',
+                    'dropped' => 'dropped',
+                    'No Longer Used' => 'No Longer Used',
+                ]);
 
                 return true;
             });
-
-        expect($options)->toEqualCanonicalizing([
-            '01' => '01',
-            '1' => '1',
-            'Add' => 'Add',
-            'Dropped' => 'Dropped',
-            'dropped' => 'dropped',
-            'No Longer Used' => 'No Longer Used',
-        ]);
     });
 
     it('saves the excluded enrollment statuses', function () use ($createLowEarnedCreditPercentageAlert): void {
@@ -548,6 +544,61 @@ describe('enrollment statuses', function (): void {
 
         expect($configuration->excluded_enrollment_statuses)->toBe([]);
     });
+
+    it('requires a selected status that is no longer on any enrollment to be removed before saving', function () use ($createLowEarnedCreditPercentageAlert): void {
+        EnrollmentStatusFeature::activate();
+
+        Enrollment::factory()->create(['status' => 'Dropped']);
+
+        $alertConfig = $createLowEarnedCreditPercentageAlert(['Dropped', 'No Longer Used']);
+
+        $getExcludedEnrollmentStatuses = function () use ($alertConfig): array {
+            $configuration = $alertConfig->refresh()->configuration;
+            assert($configuration instanceof LowEarnedCreditPercentageAlertConfiguration);
+
+            return $configuration->excluded_enrollment_statuses;
+        };
+
+        $component = Livewire::test(ManageAlerts::class)
+            ->assertSet("data.{$alertConfig->getKey()}.excluded_enrollment_statuses", ['Dropped', 'No Longer Used'])
+            ->call('save')
+            ->assertHasFormErrors(["{$alertConfig->getKey()}.excluded_enrollment_statuses.1"]);
+
+        expect($getExcludedEnrollmentStatuses())->toBe(['Dropped', 'No Longer Used']);
+
+        $component
+            ->fillForm([
+                "{$alertConfig->getKey()}.excluded_enrollment_statuses" => ['Dropped'],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        expect($getExcludedEnrollmentStatuses())->toBe(['Dropped']);
+    });
+
+    it('does not save an excluded enrollment status that is not on any enrollment', function (string $status) use ($createLowEarnedCreditPercentageAlert): void {
+        EnrollmentStatusFeature::activate();
+
+        Enrollment::factory()->create(['status' => 'Dropped']);
+
+        $alertConfig = $createLowEarnedCreditPercentageAlert([]);
+
+        Livewire::test(ManageAlerts::class)
+            ->fillForm([
+                "{$alertConfig->getKey()}.excluded_enrollment_statuses" => [$status],
+            ])
+            ->call('save')
+            ->assertHasFormErrors(["{$alertConfig->getKey()}.excluded_enrollment_statuses.0"]);
+
+        $configuration = $alertConfig->refresh()->configuration;
+        assert($configuration instanceof LowEarnedCreditPercentageAlertConfiguration);
+
+        expect($configuration->excluded_enrollment_statuses)->toBe([]);
+    })->with([
+        'a status on no enrollment' => ['Not A Real Status'],
+        'a status in a different case' => ['dropped'],
+        'a status longer than 255 characters' => [str_repeat('a', 256)],
+    ]);
 
     it('hides the enrollment statuses when `EnrollmentStatusFeature` is inactive', function () use ($createLowEarnedCreditPercentageAlert): void {
         EnrollmentStatusFeature::deactivate();

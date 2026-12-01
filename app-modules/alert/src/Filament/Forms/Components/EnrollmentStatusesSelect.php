@@ -38,14 +38,17 @@ namespace AdvisingApp\Alert\Filament\Forms\Components;
 
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use App\Features\EnrollmentStatusFeature;
+use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\StateCasts\OptionsArrayStateCast;
 
 class EnrollmentStatusesSelect
 {
     /**
-     * A multi-select of the distinct statuses on the college's enrollments, exactly as the SIS gives them, plus any already selected,
-     * so a status that no longer appears on any enrollment can still be seen and removed.
+     * A multi-select of the distinct statuses on the college's enrollments, exactly as the SIS gives them.
+     *
+     * Statuses already selected are offered too, so one that no longer appears on any enrollment still loads and can be seen.
+     * It must be removed before saving, as only statuses on the college's enrollments can be saved.
      */
     public static function make(string $name): Select
     {
@@ -54,6 +57,17 @@ class EnrollmentStatusesSelect
             // Statuses are kept as strings, as by default a status of digits such as `1` would become an integer.
             ->stateCast(app(OptionsArrayStateCast::class, ['shouldCastToInteger' => false]))
             ->options(fn (?array $state): array => self::getOptions(array_filter($state ?? [], is_string(...))))
+            // Filament only checks the selection against the options, which include whatever is selected.
+            ->nestedRecursiveRules([
+                'string',
+                'max:255',
+                fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                    // Compared strictly, as Laravel's `in` rule would accept `1` for `01`.
+                    if (! in_array($value, self::getEnrollmentStatuses(), strict: true)) {
+                        $fail("\"{$value}\" is no longer the status of any enrollment. Please remove it.");
+                    }
+                },
+            ])
             ->dehydrateStateUsing(fn (?array $state): array => array_values($state ?? []))
             ->visible(fn (): bool => EnrollmentStatusFeature::active())
             ->columnSpanFull();
@@ -66,18 +80,28 @@ class EnrollmentStatusesSelect
      */
     private static function getOptions(array $selectedStatuses): array
     {
-        $statuses = Enrollment::query()
-            ->whereNotNull('status')
-            ->where('status', '!=', '')
-            ->distinct()
-            ->pluck('status')
+        $statuses = collect(self::getEnrollmentStatuses())
             ->merge($selectedStatuses)
             // Compared strictly, as loosely `'01'` and `'1'` would be the same status.
             ->uniqueStrict()
-            ->sort(fn (string $first, string $second): int => strnatcasecmp($first, $second))
+            // Statuses that differ only by case or leading zeros are ordered strictly, so the order does not depend on the query.
+            ->sort(fn (string $first, string $second): int => strnatcasecmp($first, $second) ?: strcmp($first, $second))
             ->values()
             ->all();
 
         return array_combine($statuses, $statuses);
+    }
+
+    /**
+     * @return array<string>
+     */
+    private static function getEnrollmentStatuses(): array
+    {
+        return Enrollment::query()
+            ->whereNotNull('status')
+            ->where('status', '!=', '')
+            ->distinct()
+            ->pluck('status')
+            ->all();
     }
 }
