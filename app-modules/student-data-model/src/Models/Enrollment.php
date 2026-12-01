@@ -89,6 +89,7 @@ class Enrollment extends Model
         'sis_term_id',
         'start_date',
         'end_date',
+        'status',
     ];
 
     protected $casts = [

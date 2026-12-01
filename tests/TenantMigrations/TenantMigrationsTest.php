@@ -1363,3 +1363,70 @@ describe('2026_11_20_212844_tmp_activate_matched_term_function_feature', functio
         );
     });
 });
+
+describe('2026_11_30_145212_add_status_to_enrollments_table', function () {
+    it('adds the `status` to the enrollments, including those of imports in progress', function () {
+        isolatedMigration(
+            '2026_11_30_145212_add_status_to_enrollments_table',
+            function () {
+                $importTable = 'import_' . Str::uuid() . '_enrollments';
+
+                DB::statement("create table \"{$importTable}\" (like \"enrollments\" including all)");
+
+                expect(Schema::hasColumn('enrollments', 'status'))->toBeFalse()
+                    ->and(Schema::hasColumn($importTable, 'status'))->toBeFalse();
+
+                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/student-data-model/database/migrations/2026_11_30_145212_add_status_to_enrollments_table.php']);
+
+                expect($migrate)->toBe(Command::SUCCESS)
+                    ->and(Schema::hasColumn('enrollments', 'status'))->toBeTrue()
+                    ->and(Schema::hasColumn($importTable, 'status'))->toBeTrue();
+
+                $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/student-data-model/database/migrations/2026_11_30_145212_add_status_to_enrollments_table.php']);
+
+                expect($rollback)->toBe(Command::SUCCESS)
+                    ->and(Schema::hasColumn('enrollments', 'status'))->toBeFalse()
+                    ->and(Schema::hasColumn($importTable, 'status'))->toBeFalse();
+            }
+        );
+    });
+
+    it('skips the table of an import that ends while it runs', function () {
+        isolatedMigration(
+            '2026_11_30_145212_add_status_to_enrollments_table',
+            function () {
+                $importTable = 'import_' . Str::uuid() . '_enrollments';
+                $endedImportTables = [];
+
+                // The import fails, dropping its table, after the table is found but just before it is altered.
+                DB::connection()->beforeExecuting(function (string $query, array $bindings, Connection $connection) use (&$importTable, &$endedImportTables): void {
+                    if (in_array($importTable, $endedImportTables) || ! str_starts_with($query, 'ALTER TABLE') || ! str_contains($query, "\"{$importTable}\"")) {
+                        return;
+                    }
+
+                    $endedImportTables[] = $importTable;
+
+                    $connection->statement("drop table \"{$importTable}\"");
+                });
+
+                DB::statement("create table \"{$importTable}\" (like \"enrollments\" including all)");
+
+                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/student-data-model/database/migrations/2026_11_30_145212_add_status_to_enrollments_table.php']);
+
+                expect($migrate)->toBe(Command::SUCCESS)
+                    ->and($endedImportTables)->toHaveCount(1)
+                    ->and(Schema::hasColumn('enrollments', 'status'))->toBeTrue();
+
+                $importTable = 'import_' . Str::uuid() . '_enrollments';
+
+                DB::statement("create table \"{$importTable}\" (like \"enrollments\" including all)");
+
+                $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/student-data-model/database/migrations/2026_11_30_145212_add_status_to_enrollments_table.php']);
+
+                expect($rollback)->toBe(Command::SUCCESS)
+                    ->and($endedImportTables)->toHaveCount(2)
+                    ->and(Schema::hasColumn('enrollments', 'status'))->toBeFalse();
+            }
+        );
+    });
+});

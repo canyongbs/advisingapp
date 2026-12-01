@@ -37,6 +37,7 @@
 namespace AdvisingApp\StudentDataModel\Http\Resources\Api\V1;
 
 use AdvisingApp\StudentDataModel\Models\Enrollment;
+use App\Features\EnrollmentStatusFeature;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -70,6 +71,7 @@ class StudentEnrollmentResource extends JsonResource
             'sis_term_id' => $this->resource->sis_term_id,
             'start_date' => $this->resource->start_date,
             'end_date' => $this->resource->end_date,
+            'status' => $this->when(EnrollmentStatusFeature::active(), fn (): ?string => $this->resource->status),
         ];
     }
 }

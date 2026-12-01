@@ -36,6 +36,7 @@
 
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Student;
+use App\Features\EnrollmentStatusFeature;
 use App\Models\SystemUser;
 use Laravel\Sanctum\Sanctum;
 
@@ -95,6 +96,8 @@ it('returns a paginated list of student enrollments', function (): void {
 });
 
 it('can filter student enrollments by all attributes', function (string $requestKey, mixed $requestValue, array $includedAttributes, array $excludedAttributes, string $responseKey, mixed $responseValue): void {
+    EnrollmentStatusFeature::activate();
+
     $user = SystemUser::factory()->create();
     $user->givePermissionTo(['student.view-any', 'student.*.view', 'enrollment.view-any']);
     Sanctum::actingAs($user, ['api']);
@@ -131,6 +134,7 @@ it('can filter student enrollments by all attributes', function (string $request
     '`sis_term_id` exactly' => ['sis_term_id', '267', ['sis_term_id' => '267'], ['sis_term_id' => '2671'], 'sis_term_id', '267'],
     '`start_date`' => ['start_date', '2024-10-01T00:00:00.000000Z', ['start_date' => '2024-10-01T00:00:00.000000Z'], ['start_date' => '2024-10-12T19:05:00.000000Z'], 'start_date', '2024-10-01T00:00:00.000000Z'],
     '`end_date`' => ['end_date', '2024-10-10T00:00:00.000000Z', ['end_date' => '2024-10-10T00:00:00.000000Z'], ['end_date' => '2024-10-20T19:05:00.000000Z'], 'end_date', '2024-10-10T00:00:00.000000Z'],
+    '`status`' => ['status', 'Withdrawn', ['status' => 'Withdrawn'], ['status' => 'Dropped'], 'status', 'Withdrawn'],
 ]);
 
 dataset('sorts', [
@@ -151,9 +155,12 @@ dataset('sorts', [
     '`sis_term_id`' => ['sis_term_id', ['sis_term_id' => '267'], ['sis_term_id' => '268'], 'sis_term_id', '267', '268'],
     '`start_date`' => ['start_date', ['start_date' => '2024-10-02T00:00:00.000000Z'], ['start_date' => '2024-10-15T00:00:00.000000Z'], 'start_date', '2024-10-02T00:00:00.000000Z', '2024-10-15T00:00:00.000000Z'],
     '`end_date`' => ['end_date', ['end_date' => '2024-10-02T00:00:00.000000Z'], ['end_date' => '2024-10-03T00:00:00.000000Z'], 'end_date', '2024-10-02T00:00:00.000000Z', '2024-10-03T00:00:00.000000Z'],
+    '`status`' => ['status', ['status' => 'Add'], ['status' => 'Withdrawn'], 'status', 'Add', 'Withdrawn'],
 ]);
 
 it('can sort student enrollments by all attributes ascending', function (string $requestKey, array $firstAttributes, array $secondAttributes, string $responseKey, mixed $responseFirstValue, mixed $responseSecondValue): void {
+    EnrollmentStatusFeature::activate();
+
     $user = SystemUser::factory()->create();
     $user->givePermissionTo(['student.view-any', 'student.*.view', 'enrollment.view-any']);
     Sanctum::actingAs($user, ['api']);
@@ -173,6 +180,8 @@ it('can sort student enrollments by all attributes ascending', function (string 
 })->with('sorts');
 
 it('can sort student enrollments by all attributes descending', function (string $requestKey, array $firstAttributes, array $secondAttributes, string $responseKey, mixed $responseFirstValue, mixed $responseSecondValue): void {
+    EnrollmentStatusFeature::activate();
+
     $user = SystemUser::factory()->create();
     $user->givePermissionTo(['student.view-any', 'student.*.view', 'enrollment.view-any']);
     Sanctum::actingAs($user, ['api']);
@@ -190,3 +199,26 @@ it('can sort student enrollments by all attributes descending', function (string
     expect($response['data'][1][$responseKey])
         ->toBe($responseFirstValue);
 })->with('sorts');
+
+it('does not return, filter or sort by the `status` when `EnrollmentStatusFeature` is inactive', function (): void {
+    EnrollmentStatusFeature::deactivate();
+
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo(['student.view-any', 'student.*.view', 'enrollment.view-any']);
+    Sanctum::actingAs($user, ['api']);
+
+    $student = Student::factory()->create();
+
+    Enrollment::factory()->for($student, 'student')->create(['status' => 'Withdrawn']);
+
+    $response = getJson(route('api.v1.students.enrollments.index', ['student' => $student], false));
+    $response->assertOk();
+
+    expect($response['data'][0])->not->toHaveKey('status');
+
+    getJson(route('api.v1.students.enrollments.index', ['student' => $student, 'filter' => ['status' => 'Withdrawn']], false))
+        ->assertBadRequest();
+
+    getJson(route('api.v1.students.enrollments.index', ['student' => $student, 'sort' => 'status'], false))
+        ->assertBadRequest();
+});

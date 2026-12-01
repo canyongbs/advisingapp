@@ -61,5 +61,6 @@ class StudentEnrollmentData extends Data
         public string | Optional | null $sisTermId,
         public string | Optional | null $startDate,
         public string | Optional | null $endDate,
+        public string | Optional | null $status,
     ) {}
 }
