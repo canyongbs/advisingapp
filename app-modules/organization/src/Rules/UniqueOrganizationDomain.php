@@ -37,6 +37,7 @@
 namespace AdvisingApp\Organization\Rules;
 
 use AdvisingApp\Organization\Models\Organization;
+use AdvisingApp\Organization\Models\Scopes\HasDomain;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Builder;
