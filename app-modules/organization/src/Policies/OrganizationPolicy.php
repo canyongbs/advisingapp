@@ -131,4 +131,12 @@ class OrganizationPolicy
             denyResponse: 'You do not have permission to force delete any organization.'
         );
     }
+
+    public function import(Authenticatable $authenticatable): Response
+    {
+        return $authenticatable->canOrElse(
+            abilities: 'organization.import',
+            denyResponse: 'You do not have permission to import organizations.'
+        );
+    }
 }

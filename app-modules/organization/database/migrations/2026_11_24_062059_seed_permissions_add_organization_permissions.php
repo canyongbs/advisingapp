@@ -51,6 +51,7 @@ return new class () extends Migration {
         'organization.*.delete' => 'Organization',
         'organization.*.restore' => 'Organization',
         'organization.*.force-delete' => 'Organization',
+        'organization.import' => 'Organization',
     ];
 
     /**
