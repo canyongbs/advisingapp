@@ -41,10 +41,13 @@ use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\Task\Enums\TaskStatus;
 use AdvisingApp\Task\Models\Task;
+use AdvisingApp\Task\Notifications\TaskAssignedToUserNotification;
+use App\Models\Authenticatable;
 use App\Models\User;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -170,6 +173,195 @@ it('can update a task and change its status with the related to field disabled',
         ->and($task->status)->toBe(TaskStatus::Pending)
         ->and($task->concern->is($prospect))->toBeTrue()
         ->and($task->histories()->where('event', 'status_changed')->count())->toBe(1);
+});
+
+it('allows assigning a user with the prospect license only', function () use ($createTaskUser): void {
+    actingAs($createTaskUser());
+
+    $prospect = Prospect::factory()->create();
+
+    $recruitmentUser = User::factory()->licensed([LicenseType::RecruitmentCrm])->create();
+
+    Livewire::test(ManageProspectTasks::class, ['record' => $prospect->getKey()])
+        ->callAction(TestAction::make(CreateAction::class)->table(), [
+            'title' => 'Follow up',
+            'description' => 'Call the prospect.',
+            'assigned_to' => $recruitmentUser->getKey(),
+        ])
+        ->assertHasNoFormErrors();
+
+    expect(Task::query()->sole()->assigned_to)->toBe($recruitmentUser->getKey());
+});
+
+it('does not allow assigning a user without the prospect license', function () use ($createTaskUser): void {
+    actingAs($createTaskUser());
+
+    $prospect = Prospect::factory()->create();
+
+    $retentionUser = User::factory()->licensed([LicenseType::RetentionCrm])->create();
+
+    Livewire::test(ManageProspectTasks::class, ['record' => $prospect->getKey()])
+        ->callAction(TestAction::make(CreateAction::class)->table(), [
+            'title' => 'Follow up',
+            'description' => 'Call the prospect.',
+            'assigned_to' => $retentionUser->getKey(),
+        ])
+        ->assertHasFormErrors(['assigned_to']);
+
+    expect(Task::query()->count())->toBe(0);
+});
+
+describe('assignment', function () use ($createTaskUser): void {
+    $createLicensedAdmin = function (): User {
+        $admin = User::factory()->licensed(LicenseType::cases())->create();
+
+        $admin->assignRole(Authenticatable::SUPER_ADMIN_ROLE);
+
+        return $admin;
+    };
+
+    it('does not allow assigning an admin on create', function () use ($createTaskUser, $createLicensedAdmin): void {
+        actingAs($createTaskUser());
+
+        $prospect = Prospect::factory()->create();
+
+        Livewire::test(ManageProspectTasks::class, ['record' => $prospect->getKey()])
+            ->callAction(TestAction::make(CreateAction::class)->table(), [
+                'title' => 'Follow up',
+                'description' => 'Call the prospect.',
+                'assigned_to' => $createLicensedAdmin()->getKey(),
+            ])
+            ->assertHasFormErrors(['assigned_to']);
+
+        expect(Task::query()->count())->toBe(0);
+    });
+
+    it('does not allow reassigning a task to an admin on edit', function () use ($createTaskUser, $createLicensedAdmin): void {
+        $user = $createTaskUser();
+
+        actingAs($user);
+
+        $prospect = Prospect::factory()->create();
+
+        $task = Task::factory()->concerningProspect($prospect)->assigned($user)->create(['status' => TaskStatus::Pending, 'is_confidential' => false]);
+
+        Livewire::test(ManageProspectTasks::class, ['record' => $prospect->getKey()])
+            ->callAction(TestAction::make(EditAction::class)->table($task), [
+                'assigned_to' => $createLicensedAdmin()->getKey(),
+            ])
+            ->assertHasFormErrors(['assigned_to']);
+
+        expect($task->refresh()->assigned_to)->toBe($user->getKey());
+    });
+
+    it('keeps an admin who is already the assignee when editing', function () use ($createTaskUser, $createLicensedAdmin): void {
+        $user = $createTaskUser();
+
+        actingAs($user);
+
+        $prospect = Prospect::factory()->create();
+
+        $admin = $createLicensedAdmin();
+
+        $task = Task::factory()->concerningProspect($prospect)->assigned($admin)->create(['status' => TaskStatus::Pending, 'is_confidential' => false, 'created_by' => $user->getKey()]);
+
+        Livewire::test(ManageProspectTasks::class, ['record' => $prospect->getKey()])
+            ->callAction(TestAction::make(EditAction::class)->table($task), [
+                'title' => 'Updated title',
+            ])
+            ->assertHasNoFormErrors();
+
+        expect($task->refresh())
+            ->title->toBe('Updated title')
+            ->assigned_to->toBe($admin->getKey());
+    });
+
+    it('allows an admin to assign a task to themselves', function () use ($createLicensedAdmin): void {
+        $admin = $createLicensedAdmin();
+
+        actingAs($admin);
+
+        $prospect = Prospect::factory()->create();
+
+        Livewire::test(ManageProspectTasks::class, ['record' => $prospect->getKey()])
+            ->callAction(TestAction::make(CreateAction::class)->table(), [
+                'title' => 'Follow up',
+                'description' => 'Call the prospect.',
+            ])
+            ->assertHasNoFormErrors();
+
+        expect(Task::query()->sole()->assigned_to)->toBe($admin->getKey());
+    });
+
+    it('allows assigning an admin when admins are not filtered from selection', function () use ($createTaskUser, $createLicensedAdmin): void {
+        config(['app.filter_admins_from_selection' => false]);
+
+        actingAs($createTaskUser());
+
+        $prospect = Prospect::factory()->create();
+
+        $admin = $createLicensedAdmin();
+
+        Livewire::test(ManageProspectTasks::class, ['record' => $prospect->getKey()])
+            ->callAction(TestAction::make(CreateAction::class)->table(), [
+                'title' => 'Follow up',
+                'description' => 'Call the prospect.',
+                'assigned_to' => $admin->getKey(),
+            ])
+            ->assertHasNoFormErrors();
+
+        expect(Task::query()->sole()->assigned_to)->toBe($admin->getKey());
+    });
+
+    it('reassigns a task while changing its status and notifies only the new assignee', function () use ($createTaskUser): void {
+        $user = $createTaskUser();
+
+        actingAs($user);
+
+        $prospect = Prospect::factory()->create();
+
+        $newAssignee = User::factory()->licensed(LicenseType::cases())->create();
+
+        $task = Task::factory()->concerningProspect($prospect)->assigned($user)->create(['status' => TaskStatus::Pending, 'is_confidential' => false]);
+
+        Notification::fake();
+
+        Livewire::test(ManageProspectTasks::class, ['record' => $prospect->getKey()])
+            ->callAction(TestAction::make(EditAction::class)->table($task), [
+                'assigned_to' => $newAssignee->getKey(),
+                'status' => TaskStatus::InProgress->value,
+            ])
+            ->assertHasNoFormErrors();
+
+        expect($task->refresh())
+            ->assigned_to->toBe($newAssignee->getKey())
+            ->status->toBe(TaskStatus::InProgress);
+
+        Notification::assertSentTo($newAssignee, TaskAssignedToUserNotification::class);
+        Notification::assertNotSentTo($user, TaskAssignedToUserNotification::class);
+    });
+
+    it('can clear the assignee of a task', function () use ($createTaskUser): void {
+        $user = $createTaskUser();
+
+        actingAs($user);
+
+        $prospect = Prospect::factory()->create();
+
+        $task = Task::factory()->concerningProspect($prospect)->assigned($user)->create(['status' => TaskStatus::Pending, 'is_confidential' => false]);
+
+        Notification::fake();
+
+        Livewire::test(ManageProspectTasks::class, ['record' => $prospect->getKey()])
+            ->callAction(TestAction::make(EditAction::class)->table($task), [
+                'assigned_to' => null,
+            ])
+            ->assertHasNoFormErrors();
+
+        expect($task->refresh()->assigned_to)->toBeNull();
+
+        Notification::assertNothingSent();
+    });
 });
 
 describe('authorization', function () use ($createTaskUser): void {
