@@ -37,6 +37,8 @@
 namespace AdvisingApp\MeetingCenter\Filament\Pages;
 
 use AdvisingApp\MeetingCenter\Filament\Resources\BookingGroups\BookingGroupResource;
+use AdvisingApp\MeetingCenter\Filament\Resources\BookingGroups\Pages\ListBookingGroups;
+use AdvisingApp\MeetingCenter\Filament\Widgets\GroupAppointmentCalendarWidget;
 use AdvisingApp\MeetingCenter\Models\BookingGroup;
 use AdvisingApp\MeetingCenter\Models\BookingGroupAppointment;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\ProspectResource;
@@ -52,7 +54,12 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -160,6 +167,31 @@ class SharedCalendar extends Page implements HasForms, HasTable
                             ->afterStateUpdated(fn () => $this->dispatchCalendarRefresh()),
                     ])
                     ->columns(3),
+            ]);
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Tabs::make()
+                    ->livewireProperty('viewType')
+                    ->tabs([
+                        'table' => Tab::make('Bookings')
+                            ->schema([
+                                EmbeddedSchema::make('form'),
+                                EmbeddedTable::make(),
+                            ]),
+                        'calendar' => Tab::make('Calendar')
+                            ->schema([
+                                EmbeddedSchema::make('form'),
+                                Livewire::make(GroupAppointmentCalendarWidget::class),
+                            ]),
+                        'settings' => Tab::make('Configuration')
+                            ->schema([
+                                Livewire::make(ListBookingGroups::class),
+                            ]),
+                    ]),
             ]);
     }
 

@@ -31,50 +31,6 @@
     
     </COPYRIGHT>
 --}}
-@php
-    use AdvisingApp\MeetingCenter\Filament\Widgets\GroupAppointmentCalendarWidget;
-    use AdvisingApp\MeetingCenter\Filament\Resources\BookingGroups\Pages\ListBookingGroups;
-@endphp
-
 <x-filament-panels::page>
-    <div class="flex w-full justify-start">
-        <x-filament::tabs label="Bookings views">
-            <x-filament::tabs.item :active="$viewType === 'table'" wire:click="setViewType('table')">
-                Bookings
-            </x-filament::tabs.item>
-
-            <x-filament::tabs.item :active="$viewType === 'calendar'" wire:click="setViewType('calendar')">
-                Calendar
-            </x-filament::tabs.item>
-
-            <x-filament::tabs.item :active="$viewType === 'settings'" wire:click="setViewType('settings')">
-                Configuration
-            </x-filament::tabs.item>
-        </x-filament::tabs>
-    </div>
-
-    @if ($viewType === 'table')
-        {{ $this->form }}
-
-        <div class="flex flex-col gap-y-6">
-            {{ $this->table }}
-        </div>
-    @elseif ($viewType === 'calendar')
-        {{ $this->form }}
-
-        <div>
-            @livewire(
-                GroupAppointmentCalendarWidget::class,
-                [
-                    'groupFilter' => $data['groupFilter'] ?? 'my_groups',
-                    'selectedGroupIds' => $data['selectedGroupIds'] ?? [],
-                    'hidePast' => $data['hidePast'] ?? true,
-                ]
-            )
-        </div>
-    @elseif ($viewType === 'settings')
-        <div>
-            @livewire(ListBookingGroups::class)
-        </div>
-    @endif
+    {{ $this->content }}
 </x-filament-panels::page>
