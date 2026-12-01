@@ -39,10 +39,15 @@ namespace AdvisingApp\Organization\Filament\Imports;
 use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Organization\Models\OrganizationIndustry;
 use AdvisingApp\Organization\Models\OrganizationType;
+use AdvisingApp\Organization\Rules\UniqueOrganizationDomain;
+use AdvisingApp\Organization\Support\OrganizationDomainsLock;
+use Closure;
+use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
 use Filament\Actions\Imports\Models\Import;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -161,12 +166,50 @@ class OrganizationImporter extends Importer
                 ->exampleHeader('Twitter URL')
                 ->rules(['nullable', 'url', 'max:255'])
                 ->example('https://twitter.com/collegecc'),
+            ImportColumn::make('domains')
+                ->label('Domains')
+                ->exampleHeader('Domains')
+                ->rules(['nullable', 'string', function (string $attribute, mixed $value, Closure $fail): void {
+                    $domains = collect(preg_split('/[|,]/', (string) $value) ?: [])
+                        ->map(fn (string $domain): string => trim($domain))
+                        ->filter();
+
+                    $domains->each(function (string $domain) use ($fail): void {
+                        if (! preg_match(Organization::DOMAIN_PATTERN, $domain)) {
+                            $fail("The domain '{$domain}' is not a valid domain.");
+                        }
+                    });
+
+                    $domains
+                        ->map(fn (string $domain): string => Str::lower($domain))
+                        ->duplicates()
+                        ->unique()
+                        ->each(fn (string $domain) => $fail("The domain '{$domain}' is listed more than once."));
+                }])
+                ->fillRecordUsing(function (Organization $record, ?string $state): void {
+                    $domains = self::parseDomains($state)
+                        ->map(fn (string $domain): array => ['domain' => Str::lower($domain)])
+                        ->all();
+
+                    // A blank column leaves the organization's existing domains untouched.
+                    if (empty($domains)) {
+                        return;
+                    }
+
+                    $record->domains = $domains;
+                })
+                ->example('collegecc.edu|college.edu'),
         ];
     }
 
     public function resolveRecord(): ?Model
     {
         $name = $this->data['name'];
+
+        // Taken before the name lock on every row so all chunk workers acquire the two locks in the same order and cannot deadlock.
+        if (filled($this->columnMap['domains'] ?? null)) {
+            app(OrganizationDomainsLock::class)->acquire();
+        }
 
         // Serialize concurrent chunk workers importing the same name so the unique index cannot abort a chunk transaction.
         DB::selectOne('SELECT pg_advisory_xact_lock(hashtext(?))', [Str::lower(trim((string) $name))]);
@@ -200,5 +243,45 @@ class OrganizationImporter extends Importer
         if ($record->isArchived()) {
             $record->unarchive();
         }
+    }
+
+    /**
+     * Earlier rows in this chunk share its transaction and other chunks wait on the domains lock, so this also
+     * rejects domains claimed earlier in the same import.
+     */
+    protected function beforeSave(): void
+    {
+        assert($this->record instanceof Organization);
+
+        // Domain uniqueness only needs enforcing when this row actually sets domains.
+        if (! $this->record->isDirty('domains')) {
+            return;
+        }
+
+        $domains = $this->record->domains ?? [];
+
+        $rule = new UniqueOrganizationDomain($this->record->exists ? $this->record->getKey() : null);
+
+        foreach ($domains as $domain) {
+            assert(is_string($domain['domain']));
+
+            $rule->validate('domains', $domain['domain'], function (string $message) use ($domain): never {
+                throw new RowImportFailedException("The domain '{$domain['domain']}' is already in use by another organization.");
+            });
+        }
+    }
+
+    /**
+     * Split a comma- or pipe-separated list of domains into a trimmed, de-duplicated collection.
+     *
+     * @return Collection<int, non-falsy-string>
+     */
+    protected static function parseDomains(mixed $state): Collection
+    {
+        return collect(preg_split('/[|,]/', (string) $state) ?: [])
+            ->map(fn (string $domain): string => trim($domain))
+            ->filter()
+            ->unique(fn (string $domain): string => Str::lower($domain))
+            ->values();
     }
 }

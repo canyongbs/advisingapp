@@ -41,6 +41,7 @@ use Filament\Actions\Exports\Enums\ExportFormat;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
+use Illuminate\Support\Collection;
 
 class OrganizationExporter extends Exporter
 {
@@ -92,6 +93,12 @@ class OrganizationExporter extends Exporter
                 ->label('Facebook URL'),
             ExportColumn::make('twitter_url')
                 ->label('Twitter URL'),
+            ExportColumn::make('domains')
+                ->label('Domains')
+                ->state(fn (Organization $record): string => Collection::make($record->domains ?? [])
+                    ->pluck('domain')
+                    ->filter()
+                    ->implode('|')),
         ];
     }
 

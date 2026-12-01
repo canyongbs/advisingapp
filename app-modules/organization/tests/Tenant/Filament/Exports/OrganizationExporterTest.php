@@ -59,6 +59,7 @@ it('exports all organization fields with the industry and type names', function 
             'linkedin_url' => 'https://www.linkedin.com/company/acme',
             'facebook_url' => 'https://www.facebook.com/acme',
             'twitter_url' => 'https://twitter.com/acme',
+            'domains' => [['domain' => 'acme.com'], ['domain' => 'acme.org']],
         ]);
 
     $exporter = new OrganizationExporter(
@@ -80,6 +81,7 @@ it('exports all organization fields with the industry and type names', function 
             'linkedin_url' => 'LinkedIn URL',
             'facebook_url' => 'Facebook URL',
             'twitter_url' => 'Twitter URL',
+            'domains' => 'Domains',
         ],
         options: [],
     );
@@ -101,6 +103,7 @@ it('exports all organization fields with the industry and type names', function 
         'https://www.linkedin.com/company/acme',
         'https://www.facebook.com/acme',
         'https://twitter.com/acme',
+        'acme.com|acme.org',
     ]);
 });
 
@@ -120,4 +123,16 @@ it('exports a blank industry and type when the organization has none', function 
 
     expect($row[0])->toBeEmpty()
         ->and($row[1])->toBeEmpty();
+});
+
+it('exports blank domains when the organization has none', function (): void {
+    $organization = Organization::factory()->create(['domains' => null]);
+
+    $exporter = new OrganizationExporter(
+        export: new Export(),
+        columnMap: ['domains' => 'Domains'],
+        options: [],
+    );
+
+    expect($exporter($organization)[0])->toBeEmpty();
 });

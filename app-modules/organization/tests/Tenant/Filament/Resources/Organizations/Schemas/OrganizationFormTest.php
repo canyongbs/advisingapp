@@ -39,6 +39,7 @@ use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\EditOrganiza
 use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Organization\Rules\OrganizationNameNotArchived;
 use AdvisingApp\Organization\Rules\UniqueOrganizationDomain;
+use AdvisingApp\Organization\Support\OrganizationDomainsLock;
 use App\DataTransferObjects\AutocompletedAddress;
 use App\Features\OrganizationFeature;
 use Filament\Forms\Components\Repeater;
@@ -48,6 +49,7 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
+use function Pest\Laravel\mock;
 
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 
@@ -261,3 +263,51 @@ it('validates the domains', function (array $domains, array $errors): void {
         return [[['domain' => 'acme.com']], ['domains.0.domain' => UniqueOrganizationDomain::class]];
     },
 ]);
+
+it('takes the organization domains lock when creating an organization with domains', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    mock(OrganizationDomainsLock::class)->shouldReceive('acquire')->once();
+
+    Livewire::test(CreateOrganization::class)
+        ->fillForm([...Organization::factory()->raw(), 'domains' => [['domain' => 'acme.com']]])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $undoRepeaterFake();
+});
+
+it('does not take the organization domains lock when creating an organization without domains', function (): void {
+    mock(OrganizationDomainsLock::class)->shouldNotReceive('acquire');
+
+    Livewire::test(CreateOrganization::class)
+        ->fillForm(Arr::except(Organization::factory()->raw(), 'domains'))
+        ->call('create')
+        ->assertHasNoFormErrors();
+});
+
+it('takes the organization domains lock when updating an organization with domains', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $organization = Organization::factory()->create(['domains' => [['domain' => 'acme.com']]]);
+
+    mock(OrganizationDomainsLock::class)->shouldReceive('acquire')->once();
+
+    Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
+        ->fillForm(['email' => 'hello@acme.test'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $undoRepeaterFake();
+});
+
+it('does not take the organization domains lock when updating an organization without domains', function (): void {
+    $organization = Organization::factory()->create(['domains' => null]);
+
+    mock(OrganizationDomainsLock::class)->shouldNotReceive('acquire');
+
+    Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
+        ->fillForm(['email' => 'hello@acme.test'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+});

@@ -38,9 +38,13 @@ use AdvisingApp\Organization\Filament\Imports\OrganizationImporter;
 use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Organization\Models\OrganizationIndustry;
 use AdvisingApp\Organization\Models\OrganizationType;
+use AdvisingApp\Organization\Support\OrganizationDomainsLock;
 use App\Models\Import;
+use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+
+use function Pest\Laravel\mock;
 
 it('creates a new organization with all fields, industry and type', function (): void {
     $industry = OrganizationIndustry::factory()->create(['name' => 'Technology']);
@@ -232,4 +236,210 @@ it('unarchives and updates an archived organization with the same name', functio
     expect(Organization::query()->count())->toBe(1)
         ->and($organization->isArchived())->toBeFalse()
         ->and($organization->city)->toBe('New City');
+});
+
+it('imports domains from a pipe- or comma-separated list in lowercase', function (string $domains): void {
+    $row = ['name' => 'ACME Inc.', 'domains' => $domains];
+
+    $import = new Import();
+    $import->id = (string) Str::uuid();
+
+    $importer = new OrganizationImporter(
+        import: $import,
+        columnMap: array_combine(array_keys($row), array_keys($row)),
+        options: [],
+    );
+
+    $importer($row);
+
+    expect(Organization::query()->where('name', 'ACME Inc.')->sole()->domains)->toBe([
+        ['domain' => 'acme.edu'],
+        ['domain' => 'acme.org'],
+    ]);
+})->with([
+    'pipe-separated' => ['acme.edu|ACME.org'],
+    'comma-separated with spaces' => ['acme.edu, ACME.org '],
+]);
+
+it('fails the row when the domains are invalid', function (string $domains): void {
+    $row = ['name' => 'ACME Inc.', 'domains' => $domains];
+
+    $import = new Import();
+    $import->id = (string) Str::uuid();
+
+    $importer = new OrganizationImporter(
+        import: $import,
+        columnMap: array_combine(array_keys($row), array_keys($row)),
+        options: [],
+    );
+
+    $importer($row);
+})->with([
+    'not a domain' => ['acme.edu|not a domain'],
+    'label ends with a hyphen' => ['acme.edu|acme-.edu'],
+    'label starts with a hyphen' => ['acme.edu|sub.-acme.edu'],
+    'listed twice in different case' => ['acme.edu|ACME.edu'],
+])->throws(ValidationException::class);
+
+it('fails the row when a domain is used by another organization', function (string $domain): void {
+    Organization::factory()->create(['domains' => [['domain' => 'acme.edu']]]);
+
+    $row = ['name' => 'ACME Inc.', 'domains' => $domain];
+
+    $import = new Import();
+    $import->id = (string) Str::uuid();
+
+    $importer = new OrganizationImporter(
+        import: $import,
+        columnMap: array_combine(array_keys($row), array_keys($row)),
+        options: [],
+    );
+
+    $importer($row);
+})->with([
+    'same case' => ['acme.edu'],
+    'different case' => ['ACME.edu'],
+])->throws(RowImportFailedException::class, 'is already in use by another organization');
+
+it('allows an organization to keep its own domains while adding another', function (): void {
+    $organization = Organization::factory()->create([
+        'name' => 'ACME Inc.',
+        'domains' => [['domain' => 'acme.edu']],
+    ]);
+
+    $row = ['name' => 'ACME Inc.', 'domains' => 'acme.edu|acme.org'];
+
+    $import = new Import();
+    $import->id = (string) Str::uuid();
+
+    $importer = new OrganizationImporter(
+        import: $import,
+        columnMap: array_combine(array_keys($row), array_keys($row)),
+        options: [],
+    );
+
+    $importer($row);
+
+    expect($organization->refresh()->domains)->toBe([
+        ['domain' => 'acme.edu'],
+        ['domain' => 'acme.org'],
+    ]);
+});
+
+it('leaves the existing domains unchanged when the domains column is blank', function (): void {
+    $organization = Organization::factory()->create([
+        'name' => 'ACME Inc.',
+        'city' => 'Old City',
+        'domains' => [['domain' => 'acme.edu']],
+    ]);
+
+    $row = ['name' => 'ACME Inc.', 'domains' => '', 'city' => 'New City'];
+
+    $import = new Import();
+    $import->id = (string) Str::uuid();
+
+    $importer = new OrganizationImporter(
+        import: $import,
+        columnMap: array_combine(array_keys($row), array_keys($row)),
+        options: [],
+    );
+
+    $importer($row);
+
+    expect($organization->refresh())
+        ->domains->toBe([['domain' => 'acme.edu']])
+        ->city->toBe('New City');
+});
+
+it('fails the row when a domain was imported for a different organization earlier in the same import', function (): void {
+    $import = new Import();
+    $import->id = (string) Str::uuid();
+
+    $firstRow = ['name' => 'ACME Inc.', 'domains' => 'acme.edu'];
+
+    $firstImporter = new OrganizationImporter(
+        import: $import,
+        columnMap: array_combine(array_keys($firstRow), array_keys($firstRow)),
+        options: [],
+    );
+
+    $firstImporter($firstRow);
+
+    $secondRow = ['name' => 'Globex Corporation', 'domains' => 'ACME.edu'];
+
+    $secondImporter = new OrganizationImporter(
+        import: $import,
+        columnMap: array_combine(array_keys($secondRow), array_keys($secondRow)),
+        options: [],
+    );
+
+    $secondImporter($secondRow);
+})->throws(RowImportFailedException::class, 'is already in use by another organization');
+
+it('allows an organization listed more than once in the same import to keep its domains', function (): void {
+    $import = new Import();
+    $import->id = (string) Str::uuid();
+
+    $firstRow = ['name' => 'ACME Inc.', 'domains' => 'acme.edu'];
+
+    $firstImporter = new OrganizationImporter(
+        import: $import,
+        columnMap: array_combine(array_keys($firstRow), array_keys($firstRow)),
+        options: [],
+    );
+
+    $firstImporter($firstRow);
+
+    $secondRow = ['name' => 'acme inc.', 'domains' => 'acme.edu|acme.org'];
+
+    $secondImporter = new OrganizationImporter(
+        import: $import,
+        columnMap: array_combine(array_keys($secondRow), array_keys($secondRow)),
+        options: [],
+    );
+
+    $secondImporter($secondRow);
+
+    expect(Organization::query()->sole()->domains)->toBe([
+        ['domain' => 'acme.edu'],
+        ['domain' => 'acme.org'],
+    ]);
+});
+
+it('takes the organization domains lock when the domains column is mapped', function (): void {
+    mock(OrganizationDomainsLock::class)->shouldReceive('acquire')->once();
+
+    $row = ['name' => 'ACME Inc.', 'domains' => 'acme.edu'];
+
+    $import = new Import();
+    $import->id = (string) Str::uuid();
+
+    $importer = new OrganizationImporter(
+        import: $import,
+        columnMap: array_combine(array_keys($row), array_keys($row)),
+        options: [],
+    );
+
+    $importer($row);
+
+    expect(Organization::query()->where('name', 'ACME Inc.')->exists())->toBeTrue();
+});
+
+it('does not take the organization domains lock when the domains column is not mapped', function (): void {
+    mock(OrganizationDomainsLock::class)->shouldNotReceive('acquire');
+
+    $row = ['name' => 'ACME Inc.'];
+
+    $import = new Import();
+    $import->id = (string) Str::uuid();
+
+    $importer = new OrganizationImporter(
+        import: $import,
+        columnMap: array_combine(array_keys($row), array_keys($row)),
+        options: [],
+    );
+
+    $importer($row);
+
+    expect(Organization::query()->where('name', 'ACME Inc.')->exists())->toBeTrue();
 });
