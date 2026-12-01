@@ -37,6 +37,8 @@
 namespace AdvisingApp\Organization\Models;
 
 use AdvisingApp\Organization\Database\Factories\OrganizationIndustryFactory;
+use AdvisingApp\Organization\Observers\OrganizationIndustryObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -47,6 +49,7 @@ use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
 /**
  * @mixin IdeHelperOrganizationIndustry
  */
+#[ObservedBy([OrganizationIndustryObserver::class])]
 class OrganizationIndustry extends Model
 {
     /** @use HasFactory<OrganizationIndustryFactory> */

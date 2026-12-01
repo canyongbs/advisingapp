@@ -48,6 +48,7 @@ use Illuminate\Support\HtmlString;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
 use function Tests\setOrganizationSupportEnabled;
 
