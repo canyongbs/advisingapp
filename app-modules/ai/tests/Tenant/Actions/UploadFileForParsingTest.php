@@ -38,7 +38,6 @@ use AdvisingApp\Ai\Actions\GetLlamaParseWebhookParameters;
 use AdvisingApp\Ai\Actions\UploadFileForParsing;
 use AdvisingApp\Ai\Services\LlamaParse\LlamaParseV2Client;
 use AdvisingApp\Ai\Settings\AiIntegrationsSettings;
-use App\Features\LlamaParseFileParsingFeature;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Exceptions;
@@ -54,8 +53,6 @@ $makeAction = function (): UploadFileForParsing {
 
     // The file is read from S3, which is not available in tests.
     $action = Mockery::mock(UploadFileForParsing::class, [
-        // TODO: Cleanup Task (llamaparse-file-parsing): remove this argument along with the `$aiIntegrationsSettings` constructor property of `UploadFileForParsing`.
-        app(AiIntegrationsSettings::class),
         app(LlamaParseV2Client::class),
         app(GetLlamaParseWebhookParameters::class),
     ])
@@ -149,21 +146,4 @@ it('reads plain-text files directly instead of uploading them to LlamaParse', fu
         ->and($result->parsingResults)->toBe('Office hours are on Tuesdays.');
 
     Http::assertNothingSent();
-});
-
-// TODO: Cleanup Task (llamaparse-file-parsing): remove this test along with the feature flag.
-it('uploads the file to LlamaParse V1 while LlamaParse file parsing is inactive', function () use ($makeAction): void {
-    LlamaParseFileParsingFeature::deactivate();
-
-    Http::fake([
-        'https://api.cloud.llamaindex.ai/api/v1/parsing/upload' => Http::response(['id' => '3b0b1f7e-2c6a-4f43-9d5f-1d2a2b7f9c10']),
-    ]);
-
-    $result = $makeAction()->execute('files/syllabus.pdf', 'syllabus.pdf', 'application/pdf');
-
-    expect($result->fileId)->toBe('3b0b1f7e-2c6a-4f43-9d5f-1d2a2b7f9c10');
-
-    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.cloud.llamaindex.ai/api/v1/parsing/upload'
-        && $request->hasFile('file', filename: 'syllabus.pdf')
-        && (collect($request->data())->firstWhere('name', 'tier')['contents'] ?? null) === 'cost_effective');
 });

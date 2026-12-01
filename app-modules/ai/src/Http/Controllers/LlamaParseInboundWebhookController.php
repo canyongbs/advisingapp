@@ -45,7 +45,6 @@ use AdvisingApp\Ai\Models\AiAssistantLink;
 use AdvisingApp\Ai\Models\AiMessageFile;
 use AdvisingApp\Ai\Models\CustomerAdvisorFile;
 use AdvisingApp\Ai\Models\CustomerAdvisorLink;
-use App\Features\LlamaParseFileParsingFeature;
 use App\Features\LlamaParseLinkParsingFeature;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -70,9 +69,7 @@ class LlamaParseInboundWebhookController
             return response()->noContent();
         }
 
-        if (LlamaParseFileParsingFeature::active()) {
-            $this->dispatchFileParsingResultsFetch($parsingJobId);
-        }
+        $this->dispatchFileParsingResultsFetch($parsingJobId);
 
         return response()->noContent();
     }

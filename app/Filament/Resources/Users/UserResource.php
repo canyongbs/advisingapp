@@ -41,8 +41,6 @@ use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
-use App\Filament\Resources\Users\RelationManagers\PermissionsRelationManager;
-use App\Filament\Resources\Users\RelationManagers\RolesRelationManager;
 use App\Models\Scopes\ConditionalAdminScope;
 use App\Models\User;
 use Filament\Resources\Resource;
@@ -78,10 +76,7 @@ class UserResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            RolesRelationManager::class,
-            PermissionsRelationManager::class,
-        ];
+        return [];
     }
 
     public static function getPages(): array

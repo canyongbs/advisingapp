@@ -37,6 +37,7 @@
 namespace AdvisingApp\Task\Models;
 
 use AdvisingApp\Audit\Models\Concerns\Auditable as AuditableTrait;
+use AdvisingApp\Authorization\Models\UserGroup;
 use AdvisingApp\Notification\Models\Contracts\CanTriggerAutoSubscription;
 use AdvisingApp\Notification\Models\Contracts\Subscribable;
 use AdvisingApp\Prospect\Models\Prospect;
@@ -53,6 +54,7 @@ use AdvisingApp\Timeline\Models\Concerns\InteractsWithHistory;
 use AdvisingApp\Timeline\Models\Contracts\HasHistory;
 use App\Models\User;
 use Bvtterfly\ModelStateMachine\HasStateMachine;
+use CanyonGBS\Common\Models\Concerns\CanBeArchived;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -87,6 +89,7 @@ class Task extends Model implements Auditable, CanTriggerAutoSubscription, HasHi
     use SoftDeletes;
     use HasStateMachine;
     use InteractsWithHistory;
+    use CanBeArchived;
 
     protected $fillable = [
         'title',
@@ -185,6 +188,16 @@ class Task extends Model implements Auditable, CanTriggerAutoSubscription, HasHi
     {
         return $this->belongsToMany(Department::class, 'confidential_task_teams', 'task_id', 'team_id')
             ->using(DepartmentsConfidentialTasks::class)
+            ->withTimestamps();
+    }
+
+    /**
+     * @return BelongsToMany<UserGroup, $this, covariant UserGroupsConfidentialTasks>
+     */
+    public function confidentialAccessUserGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(UserGroup::class, 'confidential_task_user_groups')
+            ->using(UserGroupsConfidentialTasks::class)
             ->withTimestamps();
     }
 
