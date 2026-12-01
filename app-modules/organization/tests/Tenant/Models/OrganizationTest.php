@@ -34,8 +34,10 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Organization\Jobs\MatchUnaffiliatedProspects;
 use AdvisingApp\Organization\Models\Organization;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Queue;
 
 it('does not allow two organizations with the same name in a different case', function (): void {
     Organization::factory()->create(['name' => 'ACME Inc']);
@@ -51,4 +53,17 @@ it('allows reusing the name of a soft-deleted organization', function (): void {
 
     expect($organization->name)->toBe('ACME Inc')
         ->and(Organization::query()->where('name', 'ACME Inc')->count())->toBe(1);
+});
+
+it('matches unaffiliated prospects when an organization is unarchived', function (): void {
+    $organization = Organization::factory()->create(['archived_at' => now()]);
+
+    Queue::fake();
+
+    $organization->unarchive();
+
+    Queue::assertPushed(
+        MatchUnaffiliatedProspects::class,
+        fn (MatchUnaffiliatedProspects $job): bool => $job->organization?->getKey() === $organization->getKey(),
+    );
 });

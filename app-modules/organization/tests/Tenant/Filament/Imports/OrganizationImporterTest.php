@@ -39,6 +39,8 @@ use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Organization\Models\OrganizationIndustry;
 use AdvisingApp\Organization\Models\OrganizationType;
 use AdvisingApp\Organization\Support\OrganizationDomainsLock;
+use AdvisingApp\Prospect\Models\Prospect;
+use App\Features\OrganizationFeature;
 use App\Models\Import;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Illuminate\Support\Str;
@@ -236,6 +238,65 @@ it('unarchives and updates an archived organization with the same name', functio
     expect(Organization::query()->count())->toBe(1)
         ->and($organization->isArchived())->toBeFalse()
         ->and($organization->city)->toBe('New City');
+});
+
+it('affiliates unaffiliated prospects with an archived organization it unarchives', function (): void {
+    // The flag has no activation migration yet, so it is inactive in tests.
+    OrganizationFeature::activate();
+
+    $organization = Organization::factory()->create([
+        'name' => 'ACME Inc.',
+        'domains' => [['domain' => 'acme.edu']],
+        'archived_at' => now(),
+    ]);
+
+    $prospect = Prospect::factory()->create();
+    $prospect->primaryEmailAddress->update(['address' => 'person@acme.edu']);
+
+    $row = ['name' => 'ACME Inc.', 'city' => 'New City'];
+
+    $import = new Import();
+    $import->id = (string) Str::uuid();
+
+    $importer = new OrganizationImporter(
+        import: $import,
+        columnMap: array_combine(array_keys($row), array_keys($row)),
+        options: [],
+    );
+
+    $importer($row);
+
+    expect($prospect->refresh()->organization_id)->toBe($organization->getKey());
+});
+
+it('affiliates unaffiliated prospects on a new domain of an archived organization it unarchives', function (): void {
+    // The flag has no activation migration yet, so it is inactive in tests.
+    OrganizationFeature::activate();
+
+    $organization = Organization::factory()->create([
+        'name' => 'ACME Inc.',
+        'domains' => [['domain' => 'acme.edu']],
+        'archived_at' => now(),
+    ]);
+
+    $prospect = Prospect::factory()->create();
+    $prospect->primaryEmailAddress->update(['address' => 'person@acme.org']);
+
+    $row = ['name' => 'ACME Inc.', 'domains' => 'acme.org'];
+
+    $import = new Import();
+    $import->id = (string) Str::uuid();
+
+    $importer = new OrganizationImporter(
+        import: $import,
+        columnMap: array_combine(array_keys($row), array_keys($row)),
+        options: [],
+    );
+
+    $importer($row);
+
+    expect($organization->refresh()->isArchived())->toBeFalse()
+        ->and($prospect->refresh()->organization_id)->toBe($organization->getKey());
 });
 
 it('imports domains from a pipe- or comma-separated list in lowercase', function (string $domains): void {
