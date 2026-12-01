@@ -36,8 +36,13 @@
 
 namespace AdvisingApp\Organization\Filament\Resources\Organizations\Pages;
 
+use AdvisingApp\Organization\Filament\Exports\OrganizationExporter;
+use AdvisingApp\Organization\Filament\Imports\OrganizationImporter;
 use AdvisingApp\Organization\Filament\Resources\Organizations\OrganizationResource;
+use AdvisingApp\Organization\Models\Organization;
 use Filament\Actions\CreateAction;
+use Filament\Actions\ExportAction;
+use Filament\Actions\ImportAction;
 use Filament\Resources\Pages\ListRecords;
 
 class ListOrganizations extends ListRecords
@@ -47,6 +52,13 @@ class ListOrganizations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            ImportAction::make()
+                ->importer(OrganizationImporter::class)
+                ->authorize('import', Organization::class),
+            ExportAction::make()
+                ->label('Export')
+                ->exporter(OrganizationExporter::class)
+                ->authorize('import', Organization::class),
             CreateAction::make(),
         ];
     }

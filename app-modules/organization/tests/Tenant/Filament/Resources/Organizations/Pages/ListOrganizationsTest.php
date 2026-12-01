@@ -42,6 +42,8 @@ use App\Features\OrganizationFeature;
 use App\Models\User;
 use CanyonGBS\Common\Filament\Actions\ArchiveBulkAction;
 use Filament\Actions\CreateAction;
+use Filament\Actions\ExportAction;
+use Filament\Actions\ImportAction;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\HtmlString;
 use Livewire\Livewire;
@@ -161,5 +163,27 @@ describe('authorization', function (): void {
 
         Livewire::test(ListOrganizations::class)
             ->assertActionHidden(CreateAction::class);
+    });
+
+    it('hides the `Import` and `Export` actions without the `organization.import` permission', function (): void {
+        $user = User::factory()->licensed(Prospect::getLicenseType())->create();
+        $user->givePermissionTo('organization.view-any');
+
+        actingAs($user);
+
+        Livewire::test(ListOrganizations::class)
+            ->assertActionHidden(ImportAction::class)
+            ->assertActionHidden(ExportAction::class);
+    });
+
+    it('shows the `Import` and `Export` actions with the `organization.import` permission', function (): void {
+        $user = User::factory()->licensed(Prospect::getLicenseType())->create();
+        $user->givePermissionTo(['organization.view-any', 'organization.import']);
+
+        actingAs($user);
+
+        Livewire::test(ListOrganizations::class)
+            ->assertActionVisible(ImportAction::class)
+            ->assertActionVisible(ExportAction::class);
     });
 });

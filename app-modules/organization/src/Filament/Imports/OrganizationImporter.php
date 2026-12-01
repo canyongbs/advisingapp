@@ -1,0 +1,170 @@
+<?php
+
+namespace AdvisingApp\Organization\Filament\Imports;
+
+use AdvisingApp\Organization\Models\Organization;
+use AdvisingApp\Organization\Models\OrganizationIndustry;
+use AdvisingApp\Organization\Models\OrganizationType;
+use Filament\Actions\Imports\ImportColumn;
+use Filament\Actions\Imports\Importer;
+use Filament\Actions\Imports\Models\Import;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class OrganizationImporter extends Importer
+{
+    protected static ?string $model = Organization::class;
+
+    public static function getColumns(): array
+    {
+        return [
+            ImportColumn::make('name')
+                ->label('Name')
+                ->exampleHeader('Name')
+                ->rules(['required', 'max:255'])
+                ->requiredMapping()
+                ->example('College Community College'),
+            ImportColumn::make('email')
+                ->label('Email')
+                ->exampleHeader('Email')
+                ->rules(['nullable', 'email', 'max:255'])
+                ->example('admissions@collegecc.edu'),
+            ImportColumn::make('phone_number')
+                ->label('Phone Number')
+                ->exampleHeader('Phone Number')
+                ->rules(['nullable', 'string'])
+                ->example('+1 (555) 555-5555'),
+            ImportColumn::make('website')
+                ->label('Website')
+                ->exampleHeader('Website')
+                ->rules(['nullable', 'url', 'max:255'])
+                ->example('https://www.collegecc.edu'),
+            ImportColumn::make('industry')
+                ->label('Industry')
+                ->exampleHeader('Industry')
+                ->relationship(resolveUsing: 'name')
+                ->guess(['industry_name'])
+                ->fillRecordUsing(function (Organization $record, mixed $state): void {
+                    if (blank($state)) {
+                        // Only assign the default on create; on update keep the organization's existing industry.
+                        if (! $record->exists) {
+                            $record->industry()->associate(OrganizationIndustry::query()->where('is_default', true)->first());
+                        }
+
+                        return;
+                    }
+
+                    $record->industry()->associate(OrganizationIndustry::query()->where('name', $state)->first());
+                })
+                ->example(fn (): ?string => OrganizationIndustry::query()->value('name')),
+            ImportColumn::make('type')
+                ->label('Type')
+                ->exampleHeader('Type')
+                ->relationship(resolveUsing: 'name')
+                ->guess(['type_name'])
+                ->fillRecordUsing(function (Organization $record, mixed $state): void {
+                    if (blank($state)) {
+                        // Only assign the default on create; on update keep the organization's existing type.
+                        if (! $record->exists) {
+                            $record->type()->associate(OrganizationType::query()->where('is_default', true)->first());
+                        }
+
+                        return;
+                    }
+
+                    $record->type()->associate(OrganizationType::query()->where('name', $state)->first());
+                })
+                ->example(fn (): ?string => OrganizationType::query()->value('name')),
+            ImportColumn::make('description')
+                ->label('Description')
+                ->exampleHeader('Description')
+                ->rules(['nullable', 'string'])
+                ->example('A public community college serving the local community.'),
+            ImportColumn::make('number_of_employees')
+                ->label('Number of Employees')
+                ->exampleHeader('Number of Employees')
+                ->integer()
+                ->rules(['nullable', 'integer', 'min:0'])
+                ->example('250'),
+            ImportColumn::make('address')
+                ->label('Address')
+                ->exampleHeader('Address')
+                ->rules(['nullable', 'string', 'max:255'])
+                ->example('123 College Ave.'),
+            ImportColumn::make('city')
+                ->label('City')
+                ->exampleHeader('City')
+                ->rules(['nullable', 'string', 'max:255'])
+                ->example('Riverside'),
+            ImportColumn::make('state')
+                ->label('State')
+                ->exampleHeader('State')
+                ->rules(['nullable', 'string', 'max:255'])
+                ->example('IL'),
+            ImportColumn::make('postalcode')
+                ->label('Postal Code')
+                ->exampleHeader('Postal Code')
+                ->rules(['nullable', 'string', 'max:255'])
+                ->example('62704'),
+            ImportColumn::make('country')
+                ->label('Country')
+                ->exampleHeader('Country')
+                ->rules(['nullable', 'string', 'max:255'])
+                ->example('United States'),
+            ImportColumn::make('linkedin_url')
+                ->label('LinkedIn URL')
+                ->exampleHeader('LinkedIn URL')
+                ->rules(['nullable', 'url', 'max:255'])
+                ->example('https://www.linkedin.com/school/college-community-college'),
+            ImportColumn::make('facebook_url')
+                ->label('Facebook URL')
+                ->exampleHeader('Facebook URL')
+                ->rules(['nullable', 'url', 'max:255'])
+                ->example('https://www.facebook.com/collegecc'),
+            ImportColumn::make('twitter_url')
+                ->label('Twitter URL')
+                ->exampleHeader('Twitter URL')
+                ->rules(['nullable', 'url', 'max:255'])
+                ->example('https://twitter.com/collegecc'),
+        ];
+    }
+
+    public function resolveRecord(): ?Model
+    {
+        $name = $this->data['name'];
+
+        // Serialize concurrent chunk workers importing the same name so the unique index cannot abort a chunk transaction.
+        DB::selectOne('SELECT pg_advisory_xact_lock(hashtext(?))', [Str::lower(trim((string) $name))]);
+
+        $organization = Organization::query()
+            ->where('name', $name)
+            ->first();
+
+        return $organization ?? new Organization([
+            'name' => $name,
+        ]);
+    }
+
+    public static function getCompletedNotificationBody(Import $import): string
+    {
+        $body = 'Your organization import has completed and ' . number_format($import->successful_rows) . ' ' . Str::plural('row', $import->successful_rows) . ' imported.';
+
+        if ($failedRowsCount = $import->getFailedRowsCount()) {
+            $body .= ' ' . number_format($failedRowsCount) . ' ' . Str::plural('row', $failedRowsCount) . ' failed to import.';
+        }
+
+        return $body;
+    }
+
+    public function afterSave(): void
+    {
+        $record = $this->record;
+
+        assert($record instanceof Organization);
+
+        if ($record->isArchived()) {
+            $record->unarchive();
+        }
+    }
+}
