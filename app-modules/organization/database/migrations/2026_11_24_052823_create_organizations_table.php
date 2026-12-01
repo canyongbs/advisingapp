@@ -49,13 +49,20 @@ return new class () extends Migration {
             $table->string('email')->nullable();
             $table->string('phone_number')->nullable();
             $table->string('website')->nullable();
+            $table->foreignUuid('industry_id')->nullable()->constrained('organization_industries');
+            $table->foreignUuid('type_id')->nullable()->constrained('organization_types');
             $table->longText('description')->nullable();
+            $table->integer('number_of_employees')->nullable();
             $table->string('address')->nullable();
             $table->string('city')->nullable();
             $table->string('state')->nullable();
             $table->string('postalcode')->nullable();
             $table->string('country')->nullable();
+            $table->string('linkedin_url')->nullable();
+            $table->string('facebook_url')->nullable();
+            $table->string('twitter_url')->nullable();
             $table->jsonb('domains')->nullable();
+            $table->timestamp('archived_at')->nullable();
 
             $table->timestamps();
             $table->softDeletes();

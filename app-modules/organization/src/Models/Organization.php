@@ -38,9 +38,11 @@ namespace AdvisingApp\Organization\Models;
 
 use AdvisingApp\Organization\Database\Factories\OrganizationFactory;
 use AdvisingApp\Prospect\Models\Prospect;
+use CanyonGBS\Common\Models\Concerns\CanBeArchived;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
@@ -55,6 +57,7 @@ class Organization extends Model
 
     use HasUuids;
     use UsesTenantConnection;
+    use CanBeArchived;
     use SoftDeletes;
 
     protected $fillable = [
@@ -62,12 +65,18 @@ class Organization extends Model
         'email',
         'phone_number',
         'website',
+        'industry_id',
+        'type_id',
         'description',
+        'number_of_employees',
         'address',
         'city',
         'state',
         'postalcode',
         'country',
+        'linkedin_url',
+        'facebook_url',
+        'twitter_url',
         'domains',
     ];
 
@@ -81,5 +90,21 @@ class Organization extends Model
     public function prospects(): HasMany
     {
         return $this->hasMany(Prospect::class);
+    }
+
+    /**
+     * @return BelongsTo<OrganizationIndustry, $this>
+     */
+    public function industry(): BelongsTo
+    {
+        return $this->belongsTo(OrganizationIndustry::class);
+    }
+
+    /**
+     * @return BelongsTo<OrganizationType, $this>
+     */
+    public function type(): BelongsTo
+    {
+        return $this->belongsTo(OrganizationType::class);
     }
 }

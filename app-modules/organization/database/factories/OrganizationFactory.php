@@ -37,6 +37,8 @@
 namespace AdvisingApp\Organization\Database\Factories;
 
 use AdvisingApp\Organization\Models\Organization;
+use AdvisingApp\Organization\Models\OrganizationIndustry;
+use AdvisingApp\Organization\Models\OrganizationType;
 use Faker\Provider\en_US\Address;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -57,12 +59,18 @@ class OrganizationFactory extends Factory
             'email' => $this->faker->companyEmail(),
             'phone_number' => $this->faker->e164PhoneNumber(),
             'website' => $this->faker->url(),
+            'industry_id' => OrganizationIndustry::factory(),
+            'type_id' => OrganizationType::factory(),
             'description' => $this->faker->text(),
+            'number_of_employees' => $this->faker->randomNumber(),
             'address' => $this->faker->address(),
             'city' => $this->faker->city(),
             'state' => Address::stateAbbr(),
             'postalcode' => $this->faker->postcode(),
             'country' => $this->faker->country(),
+            'linkedin_url' => $this->faker->url(),
+            'facebook_url' => $this->faker->url(),
+            'twitter_url' => $this->faker->url(),
             'domains' => array_map(fn (): array => ['domain' => $this->faker->unique()->domainName()], range(1, 3)),
         ];
     }
