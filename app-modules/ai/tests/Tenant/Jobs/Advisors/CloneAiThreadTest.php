@@ -60,7 +60,7 @@ it('can clone a thread and its messages', function (): void {
 
     $folder = AiThreadFolder::factory()
         ->for($sender, 'user')
-      ->create();
+        ->create();
 
     $thread = AiThread::factory()
         ->for($assistant, 'assistant')

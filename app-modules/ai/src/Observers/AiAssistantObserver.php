@@ -52,8 +52,8 @@ class AiAssistantObserver
 
     public function updating(AiAssistant $assistant): void
     {
-      if ($assistant->is_default && $assistant->isDirty('name')) {
-        throw new DefaultAssistantLockedPropertyException('name');
+        if ($assistant->is_default && $assistant->isDirty('name')) {
+            throw new DefaultAssistantLockedPropertyException('name');
         }
     }
 
