@@ -137,6 +137,7 @@ enum AlertPreset: string implements HasLabel
             ],
             self::LowEarnedCreditPercentage => [
                 'minimum_earned_credit_percentage' => 0,
+                'excluded_enrollment_statuses' => [],
             ],
             default => [],
         };
