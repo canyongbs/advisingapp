@@ -38,7 +38,6 @@ use AdvisingApp\Organization\Filament\Resources\Organizations\OrganizationResour
 use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\EditOrganization;
 use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Prospect\Models\Prospect;
-use App\Features\OrganizationFeature;
 use App\Models\User;
 use CanyonGBS\Common\Filament\Actions\ArchiveAction;
 use Livewire\Livewire;
@@ -46,11 +45,6 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
-
-beforeEach(function (): void {
-    // The flag has no activation migration yet, so it is inactive in tests.
-    OrganizationFeature::activate();
-});
 
 it('can render the edit organization page', function (): void {
     asSuperAdmin();

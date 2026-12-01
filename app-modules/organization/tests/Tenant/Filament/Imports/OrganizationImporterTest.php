@@ -40,7 +40,6 @@ use AdvisingApp\Organization\Models\OrganizationIndustry;
 use AdvisingApp\Organization\Models\OrganizationType;
 use AdvisingApp\Organization\Support\OrganizationDomainsLock;
 use AdvisingApp\Prospect\Models\Prospect;
-use App\Features\OrganizationFeature;
 use App\Models\Import;
 use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Illuminate\Support\Str;
@@ -241,9 +240,6 @@ it('unarchives and updates an archived organization with the same name', functio
 });
 
 it('affiliates unaffiliated prospects with an archived organization it unarchives', function (): void {
-    // The flag has no activation migration yet, so it is inactive in tests.
-    OrganizationFeature::activate();
-
     $organization = Organization::factory()->create([
         'name' => 'ACME Inc.',
         'domains' => [['domain' => 'acme.edu']],
@@ -270,9 +266,6 @@ it('affiliates unaffiliated prospects with an archived organization it unarchive
 });
 
 it('affiliates unaffiliated prospects on a new domain of an archived organization it unarchives', function (): void {
-    // The flag has no activation migration yet, so it is inactive in tests.
-    OrganizationFeature::activate();
-
     $organization = Organization::factory()->create([
         'name' => 'ACME Inc.',
         'domains' => [['domain' => 'acme.edu']],
