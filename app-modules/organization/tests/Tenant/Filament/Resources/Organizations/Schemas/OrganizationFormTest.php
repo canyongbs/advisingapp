@@ -34,13 +34,12 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\ListOrganizations;
-use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\ViewOrganization;
+use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\CreateOrganization;
+use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\EditOrganization;
 use AdvisingApp\Organization\Models\Organization;
+use AdvisingApp\Organization\Rules\OrganizationNameNotArchived;
 use App\DataTransferObjects\AutocompletedAddress;
 use App\Features\OrganizationFeature;
-use Filament\Actions\CreateAction;
-use Filament\Actions\EditAction;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Exceptions;
 use Livewire\Livewire;
@@ -64,23 +63,31 @@ it('can create an organization', function (): void {
 
     assertDatabaseMissing(Organization::class, ['name' => $data['name']]);
 
-    Livewire::test(ListOrganizations::class)
-        ->callAction(CreateAction::class, $data)
+    Livewire::test(CreateOrganization::class)
+        ->fillForm($data)
+        ->call('create')
         ->assertHasNoFormErrors();
 
     assertDatabaseHas(Organization::class, [
         'name' => $data['name'],
         'email' => $data['email'],
         'website' => $data['website'],
+        'industry_id' => $data['industry_id'],
+        'type_id' => $data['type_id'],
+        'number_of_employees' => $data['number_of_employees'],
         'city' => $data['city'],
+        'linkedin_url' => $data['linkedin_url'],
+        'facebook_url' => $data['facebook_url'],
+        'twitter_url' => $data['twitter_url'],
     ]);
 });
 
 it('can update an organization', function (): void {
     $organization = Organization::factory()->create(['name' => 'Acme Industries']);
 
-    Livewire::test(ViewOrganization::class, ['record' => $organization->getRouteKey()])
-        ->callAction(EditAction::class, ['name' => 'Acme Holdings'])
+    Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
+        ->fillForm(['name' => 'Acme Holdings'])
+        ->call('save')
         ->assertHasNoFormErrors();
 
     expect($organization->refresh()->name)->toBe('Acme Holdings');
@@ -89,16 +96,16 @@ it('can update an organization', function (): void {
 it('allows an organization to keep its own name when updated', function (): void {
     $organization = Organization::factory()->create(['name' => 'Acme Industries']);
 
-    Livewire::test(ViewOrganization::class, ['record' => $organization->getRouteKey()])
-        ->callAction(EditAction::class, ['name' => 'Acme Industries', 'email' => 'hello@acme.test'])
+    Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
+        ->fillForm(['name' => 'Acme Industries', 'email' => 'hello@acme.test'])
+        ->call('save')
         ->assertHasNoFormErrors();
 
     expect($organization->refresh()->email)->toBe('hello@acme.test');
 });
 
 it('fills the address fields when an address suggestion is selected', function (): void {
-    Livewire::test(ListOrganizations::class)
-        ->mountAction(CreateAction::class)
+    Livewire::test(CreateOrganization::class)
         ->assertSchemaStateSet([
             'address' => null,
             'city' => null,
@@ -106,7 +113,7 @@ it('fills the address fields when an address suggestion is selected', function (
             'postalcode' => null,
             'country' => null,
         ])
-        ->call('callSchemaComponentMethod', 'mountedActionSchema0.address', 'reactOnItemSelectedFromJs', [
+        ->call('callSchemaComponentMethod', 'form.address', 'reactOnItemSelectedFromJs', [
             'item' => [
                 'value' => '1800 Highland Ave, Troy, NY, 12180, US',
                 'label' => '1800 Highland Ave, Troy, NY, 12180, US',
@@ -134,9 +141,8 @@ it('fills the address fields when an address suggestion is selected', function (
 it('notifies the user and reports the error when a selected address suggestion cannot be read', function (): void {
     Exceptions::fake();
 
-    Livewire::test(ListOrganizations::class)
-        ->mountAction(CreateAction::class)
-        ->call('callSchemaComponentMethod', 'mountedActionSchema0.address', 'reactOnItemSelectedFromJs', [
+    Livewire::test(CreateOrganization::class)
+        ->call('callSchemaComponentMethod', 'form.address', 'reactOnItemSelectedFromJs', [
             'item' => [
                 'value' => '1800 Highland Ave',
                 'label' => '1800 Highland Ave',
@@ -157,8 +163,9 @@ it('notifies the user and reports the error when a selected address suggestion c
 });
 
 it('validates the inputs', function (array $data, array $errors): void {
-    Livewire::test(ListOrganizations::class)
-        ->callAction(CreateAction::class, [...Arr::except(Organization::factory()->raw(), 'domains'), ...$data])
+    Livewire::test(CreateOrganization::class)
+        ->fillForm([...Arr::except(Organization::factory()->raw(), 'domains'), ...$data])
+        ->call('create')
         ->assertHasFormErrors($errors);
 })->with([
     'name required' => [['name' => null], ['name' => 'required']],
@@ -168,6 +175,16 @@ it('validates the inputs', function (array $data, array $errors): void {
 
         return [['name' => 'acme inc'], ['name' => 'unique']];
     },
+    'name used by an archived organization' => function (): array {
+        Organization::factory()->create(['name' => 'ACME Inc', 'archived_at' => now()]);
+
+        return [['name' => 'acme inc'], ['name' => OrganizationNameNotArchived::class]];
+    },
     'email email' => [['email' => 'not-an-email'], ['email' => 'email']],
     'website url' => [['website' => 'not a url'], ['website' => 'url']],
+    'number of employees integer' => [['number_of_employees' => 'many'], ['number_of_employees' => 'integer']],
+    'number of employees min' => [['number_of_employees' => -1], ['number_of_employees' => 'min']],
+    'linkedin url url' => [['linkedin_url' => 'not a url'], ['linkedin_url' => 'url']],
+    'facebook url url' => [['facebook_url' => 'not a url'], ['facebook_url' => 'url']],
+    'twitter url url' => [['twitter_url' => 'not a url'], ['twitter_url' => 'url']],
 ]);

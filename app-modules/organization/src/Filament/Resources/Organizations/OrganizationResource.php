@@ -36,6 +36,8 @@
 
 namespace AdvisingApp\Organization\Filament\Resources\Organizations;
 
+use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\CreateOrganization;
+use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\EditOrganization;
 use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\ListOrganizations;
 use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\ViewOrganization;
 use AdvisingApp\Organization\Filament\Resources\Organizations\Schemas\OrganizationForm;
@@ -44,11 +46,16 @@ use AdvisingApp\Organization\Filament\Resources\Organizations\Tables\Organizatio
 use AdvisingApp\Organization\Models\Organization;
 use App\Enums\NavigationGroup;
 use App\Features\OrganizationFeature;
+use Filament\Resources\Pages\Page;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
+/**
+ * @extends Resource<Organization>
+ */
 class OrganizationResource extends Resource
 {
     protected static ?string $model = Organization::class;
@@ -58,6 +65,14 @@ class OrganizationResource extends Resource
     protected static ?int $navigationSort = 140;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    /**
+     * @return Builder<Organization>
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->withoutArchived();
+    }
 
     public static function canAccess(): bool
     {
@@ -83,7 +98,17 @@ class OrganizationResource extends Resource
     {
         return [
             'index' => ListOrganizations::route('/'),
+            'create' => CreateOrganization::route('/create'),
             'view' => ViewOrganization::route('/{record}'),
+            'edit' => EditOrganization::route('/{record}/edit'),
         ];
+    }
+
+    public static function getRecordSubNavigation(Page $page): array
+    {
+        return $page->generateNavigationItems([
+            ViewOrganization::class,
+            EditOrganization::class,
+        ]);
     }
 }

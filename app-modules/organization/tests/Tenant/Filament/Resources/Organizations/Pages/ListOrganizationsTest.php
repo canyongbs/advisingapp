@@ -40,14 +40,13 @@ use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Prospect\Models\Prospect;
 use App\Features\OrganizationFeature;
 use App\Models\User;
+use CanyonGBS\Common\Filament\Actions\ArchiveBulkAction;
 use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\HtmlString;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
-use function Pest\Laravel\assertSoftDeleted;
 use function Tests\asSuperAdmin;
 
 beforeEach(function (): void {
@@ -57,13 +56,14 @@ beforeEach(function (): void {
     OrganizationFeature::activate();
 });
 
-it('can list non soft deleted organizations', function (): void {
+it('can list organizations that are not archived or soft deleted', function (): void {
     $organizations = Organization::factory()->count(2)->create();
+    $archivedOrganization = Organization::factory()->create(['archived_at' => now()]);
     $deletedOrganization = Organization::factory()->create(['deleted_at' => now()]);
 
     Livewire::test(ListOrganizations::class)
         ->assertCanSeeTableRecords($organizations)
-        ->assertCanNotSeeTableRecords([$deletedOrganization]);
+        ->assertCanNotSeeTableRecords([$archivedOrganization, $deletedOrganization]);
 });
 
 it('can search organizations by name', function (): void {
@@ -103,11 +103,6 @@ it('shows the address details under the address', function (array $attributes, ?
     ],
 ]);
 
-it('opens the `New` action in a slide-over', function (): void {
-    Livewire::test(ListOrganizations::class)
-        ->assertActionExists(CreateAction::class, fn (CreateAction $action): bool => $action->isModalSlideOver());
-});
-
 it('links each row to the organization\'s view page', function (): void {
     $organization = Organization::factory()->create();
 
@@ -119,21 +114,18 @@ it('links each row to the organization\'s view page', function (): void {
         ->toBe(OrganizationResource::getUrl('view', ['record' => $organization]));
 });
 
-it('clears the organization from its prospects when bulk deleted', function (): void {
+it('keeps the organization of its prospects when bulk archived', function (): void {
     $organizations = Organization::factory()->count(2)->create();
     $prospects = $organizations->map(
         fn (Organization $organization): Prospect => Prospect::factory()->for($organization)->create()
     );
 
-    expect($prospects->every(fn (Prospect $prospect): bool => filled($prospect->organization_id)))->toBeTrue();
-
     Livewire::test(ListOrganizations::class)
         ->selectTableRecords($organizations)
-        ->callAction(TestAction::make(DeleteBulkAction::class)->table()->bulk());
+        ->callAction(TestAction::make(ArchiveBulkAction::class)->table()->bulk());
 
-    $organizations->each(fn (Organization $organization) => assertSoftDeleted($organization));
-
-    expect($prospects->every(fn (Prospect $prospect): bool => blank($prospect->refresh()->organization_id)))->toBeTrue();
+    expect($organizations->every(fn (Organization $organization): bool => $organization->refresh()->isArchived()))->toBeTrue()
+        ->and($prospects->every(fn (Prospect $prospect): bool => filled($prospect->refresh()->organization_id)))->toBeTrue();
 });
 
 describe('authorization', function (): void {

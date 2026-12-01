@@ -37,15 +37,15 @@
 use AdvisingApp\Organization\Filament\Resources\Organizations\OrganizationResource;
 use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\ViewOrganization;
 use AdvisingApp\Organization\Models\Organization;
+use AdvisingApp\Organization\Models\OrganizationIndustry;
+use AdvisingApp\Organization\Models\OrganizationType;
 use AdvisingApp\Prospect\Models\Prospect;
 use App\Features\OrganizationFeature;
 use App\Models\User;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
-use function Pest\Laravel\assertSoftDeleted;
 use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
 
@@ -63,19 +63,33 @@ it('can render the view organization page', function (): void {
         ->assertSuccessful();
 });
 
+it('returns a 404 for an archived organization', function (): void {
+    $organization = Organization::factory()->create(['archived_at' => now()]);
+
+    get(OrganizationResource::getUrl('view', ['record' => $organization]))
+        ->assertNotFound();
+});
+
 it('displays the organization data', function (): void {
-    $organization = Organization::factory()->create([
-        'name' => 'Acme Industries',
-        'description' => 'Makers of everything you could ever need.',
-        'email' => 'hello@acme.test',
-        'phone_number' => '+15185551234',
-        'website' => 'https://acme.test',
-        'address' => '123 Main Street',
-        'city' => 'Troy',
-        'state' => 'NY',
-        'postalcode' => '12180',
-        'country' => 'United States',
-    ]);
+    $organization = Organization::factory()
+        ->for(OrganizationIndustry::factory()->state(['name' => 'Manufacturing']), 'industry')
+        ->for(OrganizationType::factory()->state(['name' => 'Partner']), 'type')
+        ->create([
+            'name' => 'Acme Industries',
+            'description' => 'Makers of everything you could ever need.',
+            'email' => 'hello@acme.test',
+            'phone_number' => '+15185551234',
+            'website' => 'https://acme.test',
+            'number_of_employees' => 250,
+            'address' => '123 Main Street',
+            'city' => 'Troy',
+            'state' => 'NY',
+            'postalcode' => '12180',
+            'country' => 'United States',
+            'linkedin_url' => 'https://linkedin.com/company/acme',
+            'facebook_url' => 'https://facebook.com/acme',
+            'twitter_url' => 'https://twitter.com/acme',
+        ]);
 
     Livewire::test(ViewOrganization::class, ['record' => $organization->getRouteKey()])
         ->assertSchemaStateSet([
@@ -84,41 +98,18 @@ it('displays the organization data', function (): void {
             'email' => 'hello@acme.test',
             'phone_number' => '+15185551234',
             'website' => 'https://acme.test',
+            'industry.name' => 'Manufacturing',
+            'type.name' => 'Partner',
+            'number_of_employees' => 250,
             'address' => '123 Main Street',
             'city' => 'Troy',
             'state' => 'NY',
             'postalcode' => '12180',
             'country' => 'United States',
+            'linkedin_url' => 'https://linkedin.com/company/acme',
+            'facebook_url' => 'https://facebook.com/acme',
+            'twitter_url' => 'https://twitter.com/acme',
         ], 'infolist');
-});
-
-it('opens the `Edit` action in a slide-over', function (): void {
-    $organization = Organization::factory()->create();
-
-    Livewire::test(ViewOrganization::class, ['record' => $organization->getRouteKey()])
-        ->assertActionExists(EditAction::class, fn (EditAction $action): bool => $action->isModalSlideOver());
-});
-
-it('can delete an organization', function (): void {
-    $organization = Organization::factory()->create();
-
-    Livewire::test(ViewOrganization::class, ['record' => $organization->getRouteKey()])
-        ->callAction(DeleteAction::class)
-        ->assertRedirect(OrganizationResource::getUrl('index'));
-
-    assertSoftDeleted($organization);
-});
-
-it('clears the organization from its prospects when deleted', function (): void {
-    $organization = Organization::factory()->create();
-    $prospect = Prospect::factory()->for($organization)->create();
-
-    expect($prospect->organization_id)->toBe($organization->getKey());
-
-    Livewire::test(ViewOrganization::class, ['record' => $organization->getRouteKey()])
-        ->callAction(DeleteAction::class);
-
-    expect($prospect->refresh()->organization_id)->toBeNull();
 });
 
 describe('authorization', function (): void {
@@ -143,17 +134,5 @@ describe('authorization', function (): void {
 
         Livewire::test(ViewOrganization::class, ['record' => $organization->getRouteKey()])
             ->assertActionHidden(EditAction::class);
-    });
-
-    it('hides the `Delete` action without the `organization.*.delete` permission', function (): void {
-        $user = User::factory()->licensed(Prospect::getLicenseType())->create();
-        $user->givePermissionTo(['organization.view-any', 'organization.*.view']);
-
-        actingAs($user);
-
-        $organization = Organization::factory()->create();
-
-        Livewire::test(ViewOrganization::class, ['record' => $organization->getRouteKey()])
-            ->assertActionHidden(DeleteAction::class);
     });
 });

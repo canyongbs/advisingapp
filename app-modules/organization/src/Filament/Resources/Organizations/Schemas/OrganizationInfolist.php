@@ -46,23 +46,39 @@ class OrganizationInfolist
     {
         return $schema
             ->components([
-                Section::make('Details')
+                Section::make('Primary Info')
                     ->schema([
-                        TextEntry::make('name'),
+                        TextEntry::make('name')
+                            ->label('Organization Name'),
                         TextEntry::make('email')
+                            ->label('Organization Email')
                             ->placeholder('-'),
                         TextEntry::make('phone_number')
-                            ->label('Phone Number')
+                            ->label('Organization Phone Number')
                             ->placeholder('-'),
+                    ])
+                    ->columns()
+                    ->columnSpanFull(),
+                Section::make('Additional Info')
+                    ->schema([
                         TextEntry::make('website')
+                            ->placeholder('-'),
+                        TextEntry::make('industry.name')
+                            ->label('Industry')
+                            ->placeholder('-'),
+                        TextEntry::make('type.name')
+                            ->label('Type')
+                            ->placeholder('-'),
+                        TextEntry::make('number_of_employees')
+                            ->label('Number of Employees')
                             ->placeholder('-'),
                         TextEntry::make('description')
                             ->placeholder('-')
                             ->columnSpanFull(),
                     ])
-                    ->columns(2)
+                    ->columns()
                     ->columnSpanFull(),
-                Section::make('Address')
+                Section::make('Address Info')
                     ->schema([
                         TextEntry::make('address')
                             ->placeholder('-')
@@ -77,7 +93,21 @@ class OrganizationInfolist
                         TextEntry::make('country')
                             ->placeholder('-'),
                     ])
-                    ->columns(2)
+                    ->columns()
+                    ->columnSpanFull(),
+                Section::make('Social Media Info')
+                    ->schema([
+                        TextEntry::make('linkedin_url')
+                            ->label('LinkedIn URL')
+                            ->placeholder('-'),
+                        TextEntry::make('facebook_url')
+                            ->label('Facebook URL')
+                            ->placeholder('-'),
+                        TextEntry::make('twitter_url')
+                            ->label('Twitter URL')
+                            ->placeholder('-'),
+                    ])
+                    ->columns()
                     ->columnSpanFull(),
             ]);
     }

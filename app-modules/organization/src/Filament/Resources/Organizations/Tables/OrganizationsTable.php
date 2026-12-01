@@ -37,8 +37,8 @@
 namespace AdvisingApp\Organization\Filament\Resources\Organizations\Tables;
 
 use AdvisingApp\Organization\Models\Organization;
+use CanyonGBS\Common\Filament\Actions\ArchiveBulkAction;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
@@ -51,6 +51,7 @@ class OrganizationsTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Organization Name')
                     ->description(
                         fn (Organization $record): ?string => filled($record->description)
                         ? Str::limit($record->description, 50)
@@ -61,6 +62,10 @@ class OrganizationsTable
                 TextColumn::make('email'),
                 TextColumn::make('phone_number'),
                 TextColumn::make('website'),
+                TextColumn::make('industry.name')
+                    ->label('Industry')
+                    ->searchable()
+                    ->sortable(),
                 TextColumn::make('address')
                     ->description(function (Organization $record): ?HtmlString {
                         $lines = array_filter([
@@ -73,7 +78,7 @@ class OrganizationsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    ArchiveBulkAction::make(),
                 ]),
             ]);
     }

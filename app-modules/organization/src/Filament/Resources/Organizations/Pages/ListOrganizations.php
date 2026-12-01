@@ -47,9 +47,7 @@ class ListOrganizations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()
-                ->modal()
-                ->slideOver(),
+            CreateAction::make(),
         ];
     }
 }

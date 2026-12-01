@@ -36,9 +36,14 @@
 
 namespace AdvisingApp\Organization\Filament\Resources\Organizations\Schemas;
 
+use AdvisingApp\Organization\Models\Organization;
+use AdvisingApp\Organization\Models\OrganizationIndustry;
+use AdvisingApp\Organization\Models\OrganizationType;
+use AdvisingApp\Organization\Rules\OrganizationNameNotArchived;
 use App\DataTransferObjects\AutocompletedAddress;
 use App\Filament\Forms\Components\AddressInput;
 use DefStudio\SearchableInput\DTO\SearchResult;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -55,30 +60,50 @@ class OrganizationForm
     {
         return $schema
             ->components([
-                Section::make('Details')
+                Section::make('Primary Info')
                     ->schema([
                         TextInput::make('name')
-                            ->label('Name')
+                            ->label('Organization Name')
                             ->required()
                             ->maxLength(255)
+                            // Stops at the first failure, so an archived match shows its own message instead of the generic unique one.
+                            ->rule('bail')
+                            ->rule(fn (?Organization $record): OrganizationNameNotArchived => new OrganizationNameNotArchived($record))
                             ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed()),
                         TextInput::make('email')
-                            ->label('Email')
+                            ->label('Organization Email')
                             ->email()
                             ->maxLength(255),
                         PhoneInput::make('phone_number')
-                            ->label('Phone Number'),
+                            ->label('Organization Phone Number'),
+                    ])
+                    ->columns()
+                    ->columnSpanFull(),
+                Section::make('Additional Info')
+                    ->schema([
                         TextInput::make('website')
                             ->label('Website')
                             ->url()
                             ->maxLength(255),
+                        Select::make('industry_id')
+                            ->label('Industry')
+                            ->relationship('industry', 'name')
+                            ->default(fn (): ?string => OrganizationIndustry::query()->where('is_default', true)->first()?->getKey()),
+                        Select::make('type_id')
+                            ->label('Type')
+                            ->relationship('type', 'name')
+                            ->default(fn (): ?string => OrganizationType::query()->where('is_default', true)->first()?->getKey()),
+                        TextInput::make('number_of_employees')
+                            ->label('Number of Employees')
+                            ->integer()
+                            ->minValue(0),
                         Textarea::make('description')
                             ->label('Description')
                             ->columnSpanFull(),
                     ])
-                    ->columns(2)
+                    ->columns()
                     ->columnSpanFull(),
-                Section::make('Address')
+                Section::make('Address Info')
                     ->schema([
                         AddressInput::make()
                             ->maxLength(255)
@@ -125,7 +150,24 @@ class OrganizationForm
                             ->label('Country')
                             ->maxLength(255),
                     ])
-                    ->columns(2)
+                    ->columns()
+                    ->columnSpanFull(),
+                Section::make('Social Media Info')
+                    ->schema([
+                        TextInput::make('linkedin_url')
+                            ->label('LinkedIn URL')
+                            ->url()
+                            ->maxLength(255),
+                        TextInput::make('facebook_url')
+                            ->label('Facebook URL')
+                            ->url()
+                            ->maxLength(255),
+                        TextInput::make('twitter_url')
+                            ->label('Twitter URL')
+                            ->url()
+                            ->maxLength(255),
+                    ])
+                    ->columns()
                     ->columnSpanFull(),
             ]);
     }
