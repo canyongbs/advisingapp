@@ -36,6 +36,8 @@
 
 namespace AdvisingApp\Prospect\Filament\Resources\Prospects\Schemas;
 
+use AdvisingApp\Organization\Filament\Support\OrganizationArchivedName;
+use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectAddress;
 use AdvisingApp\Prospect\Models\ProspectEmailAddress;
@@ -61,6 +63,11 @@ class ProspectProfileInfolist
                             TextEntry::make('organization.name')
                                 ->label('Organization')
                                 ->placeholder('N/A')
+                                ->formatStateUsing(function (Prospect $record, string $state): string | View {
+                                    assert($record->organization instanceof Organization);
+
+                                    return OrganizationArchivedName::format($record->organization, $state);
+                                })
                                 ->visible(fn (): bool => OrganizationFeature::active()),
                             TextEntry::make('tags.name')
                                 ->label('Tags')

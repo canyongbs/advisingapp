@@ -105,6 +105,13 @@ it('shows the address details under the address', function (array $attributes, ?
     ],
 ]);
 
+it('shows the domains', function (): void {
+    $organization = Organization::factory()->create(['domains' => [['domain' => 'acme.com'], ['domain' => 'acme.org']]]);
+
+    Livewire::test(ListOrganizations::class)
+        ->assertTableColumnStateSet('domains', ['acme.com', 'acme.org'], $organization);
+});
+
 it('links each row to the organization\'s view page', function (): void {
     $organization = Organization::factory()->create();
 

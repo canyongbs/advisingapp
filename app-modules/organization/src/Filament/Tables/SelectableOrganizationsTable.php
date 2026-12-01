@@ -36,9 +36,11 @@
 
 namespace AdvisingApp\Organization\Filament\Tables;
 
+use AdvisingApp\Organization\Filament\Support\OrganizationArchivedName;
 use AdvisingApp\Organization\Models\Organization;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 
 class SelectableOrganizationsTable
@@ -46,14 +48,26 @@ class SelectableOrganizationsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->query(fn (): Builder => Organization::query())
+            ->query(function () use ($table): Builder {
+                $selectedOrganizationId = $table->getArguments()['selectedOrganizationId'] ?? null;
+
+                return Organization::query()
+                    ->withoutArchived()
+                    ->when(filled($selectedOrganizationId), fn (Builder $query) => $query->orWhereKey($selectedOrganizationId));
+            })
             ->columns([
                 TextColumn::make('name')
-                    ->label('Name')
+                    ->label('Organization Name')
+                    ->formatStateUsing(fn (Organization $record, string $state): string | View => OrganizationArchivedName::format($record, $state))
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('industry.name')
+                    ->label('Industry')
+                    ->sortable(),
+                TextColumn::make('type.name')
+                    ->label('Type')
+                    ->sortable(),
                 TextColumn::make('domains')
-                    ->label('Domains')
                     ->state(fn (Organization $record): array => collect($record->domains)->pluck('domain')->all())
                     ->listWithLineBreaks(),
             ])

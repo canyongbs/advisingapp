@@ -38,8 +38,10 @@ use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\CreateOrgani
 use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\EditOrganization;
 use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Organization\Rules\OrganizationNameNotArchived;
+use AdvisingApp\Organization\Rules\UniqueOrganizationDomain;
 use App\DataTransferObjects\AutocompletedAddress;
 use App\Features\OrganizationFeature;
+use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Exceptions;
 use Livewire\Livewire;
@@ -83,17 +85,18 @@ it('can create an organization', function (): void {
 });
 
 it('can create an organization with domains', function (): void {
-    $repeaterFake = Repeater::fake();
+    $undoRepeaterFake = Repeater::fake();
 
     $data = Organization::factory()->raw();
 
-    Livewire::test(ListOrganizations::class)
-        ->callAction(CreateAction::class, $data)
+    Livewire::test(CreateOrganization::class)
+        ->fillForm($data)
+        ->call('create')
         ->assertHasNoFormErrors();
 
     expect(Organization::query()->where('name', $data['name'])->sole()->domains)->toBe($data['domains']);
 
-    $repeaterFake();
+    $undoRepeaterFake();
 });
 
 it('saves domains in lowercase', function (): void {
@@ -101,8 +104,9 @@ it('saves domains in lowercase', function (): void {
 
     $data = [...Organization::factory()->raw(), 'domains' => [['domain' => 'ACME.com']]];
 
-    Livewire::test(ListOrganizations::class)
-        ->callAction(CreateAction::class, $data)
+    Livewire::test(CreateOrganization::class)
+        ->fillForm($data)
+        ->call('create')
         ->assertHasNoFormErrors();
 
     expect(Organization::query()->where('name', $data['name'])->sole()->domains)->toBe([['domain' => 'acme.com']]);
@@ -137,8 +141,9 @@ it('allows an organization to keep its own domains when updated', function (): v
 
     $organization = Organization::factory()->create(['domains' => [['domain' => 'acme.com']]]);
 
-    Livewire::test(ViewOrganization::class, ['record' => $organization->getRouteKey()])
-        ->callAction(EditAction::class, ['email' => 'hello@acme.test'])
+    Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
+        ->fillForm(['email' => 'hello@acme.test'])
+        ->call('save')
         ->assertHasNoFormErrors();
 
     expect($organization->refresh())
@@ -231,4 +236,28 @@ it('validates the inputs', function (array $data, array $errors): void {
     'linkedin url url' => [['linkedin_url' => 'not a url'], ['linkedin_url' => 'url']],
     'facebook url url' => [['facebook_url' => 'not a url'], ['facebook_url' => 'url']],
     'twitter url url' => [['twitter_url' => 'not a url'], ['twitter_url' => 'url']],
+]);
+
+it('validates the domains', function (array $domains, array $errors): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateOrganization::class)
+        ->fillForm([...Organization::factory()->raw(), 'domains' => $domains])
+        ->call('create')
+        ->assertHasFormErrors($errors);
+
+    $undoRepeaterFake();
+})->with([
+    'domain required' => [[['domain' => null]], ['domains.0.domain' => 'required']],
+    'domain max' => [[['domain' => str_repeat('a', 252) . '.com']], ['domains.0.domain' => 'max']],
+    'domain format' => [[['domain' => 'not a domain']], ['domains.0.domain' => 'regex']],
+    'domain distinct' => [
+        [['domain' => 'acme.com'], ['domain' => 'ACME.com']],
+        ['domains.1.domain' => 'This domain is already in use and may not be used a second time.'],
+    ],
+    'domain unique' => function (): array {
+        Organization::factory()->create(['domains' => [['domain' => 'acme.com']]]);
+
+        return [[['domain' => 'acme.com']], ['domains.0.domain' => UniqueOrganizationDomain::class]];
+    },
 ]);

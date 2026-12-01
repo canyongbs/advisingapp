@@ -73,3 +73,11 @@ it('passes for a domain used by a soft-deleted organization', function (): void 
 
     expect($validator->passes())->toBeTrue();
 });
+
+it('fails for a domain used by an archived organization', function (): void {
+    Organization::factory()->create(['domains' => [['domain' => 'acme.com']], 'archived_at' => now()]);
+
+    $validator = Validator::make(['domain' => 'acme.com'], ['domain' => [new UniqueOrganizationDomain()]]);
+
+    expect($validator->passes())->toBeFalse();
+});

@@ -40,9 +40,12 @@ use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Organization\Models\OrganizationIndustry;
 use AdvisingApp\Organization\Models\OrganizationType;
 use AdvisingApp\Organization\Rules\OrganizationNameNotArchived;
+use AdvisingApp\Organization\Rules\UniqueOrganizationDomain;
 use App\DataTransferObjects\AutocompletedAddress;
 use App\Filament\Forms\Components\AddressInput;
 use DefStudio\SearchableInput\DTO\SearchResult;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
@@ -51,6 +54,7 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 use Throwable;
 use Ysfkaya\FilamentPhoneInput\Forms\PhoneInput;
@@ -81,13 +85,34 @@ class OrganizationForm
                             ->label('Organization Logo')
                             ->collection('organization_logo')
                             ->image(),
+                        Repeater::make('domains')
+                            ->table([
+                                TableColumn::make('Domain'),
+                            ])
+                            ->schema([
+                                TextInput::make('domain')
+                                    ->required()
+                                    ->maxLength(255)
+                                    ->regex(Organization::DOMAIN_PATTERN)
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(fn (?string $state, Set $set): mixed => $set('domain', filled($state) ? Str::lower($state) : $state))
+                                    ->distinct()
+                                    ->validationMessages([
+                                        'distinct' => 'This :attribute is already in use and may not be used a second time.',
+                                    ])
+                                    ->rule(fn (?Organization $record): UniqueOrganizationDomain => new UniqueOrganizationDomain($record?->getKey())),
+                            ])
+                            ->defaultItems(0)
+                            ->reorderable(false)
+                            ->addActionLabel('Add domains')
+                            ->grid(2)
+                            ->columnSpanFull(),
                     ])
                     ->columns()
                     ->columnSpanFull(),
                 Section::make('Additional Info')
                     ->schema([
                         TextInput::make('website')
-                            ->label('Website')
                             ->url()
                             ->maxLength(255),
                         Select::make('industry_id')
@@ -103,7 +128,6 @@ class OrganizationForm
                             ->integer()
                             ->minValue(0),
                         Textarea::make('description')
-                            ->label('Description')
                             ->columnSpanFull(),
                     ])
                     ->columns()
@@ -143,16 +167,13 @@ class OrganizationForm
                                 }
                             }),
                         TextInput::make('city')
-                            ->label('City')
                             ->maxLength(255),
                         TextInput::make('state')
-                            ->label('State')
                             ->maxLength(255),
                         TextInput::make('postalcode')
                             ->label('Postal Code')
                             ->maxLength(255),
                         TextInput::make('country')
-                            ->label('Country')
                             ->maxLength(255),
                     ])
                     ->columns()

@@ -319,6 +319,7 @@ class ProspectForm
                             ->label('Organization')
                             ->relationship('organization')
                             ->tableConfiguration(SelectableOrganizationsTable::class)
+                            ->tableArguments(fn (?Prospect $record): array => ['selectedOrganizationId' => $record?->organization_id])
                             ->visible(fn (): bool => OrganizationFeature::active() && (auth()->user()?->can('viewAny', Organization::class) ?? false))
                             ->columnSpanFull(),
                         Textarea::make('description')

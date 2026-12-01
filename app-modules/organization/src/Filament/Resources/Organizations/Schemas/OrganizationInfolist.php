@@ -62,6 +62,11 @@ class OrganizationInfolist
                             ->visibility('private')
                             ->label('Organization Logo')
                             ->collection('organization_logo'),
+                        TextEntry::make('domains')
+                            ->state(fn (Organization $record): array => collect($record->domains)->pluck('domain')->all())
+                            ->listWithLineBreaks()
+                            ->placeholder('-')
+                            ->columnSpanFull(),
                     ])
                     ->columns()
                     ->columnSpanFull(),
@@ -114,15 +119,6 @@ class OrganizationInfolist
                             ->placeholder('-'),
                     ])
                     ->columns()
-                    ->columnSpanFull(),
-                Section::make('Domains')
-                    ->schema([
-                        TextEntry::make('domains')
-                            ->hiddenLabel()
-                            ->state(fn (Organization $record): array => collect($record->domains)->pluck('domain')->all())
-                            ->listWithLineBreaks()
-                            ->placeholder('-'),
-                    ])
                     ->columnSpanFull(),
             ]);
     }
