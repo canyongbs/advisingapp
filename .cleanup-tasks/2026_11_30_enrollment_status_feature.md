@@ -1,7 +1,7 @@
 ---
 title: Enrollment Status Feature
 created: 2026-11-30
-ready: false
+ready: true
 ---
 
 ## Feature Flags
@@ -9,6 +9,9 @@ ready: false
 - App\Features\EnrollmentStatusFeature
 
 ## Temporary Migrations
+
+- app-modules/alert/database/migrations/2026_11_30_145220_tmp_data_seed_course_withdrawal_alert_configurations.php
+- app-modules/alert/database/migrations/2026_11_30_145222_tmp_activate_enrollment_status_feature.php
 
 ## Additional Cleanup
 

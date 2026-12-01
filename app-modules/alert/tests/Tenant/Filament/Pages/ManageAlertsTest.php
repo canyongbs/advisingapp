@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\Alert\Tests\Tenant\Filament\Pages;
 
+use AdvisingApp\Alert\Configurations\CourseWithdrawalAlertConfiguration;
 use AdvisingApp\Alert\Configurations\LowEarnedCreditPercentageAlertConfiguration;
 use AdvisingApp\Alert\Enums\EarlyAlertTab;
 use AdvisingApp\Alert\Filament\Pages\ManageAlerts;
@@ -599,6 +600,29 @@ describe('enrollment statuses', function (): void {
         'a status in a different case' => ['dropped'],
         'a status longer than 255 characters' => [str_repeat('a', 256)],
     ]);
+
+    it('saves the withdrawal enrollment statuses', function (): void {
+        Enrollment::factory()->create(['status' => 'Withdrawn']);
+
+        $configuration = CourseWithdrawalAlertConfiguration::factory()->create();
+
+        $alertConfig = AlertConfiguration::factory()
+            ->state([
+                'preset' => AlertPreset::CourseWithdrawal,
+                'configuration_id' => $configuration->getKey(),
+                'configuration_type' => $configuration->getMorphClass(),
+            ])
+            ->create();
+
+        Livewire::test(ManageAlerts::class)
+            ->fillForm([
+                "{$alertConfig->getKey()}.withdrawal_enrollment_statuses" => ['Withdrawn'],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        expect($configuration->refresh()->withdrawal_enrollment_statuses)->toBe(['Withdrawn']);
+    });
 
     it('hides the enrollment statuses when `EnrollmentStatusFeature` is inactive', function () use ($createLowEarnedCreditPercentageAlert): void {
         EnrollmentStatusFeature::deactivate();

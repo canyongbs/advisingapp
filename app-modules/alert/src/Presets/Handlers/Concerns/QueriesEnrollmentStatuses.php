@@ -36,6 +36,9 @@
 
 namespace AdvisingApp\Alert\Presets\Handlers\Concerns;
 
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
+
 trait QueriesEnrollmentStatuses
 {
     /**
@@ -48,5 +51,21 @@ trait QueriesEnrollmentStatuses
     protected function toComparableEnrollmentStatuses(array $statuses): array
     {
         return array_values(array_unique(array_map(mb_strtolower(...), array_filter($statuses, is_string(...)))));
+    }
+
+    /**
+     * Enrollments with a W grade, or in any of the given withdrawal statuses.
+     *
+     * @param array<string> $withdrawalEnrollmentStatuses Lowercase statuses, see `toComparableEnrollmentStatuses()`.
+     */
+    protected function whereWithdrawn(Builder $query, array $withdrawalEnrollmentStatuses): Builder
+    {
+        if (blank($withdrawalEnrollmentStatuses)) {
+            return $query->where(DB::raw('UPPER(crse_grade_off)'), 'W');
+        }
+
+        return $query->where(fn (Builder $query): Builder => $query
+            ->where(DB::raw('UPPER(crse_grade_off)'), 'W')
+            ->orWhereIn(DB::raw('LOWER(status)'), $withdrawalEnrollmentStatuses));
     }
 }

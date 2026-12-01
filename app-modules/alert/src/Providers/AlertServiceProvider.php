@@ -38,7 +38,9 @@ namespace AdvisingApp\Alert\Providers;
 
 use AdvisingApp\Alert\AlertPlugin;
 use AdvisingApp\Alert\Configurations\AdultLearnerAlertConfiguration;
+use AdvisingApp\Alert\Configurations\CourseWithdrawalAlertConfiguration;
 use AdvisingApp\Alert\Configurations\LowEarnedCreditPercentageAlertConfiguration;
+use AdvisingApp\Alert\Configurations\MultipleCourseWithdrawalsAlertConfiguration;
 use AdvisingApp\Alert\Configurations\NewStudentAlertConfiguration;
 use AdvisingApp\Alert\Models\AlertConfiguration;
 use Filament\Panel;
@@ -65,6 +67,8 @@ class AlertServiceProvider extends ServiceProvider
             'adult_learner_alert_configuration' => AdultLearnerAlertConfiguration::class,
             'new_student_alert_configuration' => NewStudentAlertConfiguration::class,
             'low_earned_credit_percentage_alert_configuration' => LowEarnedCreditPercentageAlertConfiguration::class,
+            'course_withdrawal_alert_configuration' => CourseWithdrawalAlertConfiguration::class,
+            'multiple_course_withdrawals_alert_configuration' => MultipleCourseWithdrawalsAlertConfiguration::class,
         ]);
     }
 }
