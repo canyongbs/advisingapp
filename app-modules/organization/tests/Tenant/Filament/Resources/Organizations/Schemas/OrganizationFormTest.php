@@ -41,7 +41,6 @@ use AdvisingApp\Organization\Rules\OrganizationNameNotArchived;
 use AdvisingApp\Organization\Rules\UniqueOrganizationDomain;
 use AdvisingApp\Organization\Support\OrganizationDomainsLock;
 use App\DataTransferObjects\AutocompletedAddress;
-use App\Features\OrganizationFeature;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Exceptions;
