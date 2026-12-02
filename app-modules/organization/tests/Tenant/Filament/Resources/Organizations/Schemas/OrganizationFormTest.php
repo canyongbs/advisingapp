@@ -41,7 +41,6 @@ use AdvisingApp\Organization\Rules\OrganizationNameNotArchived;
 use AdvisingApp\Organization\Rules\UniqueOrganizationDomain;
 use AdvisingApp\Organization\Support\OrganizationDomainsLock;
 use App\DataTransferObjects\AutocompletedAddress;
-use App\Features\OrganizationFeature;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Exceptions;
@@ -57,9 +56,6 @@ use function Tests\asSuperAdmin;
 
 beforeEach(function (): void {
     asSuperAdmin();
-
-    // The flag has no activation migration yet, so it is inactive in tests.
-    OrganizationFeature::activate();
 });
 
 it('can create an organization', function (): void {
@@ -182,6 +178,33 @@ it('fills the address fields when an address suggestion is selected', function (
         ])
         ->assertSchemaStateSet([
             'address' => '1800 Highland Ave',
+            'city' => 'Troy',
+            'state' => 'NY',
+            'postalcode' => '12180',
+            'country' => 'US',
+        ]);
+});
+
+it('fills the address with the suggestion label when the selected suggestion has no street', function (): void {
+    Livewire::test(CreateOrganization::class)
+        ->call('callSchemaComponentMethod', 'form.address', 'reactOnItemSelectedFromJs', [
+            'item' => [
+                'value' => 'Troy, NY, 12180, US',
+                'label' => 'Troy, NY, 12180, US',
+                'data' => [
+                    'data' => new AutocompletedAddress(
+                        line1: '',
+                        city: 'Troy',
+                        state: 'NY',
+                        postalCode: '12180',
+                        country: 'US',
+                        label: 'Troy, NY, 12180, US',
+                    ),
+                ],
+            ],
+        ])
+        ->assertSchemaStateSet([
+            'address' => 'Troy, NY, 12180, US',
             'city' => 'Troy',
             'state' => 'NY',
             'postalcode' => '12180',

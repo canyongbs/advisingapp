@@ -147,7 +147,7 @@ class OrganizationForm
                                         $data = AutocompletedAddress::from($data);
                                     }
 
-                                    $set('address', $data->line1);
+                                    $set('address', filled($data->line1) ? $data->line1 : $data->label);
                                     $set('city', $data->city);
                                     $set('state', $data->state);
                                     $set('postalcode', $data->postalCode);

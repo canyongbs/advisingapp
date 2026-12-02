@@ -38,7 +38,6 @@ use AdvisingApp\Organization\Filament\Resources\Organizations\OrganizationResour
 use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\ListOrganizations;
 use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Prospect\Models\Prospect;
-use App\Features\OrganizationFeature;
 use App\Models\User;
 use CanyonGBS\Common\Filament\Actions\ArchiveBulkAction;
 use Filament\Actions\CreateAction;
@@ -49,13 +48,12 @@ use Illuminate\Support\HtmlString;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
+use function Tests\setOrganizationSupportEnabled;
 
 beforeEach(function (): void {
     asSuperAdmin();
-
-    // The flag has no activation migration yet, so it is inactive in tests.
-    OrganizationFeature::activate();
 });
 
 it('can list organizations that are not archived or soft deleted', function (): void {
@@ -159,6 +157,13 @@ describe('authorization', function (): void {
 
         actingAs($user)
             ->get(OrganizationResource::getUrl('index'))
+            ->assertForbidden();
+    });
+
+    it('denies access to the list page when organization support is disabled', function (): void {
+        setOrganizationSupportEnabled(false);
+
+        get(OrganizationResource::getUrl('index'))
             ->assertForbidden();
     });
 
