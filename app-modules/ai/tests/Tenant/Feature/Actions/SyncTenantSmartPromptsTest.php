@@ -68,6 +68,7 @@ $syncTenantRequest = function (array $overrides = []): SyncTenantRequest {
             'scheduleAndAppointments' => false,
             'earlyAlert' => false,
             'publicProfiles' => false,
+            'enterpriseAi' => false,
             'unifiedInbox' => false,
         ],
         'subscription' => [
