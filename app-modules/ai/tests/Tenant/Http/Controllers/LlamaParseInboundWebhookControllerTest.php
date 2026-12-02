@@ -46,7 +46,6 @@ use AdvisingApp\Ai\Models\AiMessageFile;
 use AdvisingApp\Ai\Models\Contracts\AiFile;
 use AdvisingApp\Ai\Models\CustomerAdvisorFile;
 use AdvisingApp\Ai\Models\CustomerAdvisorLink;
-use App\Features\LlamaParseLinkParsingFeature;
 use App\Models\Tenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
@@ -126,23 +125,6 @@ it('dispatches a check of the parse job for the file it belongs to', function (C
     $log->shouldNotHaveReceived('info', ['LlamaParse sent a webhook for a parse job that is not being tracked.', ['parsing_job_id' => $file->getFileId()]]);
 })->with($fileDataset);
 
-// TODO: Cleanup Task (llamaparse-link-parsing): remove this test along with the feature flag.
-it('dispatches a check of the parse job for a file while LlamaParse link parsing is inactive', function () use ($sendSignedWebhook): void {
-    $file = CustomerAdvisorFile::factory()->parsingInProgress()->create();
-
-    LlamaParseLinkParsingFeature::deactivate();
-
-    Queue::fake();
-
-    $sendSignedWebhook([
-        'event_id' => 'evt-123',
-        'event_type' => 'parse.success',
-        'data' => ['id' => $file->file_id, 'job_id' => $file->file_id],
-    ])->assertNoContent();
-
-    Queue::assertPushed(FetchCustomerAdvisorFileParsingResults::class, fn (FetchCustomerAdvisorFileParsingResults $job): bool => $job->uniqueId() === $file->getKey());
-});
-
 it('ignores a webhook for a file that was deleted', function (Closure $createFile) use ($sendSignedWebhook): void {
     $file = $createFile();
 
@@ -191,21 +173,4 @@ it('logs a webhook for a parse job that is not being tracked', function () use (
     $log->shouldHaveReceived('info')
         ->once()
         ->with('LlamaParse sent a webhook for a parse job that is not being tracked.', ['parsing_job_id' => 'pjb-unknown']);
-});
-
-// TODO: Cleanup Task (llamaparse-link-parsing): remove this test along with the feature flag.
-it('ignores a webhook while LlamaParse link parsing is inactive', function () use ($sendSignedWebhook): void {
-    $link = CustomerAdvisorLink::factory()->parsingInProgress()->create();
-
-    LlamaParseLinkParsingFeature::deactivate();
-
-    Queue::fake();
-
-    $sendSignedWebhook([
-        'event_id' => 'evt-123',
-        'event_type' => 'parse.success',
-        'data' => ['id' => $link->parsing_job_id, 'job_id' => $link->parsing_job_id],
-    ])->assertNoContent();
-
-    Queue::assertNothingPushed();
 });
