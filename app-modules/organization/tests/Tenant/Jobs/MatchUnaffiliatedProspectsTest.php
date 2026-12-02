@@ -93,7 +93,7 @@ it('only affiliates prospects matching the given organization', function (): voi
 
     expect($matchingProspect->refresh()->organization_id)->toBe($organization->getKey())
         ->and($otherProspect->refresh()->organization_id)->toBeNull();
-}); 
+});
 
 it('affiliates a prospect with the organization matching its primary email address when matching for another organization', function (): void {
     $organization = Organization::factory()->create(['domains' => [['domain' => 'acme.edu']]]);
