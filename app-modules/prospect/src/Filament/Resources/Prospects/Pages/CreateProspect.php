@@ -42,6 +42,7 @@ use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
 use App\DataTransferObjects\AutocompletedAddress;
 use App\Filament\Forms\Components\AddressInput;
+use CanyonGBS\Common\Filament\Forms\Components\PhoneInput\PhoneInput;
 use DefStudio\SearchableInput\DTO\SearchResult;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -61,7 +62,6 @@ use Filament\Support\Enums\Size;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Throwable;
-use Ysfkaya\FilamentPhoneInput\Forms\PhoneInput;
 
 class CreateProspect extends CreateRecord
 {
