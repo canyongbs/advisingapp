@@ -37,6 +37,7 @@
 namespace AdvisingApp\Organization\Models;
 
 use AdvisingApp\Organization\Database\Factories\OrganizationFactory;
+use AdvisingApp\Organization\Jobs\MatchUnaffiliatedProspects;
 use AdvisingApp\Organization\Observers\OrganizationObserver;
 use AdvisingApp\Prospect\Models\Prospect;
 use App\Models\Media;
@@ -48,6 +49,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Foundation\Bus\PendingDispatch;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
@@ -134,5 +136,10 @@ class Organization extends Model implements HasMedia
     public function type(): BelongsTo
     {
         return $this->belongsTo(OrganizationType::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::unarchived(fn (Organization $organization): PendingDispatch => dispatch((new MatchUnaffiliatedProspects($organization))->afterCommit()));
     }
 }

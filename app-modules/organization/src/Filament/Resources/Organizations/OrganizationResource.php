@@ -45,7 +45,6 @@ use AdvisingApp\Organization\Filament\Resources\Organizations\Schemas\Organizati
 use AdvisingApp\Organization\Filament\Resources\Organizations\Tables\OrganizationsTable;
 use AdvisingApp\Organization\Models\Organization;
 use App\Enums\NavigationGroup;
-use App\Features\OrganizationFeature;
 use Filament\Resources\Pages\Page;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -76,7 +75,7 @@ class OrganizationResource extends Resource
 
     public static function canAccess(): bool
     {
-        return OrganizationFeature::active() && parent::canAccess();
+        return parent::canAccess();
     }
 
     public static function form(Schema $schema): Schema
