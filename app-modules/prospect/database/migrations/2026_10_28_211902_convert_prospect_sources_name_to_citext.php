@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use Database\Migrations\Concerns\FixesDuplicateNames;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -42,33 +41,16 @@ use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
 use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
 return new class () extends Migration {
-    // TODO: Cleanup Task (prospect-source-status-citext) - remove FixesDuplicateNames trait & usages (if no other migration uses it, restore its trait.unused ignore annotation)
-    use FixesDuplicateNames;
-
-    protected string $table = 'prospect_sources';
-
-    protected string $column = 'name';
-
-    // TODO: Cleanup Task (prospect-source-status-citext) - remove $chunkSize and $usesSoftDeletes
-    protected int $chunkSize = 500;
-
-    protected bool $usesSoftDeletes = true;
-
-    private string $uniqueConstraint = 'prospect_sources_name_unique';
-
     public function up(): void
     {
         DB::transaction(function (): void {
-            // Prevents a concurrent insert between the duplicate scan and the unique index creation
-            DB::statement("LOCK TABLE {$this->table} IN ACCESS EXCLUSIVE MODE");
+            // Prevents a concurrent insert while the column type changes and the unique index is created
+            DB::statement('LOCK TABLE prospect_sources IN ACCESS EXCLUSIVE MODE');
 
-            // TODO: Cleanup Task (prospect-source-status-citext) - remove the $this->fixDuplicates() call (the surrounding schema changes are permanent)
-            $this->fixDuplicates();
+            DB::statement('ALTER TABLE prospect_sources ALTER COLUMN name TYPE citext');
 
-            DB::statement("ALTER TABLE {$this->table} ALTER COLUMN {$this->column} TYPE citext");
-
-            Schema::table($this->table, function (Blueprint $table): void {
-                $table->uniqueIndex([$this->column], $this->uniqueConstraint)
+            Schema::table('prospect_sources', function (Blueprint $table): void {
+                $table->uniqueIndex(['name'], 'prospect_sources_name_unique')
                     ->where(fn (Builder $condition) => $condition->whereNull('deleted_at'));
             });
         });
@@ -77,26 +59,11 @@ return new class () extends Migration {
     public function down(): void
     {
         DB::transaction(function (): void {
-            Schema::table($this->table, function (Blueprint $table): void {
-                $table->dropUniqueIndex($this->uniqueConstraint);
+            Schema::table('prospect_sources', function (Blueprint $table): void {
+                $table->dropUniqueIndex('prospect_sources_name_unique');
             });
 
-            DB::statement("ALTER TABLE {$this->table} ALTER COLUMN {$this->column} TYPE varchar(255)");
+            DB::statement('ALTER TABLE prospect_sources ALTER COLUMN name TYPE varchar(255)');
         });
-    }
-
-    /**
-     * Prefer retaining the seeded canonical "Advising App" source so de-duplication
-     * never renames it. Form and application registrations resolve their source by
-     * this exact name, so suffixing it would silently reassign the source of new
-     * prospects to an unrelated older row.
-     */
-    // TODO: Cleanup Task (prospect-source-status-citext) - remove this duplicate ordering override
-    protected function orderDuplicateRecords(Builder $query): Builder
-    {
-        return $query
-            ->orderByRaw("({$this->column} = ?) DESC", ['Advising App'])
-            ->orderBy('created_at', 'asc')
-            ->orderBy('id', 'asc');
     }
 };
