@@ -43,7 +43,6 @@ use App\Enums\Feature;
 use App\Features\OrganizationFeature;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 
 class MatchProspectToOrganization
 {
