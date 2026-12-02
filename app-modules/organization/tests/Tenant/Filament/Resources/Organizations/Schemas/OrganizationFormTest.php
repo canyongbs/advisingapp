@@ -185,6 +185,33 @@ it('fills the address fields when an address suggestion is selected', function (
         ]);
 });
 
+it('fills the address with the suggestion label when the selected suggestion has no street', function (): void {
+    Livewire::test(CreateOrganization::class)
+        ->call('callSchemaComponentMethod', 'form.address', 'reactOnItemSelectedFromJs', [
+            'item' => [
+                'value' => 'Troy, NY, 12180, US',
+                'label' => 'Troy, NY, 12180, US',
+                'data' => [
+                    'data' => new AutocompletedAddress(
+                        line1: '',
+                        city: 'Troy',
+                        state: 'NY',
+                        postalCode: '12180',
+                        country: 'US',
+                        label: 'Troy, NY, 12180, US',
+                    ),
+                ],
+            ],
+        ])
+        ->assertSchemaStateSet([
+            'address' => 'Troy, NY, 12180, US',
+            'city' => 'Troy',
+            'state' => 'NY',
+            'postalcode' => '12180',
+            'country' => 'US',
+        ]);
+});
+
 it('notifies the user and reports the error when a selected address suggestion cannot be read', function (): void {
     Exceptions::fake();
 

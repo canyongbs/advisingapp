@@ -53,11 +53,9 @@ class OrganizationInfolist
                         TextEntry::make('name')
                             ->label('Organization Name'),
                         TextEntry::make('email')
-                            ->label('Organization Email')
-                            ->placeholder('-'),
+                            ->label('Organization Email'),
                         TextEntry::make('phone_number')
-                            ->label('Organization Phone Number')
-                            ->placeholder('-'),
+                            ->label('Organization Phone Number'),
                         SpatieMediaLibraryImageEntry::make('logo')
                             ->visibility('private')
                             ->label('Organization Logo')
@@ -65,26 +63,20 @@ class OrganizationInfolist
                         TextEntry::make('domains')
                             ->state(fn (Organization $record): array => collect($record->domains)->pluck('domain')->all())
                             ->listWithLineBreaks()
-                            ->placeholder('-')
                             ->columnSpanFull(),
                     ])
                     ->columns()
                     ->columnSpanFull(),
                 Section::make('Additional Info')
                     ->schema([
-                        TextEntry::make('website')
-                            ->placeholder('-'),
+                        TextEntry::make('website'),
                         TextEntry::make('industry.name')
-                            ->label('Industry')
-                            ->placeholder('-'),
+                            ->label('Industry'),
                         TextEntry::make('type.name')
-                            ->label('Type')
-                            ->placeholder('-'),
+                            ->label('Type'),
                         TextEntry::make('number_of_employees')
-                            ->label('Number of Employees')
-                            ->placeholder('-'),
+                            ->label('Number of Employees'),
                         TextEntry::make('description')
-                            ->placeholder('-')
                             ->columnSpanFull(),
                     ])
                     ->columns()
@@ -92,42 +84,25 @@ class OrganizationInfolist
                 Section::make('Address Info')
                     ->schema([
                         TextEntry::make('address')
-                            ->placeholder('-')
                             ->columnSpanFull(),
-                        TextEntry::make('city')
-                            ->placeholder('-'),
-                        TextEntry::make('state')
-                            ->placeholder('-'),
+                        TextEntry::make('city'),
+                        TextEntry::make('state'),
                         TextEntry::make('postalcode')
-                            ->label('Postal Code')
-                            ->placeholder('-'),
-                        TextEntry::make('country')
-                            ->placeholder('-'),
+                            ->label('Postal Code'),
+                        TextEntry::make('country'),
                     ])
                     ->columns()
                     ->columnSpanFull(),
                 Section::make('Social Media Info')
                     ->schema([
                         TextEntry::make('linkedin_url')
-                            ->label('LinkedIn URL')
-                            ->placeholder('-'),
+                            ->label('LinkedIn URL'),
                         TextEntry::make('facebook_url')
-                            ->label('Facebook URL')
-                            ->placeholder('-'),
+                            ->label('Facebook URL'),
                         TextEntry::make('twitter_url')
-                            ->label('Twitter URL')
-                            ->placeholder('-'),
+                            ->label('Twitter URL'),
                     ])
                     ->columns()
-                    ->columnSpanFull(),
-                Section::make('Domains')
-                    ->schema([
-                        TextEntry::make('domains')
-                            ->hiddenLabel()
-                            ->state(fn (Organization $record): array => collect($record->domains)->pluck('domain')->all())
-                            ->listWithLineBreaks()
-                            ->placeholder('-'),
-                    ])
                     ->columnSpanFull(),
             ]);
     }
