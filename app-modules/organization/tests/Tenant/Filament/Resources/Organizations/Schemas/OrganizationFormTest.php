@@ -210,7 +210,7 @@ it('fills the address with the suggestion label when the selected suggestion has
             'postalcode' => '12180',
             'country' => 'US',
         ]);
-}); 
+});
 
 it('notifies the user and reports the error when a selected address suggestion cannot be read', function (): void {
     Exceptions::fake();
