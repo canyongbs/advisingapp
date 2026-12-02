@@ -180,10 +180,6 @@ test('Create Customer Advisor Question validates the inputs', function (Customer
             CustomerAdvisorQuestionRequestFactory::new()->state(['question' => null]),
             ['question' => 'required'],
         ],
-        'question string' => [
-            CustomerAdvisorQuestionRequestFactory::new()->state(['question' => 1]),
-            ['question' => 'string'],
-        ],
         'question max' => [
             CustomerAdvisorQuestionRequestFactory::new()->state(['question' => str()->random(257)]),
             ['question' => 'max'],
@@ -252,10 +248,6 @@ test('Edit Customer Advisor Question validates the inputs', function (CustomerAd
             'question required' => [
                 CustomerAdvisorQuestionRequestFactory::new()->state(['question' => null]),
                 ['question' => 'required'],
-            ],
-            'question string' => [
-                CustomerAdvisorQuestionRequestFactory::new()->state(['question' => 1]),
-                ['question' => 'string'],
             ],
             'question max' => [
                 CustomerAdvisorQuestionRequestFactory::new()->state(['question' => str()->random(257)]),

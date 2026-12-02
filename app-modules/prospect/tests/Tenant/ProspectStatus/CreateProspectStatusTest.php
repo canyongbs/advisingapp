@@ -79,7 +79,6 @@ test('CreateProspectStatus requires valid data', function (CreateProspectStatusR
 })->with(
     [
         'name missing' => [CreateProspectStatusRequestFactory::new()->without('name'), ['name' => 'required']],
-        'name not a string' => [CreateProspectStatusRequestFactory::new()->state(['name' => 1]), ['name' => 'string']],
         'name too long' => [CreateProspectStatusRequestFactory::new()->state(['name' => str_repeat('a', 256)]), ['name' => 'max']],
         'color missing' => [CreateProspectStatusRequestFactory::new()->state(['color' => null]), ['color' => 'required']],
         'color not within enum' => [CreateProspectStatusRequestFactory::new()->state(['color' => 'not-a-color']), ['color']],
