@@ -150,7 +150,7 @@ class Kernel extends ConsoleKernel
             ->monitorName('Dispatch Refresh Calendar Refresh Tokens For Each Tenant');
 
         $schedule->job(new DispatchMatchUnaffiliatedProspectsForEachTenant())
-            ->daily()
+            ->everyTenMinutes()
             ->onOneServer()
             ->monitorName('Dispatch Match Unaffiliated Prospects For Each Tenant');
 
