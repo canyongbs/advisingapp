@@ -34,14 +34,48 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+use App\Features\RemoveAiAssistantApplicationFeature;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
-use App\Support\AbstractFeatureFlag;
-
-class BookingGroupNameCitextFeature extends AbstractFeatureFlag
-{
-    public function resolve(mixed $scope): mixed
+return new class () extends Migration {
+    public function up(): void
     {
-        return false;
+        DB::transaction(function (): void {
+            Schema::table('ai_assistants', function (Blueprint $table): void {
+                $table->string('application')->nullable()->change();
+            });
+
+            Schema::table('ai_thread_folders', function (Blueprint $table): void {
+                $table->string('application')->nullable()->change();
+            });
+
+            RemoveAiAssistantApplicationFeature::activate();
+        });
     }
-}
+
+    public function down(): void
+    {
+        DB::transaction(function (): void {
+            RemoveAiAssistantApplicationFeature::deactivate();
+
+            DB::table('ai_assistants')
+                ->whereNull('application')
+                ->update(['application' => 'personal_assistant']);
+
+            DB::table('ai_thread_folders')
+                ->whereNull('application')
+                ->update(['application' => 'personal_assistant']);
+
+            Schema::table('ai_assistants', function (Blueprint $table): void {
+                $table->string('application')->nullable(false)->change();
+            });
+
+            Schema::table('ai_thread_folders', function (Blueprint $table): void {
+                $table->string('application')->nullable(false)->change();
+            });
+        });
+    }
+};

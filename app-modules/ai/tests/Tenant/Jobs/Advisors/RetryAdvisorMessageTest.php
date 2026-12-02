@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Enums\AiModel;
 use AdvisingApp\Ai\Events\Advisors\AdvisorMessageChunk;
 use AdvisingApp\Ai\Events\Advisors\AdvisorMessageFinished;
@@ -58,7 +57,6 @@ it('retries a message', function (): void {
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -105,7 +103,6 @@ it('does not create a new message if the most recent one has the same content', 
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -155,7 +152,6 @@ it('does not match messages with the same content sent by other users in the sam
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -193,7 +189,6 @@ it('does not match messages with the same content belonging to other threads', f
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -236,7 +231,6 @@ it('does not match messages with different content', function (): void {
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -272,7 +266,6 @@ it('dispatches GenerateAiThreadName when a retry completes the third user messag
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -301,7 +294,6 @@ it('does not dispatch GenerateAiThreadName again for a fourth user message after
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);
@@ -330,7 +322,6 @@ it('does not dispatch GenerateAiThreadName from a retry when the thread has alre
     asSuperAdmin();
 
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);

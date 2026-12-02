@@ -38,9 +38,7 @@ use AdvisingApp\Ai\Actions\GetLlamaParseWebhookParameters;
 use AdvisingApp\Ai\Database\Factories\CustomerAdvisorLinkFactory;
 use AdvisingApp\Ai\Exceptions\AiLinkParsingFailedException;
 use AdvisingApp\Ai\Jobs\Advisors\FetchAiAssistantFileParsingResults;
-use AdvisingApp\Ai\Jobs\AiAssistants\FetchAiAssistantLinkParsingResults;
 use AdvisingApp\Ai\Jobs\CustomerAdvisors\FetchCustomerAdvisorFileParsingResults;
-use AdvisingApp\Ai\Jobs\CustomerAdvisors\FetchCustomerAdvisorLinkParsingResults;
 use AdvisingApp\Ai\Jobs\FetchAiFilesParsingResults;
 use AdvisingApp\Ai\Jobs\FetchAiLinkParsingResults;
 use AdvisingApp\Ai\Jobs\SubmitAiLinkForParsing;
@@ -51,7 +49,6 @@ use AdvisingApp\Ai\Models\CustomerAdvisorFile;
 use AdvisingApp\Ai\Models\CustomerAdvisorLink;
 use AdvisingApp\Ai\Services\LlamaParse\LlamaParseV2Client;
 use AdvisingApp\Ai\Settings\AiIntegrationsSettings;
-use App\Features\LlamaParseLinkParsingFeature;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -73,8 +70,6 @@ it('dispatches a parsing results job for each recent unparsed file and submits e
     Queue::assertPushed(FetchCustomerAdvisorFileParsingResults::class, fn (FetchCustomerAdvisorFileParsingResults $job): bool => $job->uniqueId() === $advisorFile->getKey());
     Queue::assertPushed(SubmitAiLinkForParsing::class, fn (SubmitAiLinkForParsing $job): bool => $job->uniqueId() === $assistantLink->getKey());
     Queue::assertPushed(SubmitAiLinkForParsing::class, fn (SubmitAiLinkForParsing $job): bool => $job->uniqueId() === $advisorLink->getKey());
-    Queue::assertNotPushed(FetchAiAssistantLinkParsingResults::class);
-    Queue::assertNotPushed(FetchCustomerAdvisorLinkParsingResults::class);
 });
 
 it('does not dispatch for files and links that are already parsed or older than an hour', function (): void {
@@ -268,22 +263,3 @@ it('checks on files submitted at least 5 minutes ago that were not checked in th
         FetchAiAssistantFileParsingResults::class,
     ],
 ]);
-
-// TODO: Cleanup Task (llamaparse-link-parsing): remove this test along with the Jina fallback.
-it('dispatches the Jina parsing jobs for recent unparsed links while LlamaParse link parsing is inactive', function (): void {
-    LlamaParseLinkParsingFeature::deactivate();
-
-    Queue::fake();
-
-    $assistantLink = AiAssistantLink::factory()->create(['parsing_results' => null]);
-    $advisorLink = CustomerAdvisorLink::factory()->create(['parsing_results' => null]);
-
-    // Discard anything pushed by model observers while arranging the records.
-    Queue::fake();
-
-    (new FetchAiFilesParsingResults())->handle();
-
-    Queue::assertPushed(FetchAiAssistantLinkParsingResults::class, fn (FetchAiAssistantLinkParsingResults $job): bool => $job->uniqueId() === $assistantLink->getKey());
-    Queue::assertPushed(FetchCustomerAdvisorLinkParsingResults::class, fn (FetchCustomerAdvisorLinkParsingResults $job): bool => $job->uniqueId() === $advisorLink->getKey());
-    Queue::assertNotPushed(SubmitAiLinkForParsing::class);
-});
