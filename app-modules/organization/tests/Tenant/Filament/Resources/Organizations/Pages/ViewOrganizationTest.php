@@ -112,6 +112,13 @@ it('displays the organization data', function (): void {
         ], 'infolist');
 });
 
+it('displays the organization domains', function (): void {
+    $organization = Organization::factory()->create(['domains' => [['domain' => 'acme.com'], ['domain' => 'acme.org']]]);
+
+    Livewire::test(ViewOrganization::class, ['record' => $organization->getRouteKey()])
+        ->assertSchemaComponentStateSet('domains', ['acme.com', 'acme.org'], 'infolist');
+});
+
 describe('authorization', function (): void {
     it('denies access to the view page without the `organization.*.view` permission', function (): void {
         $user = User::factory()->licensed(Prospect::getLicenseType())->create();

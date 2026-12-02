@@ -38,14 +38,18 @@ use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\CreateOrgani
 use AdvisingApp\Organization\Filament\Resources\Organizations\Pages\EditOrganization;
 use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Organization\Rules\OrganizationNameNotArchived;
+use AdvisingApp\Organization\Rules\UniqueOrganizationDomain;
+use AdvisingApp\Organization\Support\OrganizationDomainsLock;
 use App\DataTransferObjects\AutocompletedAddress;
 use App\Features\OrganizationFeature;
+use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Exceptions;
 use Livewire\Livewire;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
+use function Pest\Laravel\mock;
 
 use Spatie\LaravelData\Exceptions\CannotCreateData;
 
@@ -82,6 +86,36 @@ it('can create an organization', function (): void {
     ]);
 });
 
+it('can create an organization with domains', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $data = Organization::factory()->raw();
+
+    Livewire::test(CreateOrganization::class)
+        ->fillForm($data)
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(Organization::query()->where('name', $data['name'])->sole()->domains)->toBe($data['domains']);
+
+    $undoRepeaterFake();
+});
+
+it('saves domains in lowercase', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $data = [...Organization::factory()->raw(), 'domains' => [['domain' => 'ACME.com']]];
+
+    Livewire::test(CreateOrganization::class)
+        ->fillForm($data)
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(Organization::query()->where('name', $data['name'])->sole()->domains)->toBe([['domain' => 'acme.com']]);
+
+    $undoRepeaterFake();
+});
+
 it('can update an organization', function (): void {
     $organization = Organization::factory()->create(['name' => 'Acme Industries']);
 
@@ -102,6 +136,23 @@ it('allows an organization to keep its own name when updated', function (): void
         ->assertHasNoFormErrors();
 
     expect($organization->refresh()->email)->toBe('hello@acme.test');
+});
+
+it('allows an organization to keep its own domains when updated', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $organization = Organization::factory()->create(['domains' => [['domain' => 'acme.com']]]);
+
+    Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
+        ->fillForm(['email' => 'hello@acme.test'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($organization->refresh())
+        ->email->toBe('hello@acme.test')
+        ->domains->toBe([['domain' => 'acme.com']]);
+
+    $undoRepeaterFake();
 });
 
 it('fills the address fields when an address suggestion is selected', function (): void {
@@ -188,3 +239,75 @@ it('validates the inputs', function (array $data, array $errors): void {
     'facebook url url' => [['facebook_url' => 'not a url'], ['facebook_url' => 'url']],
     'twitter url url' => [['twitter_url' => 'not a url'], ['twitter_url' => 'url']],
 ]);
+
+it('validates the domains', function (array $domains, array $errors): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateOrganization::class)
+        ->fillForm([...Organization::factory()->raw(), 'domains' => $domains])
+        ->call('create')
+        ->assertHasFormErrors($errors);
+
+    $undoRepeaterFake();
+})->with([
+    'domain required' => [[['domain' => null]], ['domains.0.domain' => 'required']],
+    'domain max' => [[['domain' => str_repeat('a', 252) . '.com']], ['domains.0.domain' => 'max']],
+    'domain format' => [[['domain' => 'not a domain']], ['domains.0.domain' => 'regex']],
+    'domain distinct' => [
+        [['domain' => 'acme.com'], ['domain' => 'ACME.com']],
+        ['domains.1.domain' => 'This domain is already in use and may not be used a second time.'],
+    ],
+    'domain unique' => function (): array {
+        Organization::factory()->create(['domains' => [['domain' => 'acme.com']]]);
+
+        return [[['domain' => 'acme.com']], ['domains.0.domain' => UniqueOrganizationDomain::class]];
+    },
+]);
+
+it('takes the organization domains lock when creating an organization with domains', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    mock(OrganizationDomainsLock::class)->shouldReceive('acquire')->once();
+
+    Livewire::test(CreateOrganization::class)
+        ->fillForm([...Organization::factory()->raw(), 'domains' => [['domain' => 'acme.com']]])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $undoRepeaterFake();
+});
+
+it('does not take the organization domains lock when creating an organization without domains', function (): void {
+    mock(OrganizationDomainsLock::class)->shouldNotReceive('acquire');
+
+    Livewire::test(CreateOrganization::class)
+        ->fillForm(Arr::except(Organization::factory()->raw(), 'domains'))
+        ->call('create')
+        ->assertHasNoFormErrors();
+});
+
+it('takes the organization domains lock when updating an organization with domains', function (): void {
+    $undoRepeaterFake = Repeater::fake();
+
+    $organization = Organization::factory()->create(['domains' => [['domain' => 'acme.com']]]);
+
+    mock(OrganizationDomainsLock::class)->shouldReceive('acquire')->once();
+
+    Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
+        ->fillForm(['email' => 'hello@acme.test'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $undoRepeaterFake();
+});
+
+it('does not take the organization domains lock when updating an organization without domains', function (): void {
+    $organization = Organization::factory()->create(['domains' => null]);
+
+    mock(OrganizationDomainsLock::class)->shouldNotReceive('acquire');
+
+    Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
+        ->fillForm(['email' => 'hello@acme.test'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+});

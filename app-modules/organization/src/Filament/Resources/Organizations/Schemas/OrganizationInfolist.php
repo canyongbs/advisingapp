@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\Organization\Filament\Resources\Organizations\Schemas;
 
+use AdvisingApp\Organization\Models\Organization;
 use Filament\Infolists\Components\SpatieMediaLibraryImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -61,6 +62,11 @@ class OrganizationInfolist
                             ->visibility('private')
                             ->label('Organization Logo')
                             ->collection('organization_logo'),
+                        TextEntry::make('domains')
+                            ->state(fn (Organization $record): array => collect($record->domains)->pluck('domain')->all())
+                            ->listWithLineBreaks()
+                            ->placeholder('-')
+                            ->columnSpanFull(),
                     ])
                     ->columns()
                     ->columnSpanFull(),

@@ -37,9 +37,22 @@
 namespace AdvisingApp\Organization\Filament\Resources\Organizations\Pages;
 
 use AdvisingApp\Organization\Filament\Resources\Organizations\OrganizationResource;
+use AdvisingApp\Organization\Support\OrganizationDomainsLock;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateOrganization extends CreateRecord
 {
+    protected ?bool $hasDatabaseTransactions = true;
+
     protected static string $resource = OrganizationResource::class;
+
+    /**
+     * Taken before validation so the domain uniqueness rule runs while the lock is held.
+     */
+    protected function beforeValidate(): void
+    {
+        if (filled($this->data['domains'] ?? null)) {
+            app(OrganizationDomainsLock::class)->acquire();
+        }
+    }
 }
