@@ -36,8 +36,6 @@
 
 use AdvisingApp\Engagement\Filament\Resources\EmailTemplates\Pages\CreateEmailTemplate;
 use AdvisingApp\Engagement\Models\EmailTemplate;
-use App\Features\TemplateNameCitextFeature;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 use function Pest\Laravel\assertDatabaseHas;
@@ -65,17 +63,4 @@ it('allows creating an email template whose name is freed up by a soft-deleted t
         ->assertHasNoFormErrors();
 
     assertDatabaseHas(EmailTemplate::class, ['name' => 'welcome message', 'deleted_at' => null]);
-});
-
-it('does not apply name uniqueness validation before the citext migration activates', function (): void {
-    TemplateNameCitextFeature::deactivate();
-
-    DB::statement('DROP INDEX IF EXISTS email_templates_name_unique');
-
-    EmailTemplate::factory()->create(['name' => 'Welcome Message']);
-
-    Livewire::test(CreateEmailTemplate::class)
-        ->fillForm(['name' => 'Welcome Message', 'content' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hello there']]]]]])
-        ->call('create')
-        ->assertHasNoFormErrors();
 });

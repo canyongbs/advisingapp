@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use Database\Migrations\Concerns\FixesDuplicateNames;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -42,33 +41,16 @@ use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
 use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
 return new class () extends Migration {
-    // TODO: Cleanup Task (template-name-citext) - remove FixesDuplicateNames trait & usages (if no other migration uses it, restore its trait.unused ignore annotation)
-    use FixesDuplicateNames;
-
-    protected string $table = 'email_templates';
-
-    protected string $column = 'name';
-
-    // TODO: Cleanup Task (template-name-citext) - remove $chunkSize and $usesSoftDeletes
-    protected int $chunkSize = 500;
-
-    protected bool $usesSoftDeletes = true;
-
-    private string $uniqueConstraint = 'email_templates_name_unique';
-
     public function up(): void
     {
         DB::transaction(function (): void {
-            // Prevents a concurrent insert between the duplicate scan and the unique index creation
-            DB::statement("LOCK TABLE {$this->table} IN ACCESS EXCLUSIVE MODE");
+            // Prevents a concurrent insert between the column type change and the unique index creation
+            DB::statement('LOCK TABLE email_templates IN ACCESS EXCLUSIVE MODE');
 
-            // TODO: Cleanup Task (template-name-citext) - remove the $this->fixDuplicates() call (the surrounding schema changes are permanent)
-            $this->fixDuplicates();
+            DB::statement('ALTER TABLE email_templates ALTER COLUMN name TYPE citext');
 
-            DB::statement("ALTER TABLE {$this->table} ALTER COLUMN {$this->column} TYPE citext");
-
-            Schema::table($this->table, function (Blueprint $table): void {
-                $table->uniqueIndex([$this->column], $this->uniqueConstraint)
+            Schema::table('email_templates', function (Blueprint $table): void {
+                $table->uniqueIndex(['name'], 'email_templates_name_unique')
                     ->where(fn (Builder $condition) => $condition->whereNull('deleted_at'));
             });
         });
@@ -77,11 +59,11 @@ return new class () extends Migration {
     public function down(): void
     {
         DB::transaction(function (): void {
-            Schema::table($this->table, function (Blueprint $table): void {
-                $table->dropUniqueIndex($this->uniqueConstraint);
+            Schema::table('email_templates', function (Blueprint $table): void {
+                $table->dropUniqueIndex('email_templates_name_unique');
             });
 
-            DB::statement("ALTER TABLE {$this->table} ALTER COLUMN {$this->column} TYPE varchar(255)");
+            DB::statement('ALTER TABLE email_templates ALTER COLUMN name TYPE varchar(255)');
         });
     }
 };
