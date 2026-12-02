@@ -94,10 +94,15 @@ trait HasEventRegistrationForm
                                         ->first(fn ($component): bool => $component instanceof Repeater && $component->getName() === 'steps')
                                         ?->getRawState();
 
-                                    $steps = ! empty($repeaterState)
+                                    // Once the form has submissions its steps cannot be edited, so carry them over as saved and ignore any submitted step state.
+                                    $steps = (! $record->submissions()->exists()) && (! empty($repeaterState))
                                         ? $repeaterState
                                         : $record->steps()->orderBy('sort')->get()
-                                            ->mapWithKeys(fn (EventRegistrationFormStep $step): array => [$step->id => ['label' => $step->label, 'description' => $step->description]])
+                                            ->mapWithKeys(fn (EventRegistrationFormStep $step): array => ["record-{$step->id}" => [
+                                                'label' => $step->label,
+                                                'description' => $step->description,
+                                                'content' => $step->content,
+                                            ]])
                                             ->all();
 
                                     foreach ($steps as $key => $stepData) {
