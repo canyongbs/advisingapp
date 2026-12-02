@@ -42,6 +42,7 @@ use AdvisingApp\Form\Models\Form;
 use AdvisingApp\Workflow\Database\Factories\WorkflowFactory;
 use AdvisingApp\Workflow\Observers\WorkflowObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids as HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -49,6 +50,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Expression;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Str;
 use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
@@ -115,22 +118,57 @@ class Workflow extends Model implements Auditable
     /**
      * The application whose trigger owns this workflow. Filament's nested workflow resource uses it as the inverse of `Application::workflows()`.
      *
-     * @return BelongsToMany<Application, $this>
+     * @return BelongsToMany<Application, Workflow>
      */
     public function application(): BelongsToMany
     {
-        return $this->belongsToMany(Application::class, 'workflow_triggers', 'id', 'related_id', 'workflow_trigger_id', 'id')
-            ->wherePivot('related_type', (new Application())->getMorphClass());
+        return $this->belongsToTriggerRelated(Application::class, __FUNCTION__);
     }
 
     /**
      * The form whose trigger owns this workflow. Filament's nested workflow resource uses it as the inverse of `Form::workflows()`.
      *
-     * @return BelongsToMany<Form, $this>
+     * @return BelongsToMany<Form, Workflow>
      */
     public function form(): BelongsToMany
     {
-        return $this->belongsToMany(Form::class, 'workflow_triggers', 'id', 'related_id', 'workflow_trigger_id', 'id')
-            ->wherePivot('related_type', (new Form())->getMorphClass());
+        return $this->belongsToTriggerRelated(Form::class, __FUNCTION__);
+    }
+
+    /**
+     * The record of the given type that this workflow's trigger is related to.
+     *
+     * @template TRelatedModel of Model
+     *
+     * @param class-string<TRelatedModel> $related
+     *
+     * @return BelongsToMany<TRelatedModel, Workflow>
+     */
+    private function belongsToTriggerRelated(string $related, string $relationName): BelongsToMany
+    {
+        $instance = $this->newRelatedInstance($related);
+
+        $relationship = new /** @extends BelongsToMany<TRelatedModel, Workflow> */ class ($instance->newQuery(), $this, 'workflow_triggers', 'id', 'related_id', 'workflow_trigger_id', $instance->getKeyName(), $relationName) extends BelongsToMany {
+            /**
+             * `workflow_triggers.related_id` is a string column, so compare the related record's UUID key as text.
+             *
+             * @param Builder<Model>|null $query
+             */
+            protected function performJoin($query = null): static
+            {
+                $query = $query ?: $this->query;
+
+                $relatedKey = $query->getQuery()->getGrammar()->wrap($this->getQualifiedRelatedKeyName());
+
+                $query->join(
+                    $this->table,
+                    fn (JoinClause $join) => $join->on(new Expression("{$relatedKey}::text"), '=', $this->getQualifiedRelatedPivotKeyName()),
+                );
+
+                return $this;
+            }
+        };
+
+        return $relationship->wherePivot('related_type', $instance->getMorphClass());
     }
 }
