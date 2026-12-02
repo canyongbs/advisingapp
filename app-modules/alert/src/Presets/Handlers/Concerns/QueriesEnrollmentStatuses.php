@@ -34,21 +34,38 @@
 </COPYRIGHT>
 */
 
-namespace Database\Factories;
+namespace AdvisingApp\Alert\Presets\Handlers\Concerns;
 
-use AdvisingApp\StudentDataModel\Models\Enrollment;
-use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
-/**
- * @extends Factory<Enrollment>
- */
-class EnrollmentFactory extends Factory
+trait QueriesEnrollmentStatuses
 {
-    public function definition(): array
+    /**
+     * Enrollment statuses are compared ignoring case, as SIS integrations may not agree on it.
+     *
+     * @param array<mixed> $statuses
+     *
+     * @return array<string>
+     */
+    protected function toComparableEnrollmentStatuses(array $statuses): array
     {
-        return [
-            'enrollment_id' => $this->faker->randomNumber(9),
-            'status' => $this->faker->randomElement(['enrolled', 'dropped', 'passed']),
-        ];
+        return array_values(array_unique(array_map(mb_strtolower(...), array_filter($statuses, is_string(...)))));
+    }
+
+    /**
+     * Enrollments with a W grade, or in any of the given withdrawal statuses.
+     *
+     * @param array<string> $withdrawalEnrollmentStatuses Lowercase statuses, see `toComparableEnrollmentStatuses()`.
+     */
+    protected function whereWithdrawn(Builder $query, array $withdrawalEnrollmentStatuses): Builder
+    {
+        if (blank($withdrawalEnrollmentStatuses)) {
+            return $query->where(DB::raw('UPPER(crse_grade_off)'), 'W');
+        }
+
+        return $query->where(fn (Builder $query): Builder => $query
+            ->where(DB::raw('UPPER(crse_grade_off)'), 'W')
+            ->orWhereIn(DB::raw('LOWER(status)'), $withdrawalEnrollmentStatuses));
     }
 }

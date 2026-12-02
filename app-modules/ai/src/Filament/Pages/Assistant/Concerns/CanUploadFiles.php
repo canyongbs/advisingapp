@@ -40,9 +40,7 @@ use AdvisingApp\Ai\Actions\FetchFileParsingResults;
 use AdvisingApp\Ai\Actions\UploadFileForParsing;
 use AdvisingApp\Ai\Enums\FileParsingError;
 use AdvisingApp\Ai\Exceptions\FileParsingFailedException;
-use AdvisingApp\Ai\Exceptions\FileParsingTooManyPagesException;
 use AdvisingApp\Ai\Models\AiMessageFile;
-use App\Features\LlamaParseFileParsingFeature;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
@@ -100,10 +98,6 @@ trait CanUploadFiles
 
             try {
                 $result = app(FetchFileParsingResults::class)->execute($file->file_id, $file->mime_type);
-            } catch (FileParsingTooManyPagesException $exception) {
-                $this->handleParsingError($file, FileParsingError::TooManyPages);
-
-                continue;
             } catch (FileParsingFailedException $exception) {
                 $this->handleParsingError($file, FileParsingError::Generic);
 
@@ -113,7 +107,7 @@ trait CanUploadFiles
             if (blank($result->parsingResults)) {
                 // Chat files are checked while the page is open rather than by the scheduled check, so they are given up on
                 // here. A chat file is created as soon as it is submitted for parsing, so it is timed from then.
-                if (LlamaParseFileParsingFeature::active() && $file->created_at->isBefore(now()->subHours(2))) {
+                if ($file->created_at->isBefore(now()->subHours(2))) {
                     if (! $this->giveUpOnFileWithoutParsingResults($file)) {
                         continue;
                     }

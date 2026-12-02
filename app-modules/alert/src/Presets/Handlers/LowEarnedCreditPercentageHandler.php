@@ -38,13 +38,18 @@ namespace AdvisingApp\Alert\Presets\Handlers;
 
 use AdvisingApp\Alert\Configurations\LowEarnedCreditPercentageAlertConfiguration;
 use AdvisingApp\Alert\Contracts\AlertPresetConfiguration;
+use AdvisingApp\Alert\Filament\Forms\Components\EnrollmentStatusesSelect;
+use AdvisingApp\Alert\Presets\Handlers\Concerns\QueriesEnrollmentStatuses;
 use AdvisingApp\Alert\Presets\Handlers\Contracts\AlertPresetHandler;
+use App\Features\EnrollmentStatusFeature;
 use Filament\Forms\Components\TextInput;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 class LowEarnedCreditPercentageHandler implements AlertPresetHandler
 {
+    use QueriesEnrollmentStatuses;
+
     public function getName(): string
     {
         return 'Low Earned Credit Percentage';
@@ -65,6 +70,9 @@ class LowEarnedCreditPercentageHandler implements AlertPresetHandler
                 ->maxValue(100)
                 ->prefix('%')
                 ->helperText('Students whose earned credit percentage falls below this value will trigger this alert.'),
+            EnrollmentStatusesSelect::make('excluded_enrollment_statuses')
+                ->label('Exclude Enrollment Statuses')
+                ->helperText('Enrollments in these statuses are not counted towards credits taken or earned. Statuses are matched ignoring case, and enrollments without a status are always counted.'),
         ];
     }
 
@@ -77,9 +85,19 @@ class LowEarnedCreditPercentageHandler implements AlertPresetHandler
     {
         $minimumEarnedCreditPercentage = $configuration->minimum_earned_credit_percentage ?? 1;
 
+        $excludedEnrollmentStatuses = ($configuration instanceof LowEarnedCreditPercentageAlertConfiguration) && EnrollmentStatusFeature::active()
+            ? $this->toComparableEnrollmentStatuses($configuration->excluded_enrollment_statuses)
+            : [];
+
         return DB::table('enrollments')
             ->select('sisid')
             ->whereNull('deleted_at')
+            ->when(
+                filled($excludedEnrollmentStatuses),
+                fn (Builder $query): Builder => $query->where(fn (Builder $query): Builder => $query
+                    ->whereNull('status')
+                    ->orWhereNotIn(DB::raw('LOWER(status)'), $excludedEnrollmentStatuses)),
+            )
             ->groupBy('sisid')
             ->havingRaw(
                 'SUM(unt_taken) > 0

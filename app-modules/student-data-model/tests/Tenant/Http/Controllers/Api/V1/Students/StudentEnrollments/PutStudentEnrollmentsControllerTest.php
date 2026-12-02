@@ -37,6 +37,7 @@
 use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\StudentDataModel\Settings\ManageStudentConfigurationSettings;
 use AdvisingApp\StudentDataModel\Tests\Tenant\Http\Controllers\Api\V1\Students\StudentEnrollments\RequestFactories\StudentEnrollmentRequestFactory;
+use App\Features\EnrollmentStatusFeature;
 use App\Models\SystemUser;
 use Carbon\Carbon;
 use Laravel\Sanctum\Sanctum;
@@ -195,6 +196,8 @@ it('creates a student program', function (): void {
 });
 
 it('validates', function (array $requestAttributes, string $invalidAttribute, string $validationMessage, ?Closure $before = null): void {
+    EnrollmentStatusFeature::activate();
+
     $studentConfigurationSettings = app(ManageStudentConfigurationSettings::class);
     $studentConfigurationSettings->is_enabled = true;
     $studentConfigurationSettings->save();
@@ -356,4 +359,74 @@ it('validates', function (array $requestAttributes, string $invalidAttribute, st
             'enrollments.0.end_date',
             'The enrollments.0.end_date does not match the format Y-m-d H:i:s.',
         ],
+        '`enrollments.*.status` max' => [
+            ['enrollments' => [['status' => str_repeat('a', 256)]]],
+            'enrollments.0.status',
+            'The enrollments.0.status may not be greater than 255 characters.',
+        ],
+        '`enrollments.*.status` must be a string' => [
+            ['enrollments' => [['status' => 1]]],
+            'enrollments.0.status',
+            'The enrollments.0.status must be a string.',
+        ],
     ]);
+
+describe('status', function (): void {
+    beforeEach(function (): void {
+        $studentConfigurationSettings = app(ManageStudentConfigurationSettings::class);
+        $studentConfigurationSettings->is_enabled = true;
+        $studentConfigurationSettings->save();
+
+        $user = SystemUser::factory()->create();
+        $user->givePermissionTo(['student.view-any', 'enrollment.view-any', 'enrollment.create', 'enrollment.*.update', 'enrollment.*.delete']);
+        Sanctum::actingAs($user, ['api']);
+    });
+
+    it('stores and returns the `status` of an enrollment', function (): void {
+        EnrollmentStatusFeature::activate();
+
+        $student = Student::factory()->create();
+
+        $response = putJson(route('api.v1.students.enrollments.put', ['student' => $student], false), [
+            'enrollments' => [StudentEnrollmentRequestFactory::new()->create(['status' => 'TransferOrNonCourse'])],
+        ]);
+
+        $response->assertOk();
+
+        expect($response['data'][0]['status'])->toBe('TransferOrNonCourse')
+            ->and($student->enrollments()->sole()->status)->toBe('TransferOrNonCourse');
+    });
+
+    it('leaves the `status` empty for an enrollment without one', function (): void {
+        EnrollmentStatusFeature::activate();
+
+        $student = Student::factory()->create();
+
+        $enrollment = StudentEnrollmentRequestFactory::new()->create();
+        unset($enrollment['status']);
+
+        $response = putJson(route('api.v1.students.enrollments.put', ['student' => $student], false), [
+            'enrollments' => [$enrollment],
+        ]);
+
+        $response->assertOk();
+
+        expect($response['data'][0]['status'])->toBeNull()
+            ->and($student->enrollments()->sole()->status)->toBeNull();
+    });
+
+    it('does not store or return the `status` when `EnrollmentStatusFeature` is inactive', function (): void {
+        EnrollmentStatusFeature::deactivate();
+
+        $student = Student::factory()->create();
+
+        $response = putJson(route('api.v1.students.enrollments.put', ['student' => $student], false), [
+            'enrollments' => [StudentEnrollmentRequestFactory::new()->create(['status' => 'Withdrawn'])],
+        ]);
+
+        $response->assertOk();
+
+        expect($response['data'][0])->not->toHaveKey('status')
+            ->and($student->enrollments()->sole()->status)->toBeNull();
+    });
+});

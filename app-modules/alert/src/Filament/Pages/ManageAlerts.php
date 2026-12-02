@@ -317,9 +317,10 @@ class ManageAlerts extends Page implements HasForms
             ];
 
             if ($config->configuration) {
-                foreach ($config->configuration->getAttributes() as $key => $value) {
+                // Read through the casts, so settings stored as JSON load into the form as lists rather than strings.
+                foreach (array_keys($config->configuration->getAttributes()) as $key) {
                     if (! in_array($key, ['id', 'created_at', 'updated_at'])) {
-                        $configData[$key] = $value;
+                        $configData[$key] = $config->configuration->getAttribute($key);
                     }
                 }
             }

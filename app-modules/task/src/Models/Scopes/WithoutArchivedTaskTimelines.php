@@ -34,12 +34,33 @@
 </COPYRIGHT>
 */
 
-namespace AdvisingApp\Ai\Exceptions;
+namespace AdvisingApp\Task\Models\Scopes;
 
-class FileParsingTooManyPagesException extends FileParsingFailedException
+use AdvisingApp\Task\Histories\TaskHistory;
+use AdvisingApp\Task\Models\Task;
+use AdvisingApp\Timeline\Models\Timeline;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * Hides the timeline entries of archived tasks' history.
+ */
+class WithoutArchivedTaskTimelines
 {
-    public function __construct(string $fileId)
+    /**
+     * @param Builder<Timeline> $query
+     */
+    public function __invoke(Builder $query): void
     {
-        parent::__construct($fileId, 'TOO_MANY_PAGES', 'File exceeds page limit');
+        $query->whereNot(function (Builder $query): void {
+            $query
+                ->where('timelineable_type', (new TaskHistory())->getMorphClass())
+                ->whereIn(
+                    'timelineable_id',
+                    TaskHistory::query()
+                        ->where('subject_type', (new Task())->getMorphClass())
+                        ->whereIn('subject_id', Task::query()->withoutGlobalScopes()->whereNotNull('archived_at')->select('id'))
+                        ->select('id'),
+                );
+        });
     }
 }

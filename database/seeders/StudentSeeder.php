@@ -45,7 +45,14 @@ class StudentSeeder extends Seeder
 {
     public function run(): void
     {
-        Student::factory(500)
+        // Like students from SIS integrations that sync enrollment statuses (e.g. Ellucian Ethos).
+        Student::factory(250)
+            ->has(Enrollment::factory(5)->withStatus(), 'enrollments')
+            ->has(Program::factory(), 'programs')
+            ->create();
+
+        // Like students from SIS integrations whose enrollments have no status (e.g. Thesis Elements), where a withdrawal only shows as a W grade.
+        Student::factory(250)
             ->has(Enrollment::factory(5), 'enrollments')
             ->has(Program::factory(), 'programs')
             ->create();

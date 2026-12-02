@@ -34,14 +34,25 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+namespace AdvisingApp\Authorization\Filament\Resources\Roles\Schemas\Components;
 
-use App\Support\AbstractFeatureFlag;
+use AdvisingApp\Authorization\Models\Role;
+use AdvisingApp\Authorization\Rules\NotAdminRoleName;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Validation\Rules\Unique;
 
-class WorkflowNameCitextFeature extends AbstractFeatureFlag
+class RoleNameInput
 {
-    public function resolve(mixed $scope): mixed
+    public static function make(): TextInput
     {
-        return false;
+        return TextInput::make('name')
+            ->required()
+            ->maxLength(125)
+            ->unique(
+                ignoreRecord: true,
+                modifyRuleUsing: fn (Unique $rule, Get $get, ?Role $record): Unique => $rule->where('guard_name', $record->guard_name ?? $get('guard_name')),
+            )
+            ->rule(fn (?Role $record): NotAdminRoleName => new NotAdminRoleName($record?->name));
     }
 }

@@ -38,7 +38,7 @@ namespace App\Features;
 
 use App\Support\AbstractFeatureFlag;
 
-class LlamaParseFileParsingFeature extends AbstractFeatureFlag
+class EnrollmentStatusFeature extends AbstractFeatureFlag
 {
     public function resolve(mixed $scope): mixed
     {

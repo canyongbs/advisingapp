@@ -37,6 +37,7 @@
 namespace AdvisingApp\StudentDataModel\Filament\Resources\Students\Pages\Concerns;
 
 use AdvisingApp\StudentDataModel\Models\Program;
+use App\Features\EnrollmentStatusFeature;
 use Filament\Actions\Imports\ImportColumn;
 
 trait ImportColumns
@@ -313,6 +314,16 @@ trait ImportColumns
                     'nullable',
                     'date',
                 ]),
+            ...(EnrollmentStatusFeature::active() ? [
+                ImportColumn::make('status')
+                    ->label('Status')
+                    ->example('Withdrawn')
+                    ->rules([
+                        'nullable',
+                        'string',
+                        'max:255',
+                    ]),
+            ] : []),
         ];
     }
 }

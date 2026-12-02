@@ -81,4 +81,19 @@ class EnrollmentFactory extends Factory
             },
         ];
     }
+
+    /**
+     * A status like those of SIS integrations that sync one, such as Ellucian Ethos, with a W grade as `Withdrawn`.
+     *
+     * Not part of the default definition, as enrollments from other SIS integrations, such as Thesis Elements, have none,
+     * and so that migration tests can still create enrollments before the column existed.
+     */
+    public function withStatus(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'status' => (strtoupper((string) $attributes['crse_grade_off']) === 'W')
+                ? 'Withdrawn'
+                : $this->faker->randomElement(['Add', 'New', 'Preliminary', 'Dropped', 'TransferOrNonCourse', 'Unknown']),
+        ]);
+    }
 }
