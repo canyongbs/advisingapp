@@ -385,7 +385,15 @@ class ManageApplication extends EditRecord
             $repeater->clearCachedExistingRecords();
         }
 
-        $this->form->model($newVersion)->saveRelationships();
+        $this->form->model($newVersion);
+
+        // Filament decides which repeater items may save relationships when the form is validated, keyed by the
+        // previous version's items. Decide again for the new version's items, or their attachments are not saved.
+        if (isset($repeater)) {
+            $repeater->cacheRelationshipSaveEligibility();
+        }
+
+        $this->form->saveRelationships();
     }
 
     private function copyMedia(Application $oldVersion, Application $newVersion): void

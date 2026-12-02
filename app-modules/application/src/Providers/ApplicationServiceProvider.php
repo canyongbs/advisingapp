@@ -54,7 +54,9 @@ use AdvisingApp\Application\Models\ApplicationStep;
 use AdvisingApp\Application\Models\ApplicationSubmission;
 use AdvisingApp\Application\Models\ApplicationSubmissionState;
 use AdvisingApp\Workflow\Filament\Forms\WorkflowTypeFormRegistry;
+use AdvisingApp\Workflow\Models\Workflow;
 use Filament\Panel;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -86,6 +88,14 @@ class ApplicationServiceProvider extends ServiceProvider
         ]);
 
         $this->registerEvents();
+
+        // Filament checks the inverse of the nested workflow resource's relationship, so workflows need an `application` relationship.
+        Workflow::resolveRelationUsing(
+            'application',
+            fn (Workflow $workflow): BelongsToMany => $workflow
+                ->belongsToMany(Application::class, 'workflow_triggers', 'id', 'related_id', 'workflow_trigger_id', 'id')
+                ->wherePivot('related_type', (new Application())->getMorphClass()),
+        );
 
         $this->app->make(WorkflowTypeFormRegistry::class)
             ->register(ApplicationWorkflowForm::class);

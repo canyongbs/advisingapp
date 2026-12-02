@@ -47,6 +47,17 @@ trait HasFiltersForm
 {
     use ConcernsHasFiltersForm;
 
+    /**
+     * Filament only resolves actions from schemas it has discovered by name, and `bootedHasFiltersForm()` caches
+     * this form without discovering it, so the actions inside it (the population actions) could not be mounted.
+     */
+    public function mountHasFiltersForm(): void
+    {
+        if (! in_array('filtersForm', $this->discoveredSchemaNames, strict: true)) {
+            $this->discoveredSchemaNames[] = 'filtersForm';
+        }
+    }
+
     public function filtersForm(Schema $schema): Schema
     {
         $heading = null;

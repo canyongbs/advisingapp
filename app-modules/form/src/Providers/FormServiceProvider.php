@@ -48,7 +48,9 @@ use AdvisingApp\Form\Models\FormEmailAutoReply;
 use AdvisingApp\Form\Models\FormField;
 use AdvisingApp\Form\Models\FormFieldSubmission;
 use AdvisingApp\Form\Models\FormSubmission;
+use AdvisingApp\Workflow\Models\Workflow;
 use Filament\Panel;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -77,6 +79,14 @@ class FormServiceProvider extends ServiceProvider
         ]);
 
         $this->registerEvents();
+
+        // Filament checks the inverse of the nested workflow resource's relationship, so workflows need a `form` relationship.
+        Workflow::resolveRelationUsing(
+            'form',
+            fn (Workflow $workflow): BelongsToMany => $workflow
+                ->belongsToMany(Form::class, 'workflow_triggers', 'id', 'related_id', 'workflow_trigger_id', 'id')
+                ->wherePivot('related_type', (new Form())->getMorphClass()),
+        );
 
         $this->loadRoutesFrom(__DIR__ . '/../../routes/widgets.php');
     }

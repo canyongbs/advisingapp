@@ -107,21 +107,26 @@ trait HasEventRegistrationForm
                                             'sort' => $sort++,
                                         ]);
 
-                                        $mapKey = str_starts_with((string) $key, 'record-') ? substr((string) $key, 7) : (string) $key;
+                                        $isExistingStep = str_starts_with((string) $key, 'record-');
+                                        $mapKey = $isExistingStep ? substr((string) $key, 7) : (string) $key;
                                         $wizardStepVersionMap[$mapKey] = $newStep;
 
-                                        if (! str_starts_with((string) $key, 'record-')) {
-                                            $stepContent = $stepData['content'] ?? null;
+                                        // Save each step's fields here rather than from its field builder, which Filament
+                                        // no longer saves once the registration form is replaced by its new version.
+                                        $stepContent = $stepData['content'] ?? null;
 
-                                            if (is_string($stepContent)) {
-                                                $stepContent = json_decode($stepContent, true);
-                                            }
+                                        if (is_string($stepContent)) {
+                                            $stepContent = json_decode($stepContent, true);
+                                        }
 
-                                            if (is_array($stepContent) && ! empty($stepContent)) {
-                                                $stepContent['content'] = $this->saveFieldsFromComponents($newVersion, $stepContent['content'] ?? [], $newStep);
-                                                $newStep->content = $stepContent;
-                                                $newStep->save();
-                                            }
+                                        if ($isExistingStep && ((! is_array($stepContent)) || empty($stepContent))) {
+                                            $stepContent = $record->steps()->find($mapKey)?->content;
+                                        }
+
+                                        if (is_array($stepContent) && ! empty($stepContent)) {
+                                            $stepContent['content'] = $this->saveFieldsFromComponents($newVersion, $stepContent['content'] ?? [], $newStep);
+                                            $newStep->content = $stepContent;
+                                            $newStep->save();
                                         }
                                     }
 
