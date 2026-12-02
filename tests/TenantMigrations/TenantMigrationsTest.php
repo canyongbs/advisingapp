@@ -57,7 +57,6 @@ use AdvisingApp\Interaction\Models\InteractionRelation;
 use AdvisingApp\Interaction\Models\InteractionStatus;
 use AdvisingApp\Interaction\Models\InteractionType;
 use AdvisingApp\MeetingCenter\Models\BookingGroup;
-use AdvisingApp\Notification\Enums\EmailMessageEventType;
 use AdvisingApp\Notification\Models\EmailMessage;
 use AdvisingApp\Notification\Models\EmailMessageEvent;
 use AdvisingApp\Notification\Models\SmsMessage;
@@ -1059,111 +1058,6 @@ test('2026_10_29_215004_increase_occurred_at_precision_on_message_events_tables 
         }
     );
 });
-
-test('2026_10_29_215229_tmp_backfill_email_message_events_occurred_at backfills email occurred_at from the event\'s own payload timestamp', function (EmailMessageEventType $type, ?string $path, string $expected) {
-    isolatedMigration(
-        '2026_10_29_215229_tmp_backfill_email_message_events_occurred_at',
-        function () use ($type, $path, $expected) {
-            $payload = ['mail' => ['timestamp' => '2016-10-19T23:20:52.240Z']];
-
-            if ($path !== null) {
-                $payload[$path] = ['timestamp' => '2016-10-19T23:21:04.133Z'];
-            }
-
-            $event = EmailMessage::factory()->create()->events()->save(EmailMessageEvent::factory()->make([
-                'type' => $type,
-                'payload' => $payload,
-                'occurred_at' => '2026-05-06 07:08:09',
-            ]));
-
-            $migrate = Artisan::call('migrate', [
-                '--path' => 'database/migrations/2026_10_29_215229_tmp_backfill_email_message_events_occurred_at.php',
-            ]);
-
-            expect($migrate)->toBe(Command::SUCCESS)
-                ->and($event->refresh()->occurred_at->format('Y-m-d H:i:s.v'))->toBe($expected);
-        }
-    );
-})->with([
-    'send' => [EmailMessageEventType::Send, null, '2016-10-19 23:20:52.240'],
-    'reject' => [EmailMessageEventType::Reject, null, '2016-10-19 23:20:52.240'],
-    'rendering failure' => [EmailMessageEventType::RenderingFailure, null, '2016-10-19 23:20:52.240'],
-    'bounce' => [EmailMessageEventType::Bounce, 'bounce', '2016-10-19 23:21:04.133'],
-    'complaint' => [EmailMessageEventType::Complaint, 'complaint', '2016-10-19 23:21:04.133'],
-    'delivery' => [EmailMessageEventType::Delivery, 'delivery', '2016-10-19 23:21:04.133'],
-    'open' => [EmailMessageEventType::Open, 'open', '2016-10-19 23:21:04.133'],
-    'click' => [EmailMessageEventType::Click, 'click', '2016-10-19 23:21:04.133'],
-    'subscription' => [EmailMessageEventType::Subscription, 'subscription', '2016-10-19 23:21:04.133'],
-    'delivery delay' => [EmailMessageEventType::DeliveryDelay, 'deliveryDelay', '2016-10-19 23:21:04.133'],
-]);
-
-test('2026_10_29_220315_tmp_backfill_sms_message_events_occurred_at backfills SMS occurred_at from the Telnyx payload', function (string $payloadOccurredAt) {
-    isolatedMigration(
-        '2026_10_29_220315_tmp_backfill_sms_message_events_occurred_at',
-        function () use ($payloadOccurredAt) {
-            $event = SmsMessage::factory()->create()->events()->save(SmsMessageEvent::factory()->make([
-                'payload' => ['occurred_at' => $payloadOccurredAt],
-                'occurred_at' => '2026-05-06 07:08:09',
-            ]));
-
-            $migrate = Artisan::call('migrate', [
-                '--path' => 'database/migrations/2026_10_29_220315_tmp_backfill_sms_message_events_occurred_at.php',
-            ]);
-
-            expect($migrate)->toBe(Command::SUCCESS)
-                ->and($event->refresh()->occurred_at->format('Y-m-d H:i:s.v'))->toBe('2019-12-09 21:32:14.148');
-        }
-    );
-})->with([
-    'UTC offset' => '2019-12-09T21:32:14.148+00:00',
-    'non-UTC offset' => '2019-12-09T16:32:14.148-05:00',
-]);
-
-test('2026_10_29_215229_tmp_backfill_email_message_events_occurred_at leaves occurred_at unchanged when the payload has no usable timestamp', function (EmailMessageEventType $type, array $payload) {
-    isolatedMigration(
-        '2026_10_29_215229_tmp_backfill_email_message_events_occurred_at',
-        function () use ($type, $payload) {
-            $event = EmailMessage::factory()->create()->events()->save(EmailMessageEvent::factory()->make([
-                'type' => $type,
-                'payload' => $payload,
-                'occurred_at' => '2026-05-06 07:08:09',
-            ]));
-
-            $migrate = Artisan::call('migrate', [
-                '--path' => 'database/migrations/2026_10_29_215229_tmp_backfill_email_message_events_occurred_at.php',
-            ]);
-
-            expect($migrate)->toBe(Command::SUCCESS)
-                ->and($event->refresh()->occurred_at->format('Y-m-d H:i:s.v'))->toBe('2026-05-06 07:08:09.000');
-        }
-    );
-})->with([
-    'type without a provider timestamp' => [EmailMessageEventType::Dispatched, ['mail' => ['timestamp' => '2016-10-19T23:20:52.240Z']]],
-    'missing event object' => [EmailMessageEventType::DeliveryDelay, ['mail' => ['timestamp' => '2016-10-19T23:20:52.240Z']]],
-    'unparseable timestamp' => [EmailMessageEventType::Delivery, ['delivery' => ['timestamp' => 'not-a-date']]],
-]);
-
-test('2026_10_29_220315_tmp_backfill_sms_message_events_occurred_at leaves occurred_at unchanged when the payload has no usable timestamp', function (array $payload) {
-    isolatedMigration(
-        '2026_10_29_220315_tmp_backfill_sms_message_events_occurred_at',
-        function () use ($payload) {
-            $event = SmsMessage::factory()->create()->events()->save(SmsMessageEvent::factory()->make([
-                'payload' => $payload,
-                'occurred_at' => '2026-05-06 07:08:09',
-            ]));
-
-            $migrate = Artisan::call('migrate', [
-                '--path' => 'database/migrations/2026_10_29_220315_tmp_backfill_sms_message_events_occurred_at.php',
-            ]);
-
-            expect($migrate)->toBe(Command::SUCCESS)
-                ->and($event->refresh()->occurred_at->format('Y-m-d H:i:s.v'))->toBe('2026-05-06 07:08:09.000');
-        }
-    );
-})->with([
-    'empty payload' => [[]],
-    'unparseable occurred_at' => [['occurred_at' => 'not-a-date']],
-]);
 
 // TODO: Cleanup Task (interaction-setting-name-citext) - Delete this describe and everything contained within
 describe('interaction settings name citext change', function () {
