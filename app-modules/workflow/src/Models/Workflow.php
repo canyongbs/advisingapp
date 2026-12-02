@@ -36,7 +36,9 @@
 
 namespace AdvisingApp\Workflow\Models;
 
+use AdvisingApp\Application\Models\Application;
 use AdvisingApp\Audit\Models\Concerns\Auditable as AuditableTrait;
+use AdvisingApp\Form\Models\Form;
 use AdvisingApp\Workflow\Database\Factories\WorkflowFactory;
 use AdvisingApp\Workflow\Observers\WorkflowObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -44,6 +46,7 @@ use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids as HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
@@ -107,5 +110,27 @@ class Workflow extends Model implements Auditable
     public function workflowSteps(): HasMany
     {
         return $this->hasMany(WorkflowStep::class);
+    }
+
+    /**
+     * The application whose trigger owns this workflow. Filament's nested workflow resource uses it as the inverse of `Application::workflows()`.
+     *
+     * @return BelongsToMany<Application, $this>
+     */
+    public function application(): BelongsToMany
+    {
+        return $this->belongsToMany(Application::class, 'workflow_triggers', 'id', 'related_id', 'workflow_trigger_id', 'id')
+            ->wherePivot('related_type', (new Application())->getMorphClass());
+    }
+
+    /**
+     * The form whose trigger owns this workflow. Filament's nested workflow resource uses it as the inverse of `Form::workflows()`.
+     *
+     * @return BelongsToMany<Form, $this>
+     */
+    public function form(): BelongsToMany
+    {
+        return $this->belongsToMany(Form::class, 'workflow_triggers', 'id', 'related_id', 'workflow_trigger_id', 'id')
+            ->wherePivot('related_type', (new Form())->getMorphClass());
     }
 }
