@@ -56,6 +56,10 @@ class InteractionPlugin implements Plugin
             ->discoverPages(
                 in: __DIR__ . '/Filament/Pages',
                 for: 'AdvisingApp\\Interaction\\Filament\\Pages'
+            )
+            ->discoverLivewireComponents(
+                in: __DIR__ . '/Livewire',
+                for: 'AdvisingApp\\Interaction\\Livewire'
             );
     }
 
