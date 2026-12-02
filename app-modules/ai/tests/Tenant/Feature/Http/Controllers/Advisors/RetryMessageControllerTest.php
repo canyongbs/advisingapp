@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Enums\AiModel;
 use AdvisingApp\Ai\Jobs\Advisors\RetryAdvisorMessage;
 use AdvisingApp\Ai\Models\AiAssistant;
@@ -55,7 +54,6 @@ it('retries sending a message to a thread', function (): void {
 
     $thread = AiThread::factory()
         ->for(AiAssistant::factory()->create([
-            'application' => AiAssistantApplication::Test,
             'is_default' => true,
             'model' => AiModel::Test,
         ]), 'assistant')
@@ -76,7 +74,6 @@ it('returns a message if the thread is locked', function (): void {
 
     $thread = AiThread::factory()
         ->for(AiAssistant::factory()->create([
-            'application' => AiAssistantApplication::Test,
             'is_default' => true,
             'model' => AiModel::Test,
         ]), 'assistant')
@@ -101,7 +98,6 @@ it('returns a message if the assistant is archived', function (): void {
 
     $thread = AiThread::factory()
         ->for(AiAssistant::factory()->create([
-            'application' => AiAssistantApplication::Test,
             'is_default' => true,
             'model' => AiModel::Test,
             'archived_at' => now(),
@@ -124,7 +120,6 @@ it('prevents users who do not own the thread from retrying sending messages to i
 
     $thread = AiThread::factory()
         ->for(AiAssistant::factory()->create([
-            'application' => AiAssistantApplication::Test,
             'is_default' => true,
             'model' => AiModel::Test,
         ]), 'assistant')

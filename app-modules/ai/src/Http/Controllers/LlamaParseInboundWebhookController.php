@@ -45,7 +45,6 @@ use AdvisingApp\Ai\Models\AiAssistantLink;
 use AdvisingApp\Ai\Models\AiMessageFile;
 use AdvisingApp\Ai\Models\CustomerAdvisorFile;
 use AdvisingApp\Ai\Models\CustomerAdvisorLink;
-use App\Features\LlamaParseLinkParsingFeature;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -64,8 +63,7 @@ class LlamaParseInboundWebhookController
             return response()->noContent();
         }
 
-        // TODO: Cleanup Task (llamaparse-link-parsing): remove the feature flag check, as the parsing columns always exist once the feature flag is removed.
-        if (LlamaParseLinkParsingFeature::active() && $this->dispatchLinkParsingResultsFetch($parsingJobId)) {
+        if ($this->dispatchLinkParsingResultsFetch($parsingJobId)) {
             return response()->noContent();
         }
 

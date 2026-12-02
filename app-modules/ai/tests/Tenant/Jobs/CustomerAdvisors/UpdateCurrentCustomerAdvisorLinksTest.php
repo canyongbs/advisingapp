@@ -35,11 +35,9 @@
 */
 
 use AdvisingApp\Ai\Database\Factories\CustomerAdvisorLinkFactory;
-use AdvisingApp\Ai\Jobs\CustomerAdvisors\FetchCustomerAdvisorLinkParsingResults;
 use AdvisingApp\Ai\Jobs\CustomerAdvisors\UpdateCurrentCustomerAdvisorLinks;
 use AdvisingApp\Ai\Jobs\SubmitAiLinkForParsing;
 use AdvisingApp\Ai\Models\CustomerAdvisorLink;
-use App\Features\LlamaParseLinkParsingFeature;
 use Illuminate\Support\Facades\Queue;
 
 it('submits only current links for refreshing', function (): void {
@@ -115,31 +113,3 @@ it('submits current links without parsing results that failed or were never subm
     'failed' => [fn (CustomerAdvisorLinkFactory $factory): CustomerAdvisorLinkFactory => $factory->parsingFailed()->state(['parsing_last_checked_at' => now()->subMonth()])],
     'never submitted' => [fn (CustomerAdvisorLinkFactory $factory): CustomerAdvisorLinkFactory => $factory],
 ]);
-
-// TODO: Cleanup Task (llamaparse-link-parsing): remove this test along with the Jina fallback.
-it('dispatches `FetchCustomerAdvisorLinkParsingResults` only for current links while LlamaParse link parsing is inactive', function (): void {
-    LlamaParseLinkParsingFeature::deactivate();
-
-    Queue::fake();
-
-    $currentLink = CustomerAdvisorLink::factory()->create([
-        'is_keep_current_enabled' => true,
-    ]);
-
-    $nonCurrentLink = CustomerAdvisorLink::factory()->create([
-        'is_keep_current_enabled' => false,
-    ]);
-
-    (new UpdateCurrentCustomerAdvisorLinks())->handle();
-
-    Queue::assertPushed(FetchCustomerAdvisorLinkParsingResults::class, function (FetchCustomerAdvisorLinkParsingResults $job) use ($currentLink): bool {
-        return $job->uniqueId() === $currentLink->id
-            && $job->refreshesExistingParsingResults();
-    });
-
-    Queue::assertNotPushed(FetchCustomerAdvisorLinkParsingResults::class, function (FetchCustomerAdvisorLinkParsingResults $job) use ($nonCurrentLink): bool {
-        return $job->uniqueId() === $nonCurrentLink->id;
-    });
-
-    Queue::assertNotPushed(SubmitAiLinkForParsing::class);
-});

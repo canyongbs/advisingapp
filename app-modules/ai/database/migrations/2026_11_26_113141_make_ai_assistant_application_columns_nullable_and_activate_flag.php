@@ -34,32 +34,48 @@
 </COPYRIGHT>
 */
 
+use App\Features\RemoveAiAssistantApplicationFeature;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class () extends Migration {
-    // Each batch commits separately so the events table is never held in one long transaction.
-    public $withinTransaction = false;
-
     public function up(): void
     {
-        DB::table('sms_message_events')->select('id')->chunkById(5000, function (Collection $events) {
-            $ids = $events->pluck('id');
+        DB::transaction(function (): void {
+            Schema::table('ai_assistants', function (Blueprint $table): void {
+                $table->string('application')->nullable()->change();
+            });
 
-            // Telnyx reports occurred_at as ISO 8601 with an offset; Twilio payloads carry no event time.
-            DB::update(<<<'SQL'
-                update sms_message_events
-                set occurred_at = (payload ->> 'occurred_at')::timestamptz at time zone 'UTC'
-                where id between ? and ?
-                    and payload ->> 'occurred_at' ~ ?
-                SQL, [
-                $ids->first(),
-                $ids->last(),
-                '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$',
-            ]);
+            Schema::table('ai_thread_folders', function (Blueprint $table): void {
+                $table->string('application')->nullable()->change();
+            });
+
+            RemoveAiAssistantApplicationFeature::activate();
         });
     }
 
-    public function down(): void {}
+    public function down(): void
+    {
+        DB::transaction(function (): void {
+            RemoveAiAssistantApplicationFeature::deactivate();
+
+            DB::table('ai_assistants')
+                ->whereNull('application')
+                ->update(['application' => 'personal_assistant']);
+
+            DB::table('ai_thread_folders')
+                ->whereNull('application')
+                ->update(['application' => 'personal_assistant']);
+
+            Schema::table('ai_assistants', function (Blueprint $table): void {
+                $table->string('application')->nullable(false)->change();
+            });
+
+            Schema::table('ai_thread_folders', function (Blueprint $table): void {
+                $table->string('application')->nullable(false)->change();
+            });
+        });
+    }
 };

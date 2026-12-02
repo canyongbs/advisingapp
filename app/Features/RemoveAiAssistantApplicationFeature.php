@@ -38,7 +38,7 @@ namespace App\Features;
 
 use App\Support\AbstractFeatureFlag;
 
-class LlamaParseLinkParsingFeature extends AbstractFeatureFlag
+class RemoveAiAssistantApplicationFeature extends AbstractFeatureFlag
 {
     public function resolve(mixed $scope): mixed
     {

@@ -37,14 +37,11 @@
 namespace AdvisingApp\Ai\Jobs;
 
 use AdvisingApp\Ai\Jobs\Advisors\FetchAiAssistantFileParsingResults;
-use AdvisingApp\Ai\Jobs\AiAssistants\FetchAiAssistantLinkParsingResults;
 use AdvisingApp\Ai\Jobs\CustomerAdvisors\FetchCustomerAdvisorFileParsingResults;
-use AdvisingApp\Ai\Jobs\CustomerAdvisors\FetchCustomerAdvisorLinkParsingResults;
 use AdvisingApp\Ai\Models\AiAssistantFile;
 use AdvisingApp\Ai\Models\AiAssistantLink;
 use AdvisingApp\Ai\Models\CustomerAdvisorFile;
 use AdvisingApp\Ai\Models\CustomerAdvisorLink;
-use App\Features\LlamaParseLinkParsingFeature;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Bus\PendingDispatch;
@@ -58,21 +55,6 @@ class FetchAiFilesParsingResults implements ShouldQueue
     {
         foreach ([AiAssistantFile::class, CustomerAdvisorFile::class] as $fileModel) {
             $this->pollInFlightFiles($fileModel);
-        }
-
-        if (! LlamaParseLinkParsingFeature::active()) {
-            // TODO: Cleanup Task (llamaparse-link-parsing): delete this Jina fallback.
-            CustomerAdvisorLink::query()
-                ->whereNull('parsing_results')
-                ->where('created_at', '>=', now()->subHour())
-                ->eachById(fn (CustomerAdvisorLink $link): PendingDispatch => dispatch(new FetchCustomerAdvisorLinkParsingResults($link)));
-
-            AiAssistantLink::query()
-                ->whereNull('parsing_results')
-                ->where('created_at', '>=', now()->subHour())
-                ->eachById(fn (AiAssistantLink $link): PendingDispatch => dispatch(new FetchAiAssistantLinkParsingResults($link)));
-
-            return;
         }
 
         foreach ([CustomerAdvisorLink::class, AiAssistantLink::class] as $linkModel) {
