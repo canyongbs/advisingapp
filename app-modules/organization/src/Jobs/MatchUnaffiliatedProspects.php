@@ -67,6 +67,7 @@ class MatchUnaffiliatedProspects implements ShouldQueue
             return;
         }
 
+        // Matching stays across all organizations so the primary email address wins even when this run is for one organization
         $matchProspectToOrganization = app(MatchProspectToOrganization::class, ['lookup' => $lookup]);
 
         Prospect::query()

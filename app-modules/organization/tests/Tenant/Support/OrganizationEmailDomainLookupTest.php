@@ -82,3 +82,7 @@ it('lists the domains of the given organization', function (): void {
 
     expect(app(OrganizationEmailDomainLookup::class)->domains($organization))->toEqualCanonicalizing(['acme.edu', 'acme.org']);
 });
+
+it('is resolved as a new instance each time so its domains are never stale', function (): void {
+    expect(app(OrganizationEmailDomainLookup::class))->not->toBe(app(OrganizationEmailDomainLookup::class));
+});
