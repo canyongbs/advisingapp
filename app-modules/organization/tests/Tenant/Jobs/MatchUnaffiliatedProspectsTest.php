@@ -39,6 +39,9 @@ use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectEmailAddress;
 use App\Features\OrganizationFeature;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 beforeEach(function (): void {
     // The flag has no activation migration yet, so it is inactive in tests.
@@ -115,4 +118,24 @@ it('does not fall back to matching every organization when the given organizatio
     dispatch_sync(new MatchUnaffiliatedProspects($deletedOrganization));
 
     expect($prospect->refresh()->organization_id)->toBeNull();
+});
+
+it('queries the organizations once rather than once per prospect', function (): void {
+    $organization = Organization::factory()->create(['domains' => [['domain' => 'acme.edu']]]);
+
+    $prospects = Prospect::factory()->count(3)->create();
+    $prospects->each(fn (Prospect $prospect, int $index) => $prospect->primaryEmailAddress->update(['address' => "person{$index}@acme.edu"]));
+
+    $organizationQueryCount = 0;
+
+    DB::listen(function (QueryExecuted $query) use (&$organizationQueryCount): void {
+        if (Str::contains($query->sql, 'from "organizations"')) {
+            $organizationQueryCount++;
+        }
+    });
+
+    dispatch_sync(new MatchUnaffiliatedProspects());
+
+    expect($organizationQueryCount)->toBe(1)
+        ->and($prospects->every(fn (Prospect $prospect): bool => $prospect->refresh()->organization_id === $organization->getKey()))->toBeTrue();
 });

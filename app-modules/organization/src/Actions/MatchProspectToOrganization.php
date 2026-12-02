@@ -36,36 +36,32 @@
 
 namespace AdvisingApp\Organization\Actions;
 
-use AdvisingApp\Organization\Models\Organization;
+use AdvisingApp\Organization\Support\OrganizationEmailDomainLookup;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectEmailAddress;
 use App\Features\OrganizationFeature;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class MatchProspectToOrganization
 {
+    public function __construct(
+        protected OrganizationEmailDomainLookup $lookup,
+    ) {}
+
     public function __invoke(Prospect $prospect): void
     {
         if (! OrganizationFeature::active() || filled($prospect->organization_id)) {
             return;
         }
 
-        $organizationIdsByDomain = Organization::query()
-            ->withoutArchived()
-            ->get(['id', 'domains'])
-            ->flatMap(fn (Organization $organization): array => collect($organization->domains)
-                ->mapWithKeys(fn (array $domain): array => [Str::lower($domain['domain']) => $organization->getKey()])
-                ->all())
-            ->all();
-
         [$primaryEmailAddresses, $additionalEmailAddresses] = $prospect->emailAddresses
             ->partition(fn (ProspectEmailAddress $emailAddress): bool => $emailAddress->getKey() === $prospect->primary_email_id);
 
-        $organizationId = $primaryEmailAddresses
-            ->concat($additionalEmailAddresses)
-            ->map(fn (ProspectEmailAddress $emailAddress): ?string => $organizationIdsByDomain[Str::lower(Str::afterLast($emailAddress->address, '@'))] ?? null)
-            ->first(fn (?string $organizationId): bool => filled($organizationId));
+        $organizationId = $this->lookup->find(
+            $primaryEmailAddresses
+                ->concat($additionalEmailAddresses)
+                ->map(fn (ProspectEmailAddress $emailAddress): string => $emailAddress->address),
+        );
 
         if (blank($organizationId)) {
             return;

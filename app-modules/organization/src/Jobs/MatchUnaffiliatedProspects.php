@@ -38,6 +38,7 @@ namespace AdvisingApp\Organization\Jobs;
 
 use AdvisingApp\Organization\Actions\MatchProspectToOrganization;
 use AdvisingApp\Organization\Models\Organization;
+use AdvisingApp\Organization\Support\OrganizationEmailDomainLookup;
 use AdvisingApp\Prospect\Models\Prospect;
 use App\Features\OrganizationFeature;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -45,7 +46,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class MatchUnaffiliatedProspects implements ShouldQueue
 {
@@ -55,24 +55,19 @@ class MatchUnaffiliatedProspects implements ShouldQueue
         public ?Organization $organization = null,
     ) {}
 
-    public function handle(MatchProspectToOrganization $matchProspectToOrganization): void
+    public function handle(OrganizationEmailDomainLookup $lookup): void
     {
         if (! OrganizationFeature::active()) {
             return;
         }
 
-        $organizations = $this->organization ? [$this->organization] : Organization::query()->withoutArchived()->get(['id', 'domains'])->all();
-
-        $domains = collect($organizations)
-            ->flatMap(fn (Organization $organization): array => array_column($organization->domains ?? [], 'domain'))
-            ->map(fn (string $domain): string => Str::lower($domain))
-            ->unique()
-            ->values()
-            ->all();
+        $domains = $lookup->domains($this->organization);
 
         if (blank($domains)) {
             return;
         }
+
+        $matchProspectToOrganization = app(MatchProspectToOrganization::class, ['lookup' => $lookup]);
 
         Prospect::query()
             ->whereNull('organization_id')
