@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Enums\AiModel;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Models\AiMessage;
@@ -75,7 +74,6 @@ it('can send a message', function (): void {
     $message = AiMessage::factory()
         ->for(AiThread::factory()
             ->for(AiAssistant::factory()->state([
-                'application' => AiAssistantApplication::PersonalAssistant,
                 'is_default' => true,
                 'model' => AiModel::OpenAiGptTest,
             ]), 'assistant')
@@ -108,7 +106,6 @@ it('includes the web_search tool on every outbound message', function (): void {
     $message = AiMessage::factory()
         ->for(AiThread::factory()
             ->for(AiAssistant::factory()->state([
-                'application' => AiAssistantApplication::PersonalAssistant,
                 'is_default' => true,
                 'model' => AiModel::OpenAiGptTest,
             ]), 'assistant')
@@ -172,7 +169,6 @@ it('can complete a message response', function (): void {
     $message = AiMessage::factory()
         ->for(AiThread::factory()
             ->for(AiAssistant::factory()->state([
-                'application' => AiAssistantApplication::PersonalAssistant,
                 'is_default' => true,
                 'model' => AiModel::OpenAiGptTest,
             ]), 'assistant'), 'thread')
@@ -215,7 +211,6 @@ it('can retry a message', function (): void {
     $message = AiMessage::factory()
         ->for(AiThread::factory()
             ->for(AiAssistant::factory()->state([
-                'application' => AiAssistantApplication::PersonalAssistant,
                 'is_default' => true,
                 'model' => AiModel::OpenAiGptTest,
             ]), 'assistant')
@@ -272,7 +267,6 @@ it('can fetch a valid previous response ID for a message', function (): void {
     $previousAssistantResponse = AiMessage::factory()
         ->for(AiThread::factory()
             ->for(AiAssistant::factory()->state([
-                'application' => AiAssistantApplication::PersonalAssistant,
                 'is_default' => true,
                 'model' => AiModel::OpenAiGptTest,
             ]), 'assistant'), 'thread')
@@ -305,7 +299,6 @@ it('can discard an invalid previous response ID for a message', function (): voi
     $previousAssistantResponse = AiMessage::factory()
         ->for(AiThread::factory()
             ->for(AiAssistant::factory()->state([
-                'application' => AiAssistantApplication::PersonalAssistant,
                 'is_default' => true,
                 'model' => AiModel::OpenAiGptTest,
             ]), 'assistant'), 'thread')

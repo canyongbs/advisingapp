@@ -40,7 +40,6 @@ use AdvisingApp\CareTeam\Models\CareTeamRole;
 use AdvisingApp\CareTeam\Tests\Tenant\RequestFactories\EditCareTeamRoleRequestFactory;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Enums\CareTeamRoleType;
-use App\Features\CareTeamRoleNameCitextFeature;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -187,19 +186,4 @@ it('allows renaming to a name used by a prospect care team role', function (): v
         ->assertHasNoFormErrors();
 
     expect($careTeamRole->refresh()->name)->toBe('advisor');
-});
-
-// TODO: Cleanup Task (care-team-role-name-citext) - delete this test
-it('rejects renaming to a soft-deleted name before the citext migration activates', function (): void {
-    asSuperAdmin();
-
-    CareTeamRoleNameCitextFeature::deactivate();
-
-    CareTeamRole::factory()->create(['name' => 'Advisor', 'type' => CareTeamRoleType::Student])->delete();
-    $careTeamRole = CareTeamRole::factory()->create(['name' => 'Mentor', 'type' => CareTeamRoleType::Student]);
-
-    Livewire::test(EditStudentCareTeamRole::class, ['record' => $careTeamRole->getRouteKey()])
-        ->fillForm(['name' => 'Advisor'])
-        ->call('save')
-        ->assertHasFormErrors(['name' => 'unique']);
 });
