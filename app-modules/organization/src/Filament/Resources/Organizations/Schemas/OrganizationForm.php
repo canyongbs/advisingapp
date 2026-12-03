@@ -57,7 +57,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 use Throwable;
-use Ysfkaya\FilamentPhoneInput\Forms\PhoneInput;
+use CanyonGBS\Common\Filament\Forms\Components\PhoneInput\PhoneInput;
 
 class OrganizationForm
 {

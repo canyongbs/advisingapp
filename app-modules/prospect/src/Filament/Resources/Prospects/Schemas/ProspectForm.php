@@ -64,7 +64,7 @@ use Filament\Support\Enums\Size;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Throwable;
-use Ysfkaya\FilamentPhoneInput\Forms\PhoneInput;
+use CanyonGBS\Common\Filament\Forms\Components\PhoneInput\PhoneInput;
 
 class ProspectForm
 {
