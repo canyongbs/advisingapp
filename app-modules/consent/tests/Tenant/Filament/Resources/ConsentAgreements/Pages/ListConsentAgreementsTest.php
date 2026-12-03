@@ -36,7 +36,6 @@
 
 use AdvisingApp\Consent\Filament\Resources\ConsentAgreements\Pages\ListConsentAgreements;
 use AdvisingApp\Consent\Models\ConsentAgreement;
-use App\Features\ConsentAgreementTitleCitextFeature;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -99,23 +98,4 @@ it('allows updating a consent agreement to a title freed up by a soft-deleted co
         ->assertHasNoActionErrors();
 
     expect($consentAgreement->refresh()->title)->toBe('ai usage agreement');
-});
-
-it('rejects updating a consent agreement to a soft-deleted title before the citext migration activates', function (): void {
-    ConsentAgreementTitleCitextFeature::deactivate();
-
-    asSuperAdmin();
-
-    $deletedConsentAgreement = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
-    DB::table('consent_agreements')->where('id', $deletedConsentAgreement->getKey())->update(['deleted_at' => now()]);
-
-    $consentAgreement = ConsentAgreement::factory()->create(['title' => 'Data Privacy Agreement']);
-
-    Livewire::test(ListConsentAgreements::class)
-        ->callAction(TestAction::make('edit')->table($consentAgreement), data: [
-            'title' => 'AI Usage Agreement',
-        ])
-        ->assertHasActionErrors(['title' => 'unique']);
-
-    expect($consentAgreement->refresh()->title)->toBe('Data Privacy Agreement');
 });

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e566ffc837a09b1b86eea052e8a9fb59",
+    "content-hash": "8099f0d82e77f54d386554cc1a1700d1",
     "packages": [
         {
             "name": "ably/ably-php",
@@ -240,16 +240,16 @@
         },
         {
             "name": "aws/aws-sdk-php",
-            "version": "3.403.6",
+            "version": "3.405.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/aws/aws-sdk-php.git",
-                "reference": "39b30513acab6e4cdcca6d8e179d4f4d98189f78"
+                "reference": "7e8a4a8ed7b812a9ae9fc6e921fe3ee5ed7ce8b0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/39b30513acab6e4cdcca6d8e179d4f4d98189f78",
-                "reference": "39b30513acab6e4cdcca6d8e179d4f4d98189f78",
+                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/7e8a4a8ed7b812a9ae9fc6e921fe3ee5ed7ce8b0",
+                "reference": "7e8a4a8ed7b812a9ae9fc6e921fe3ee5ed7ce8b0",
                 "shasum": ""
             },
             "require": {
@@ -331,9 +331,10 @@
             "support": {
                 "forum": "https://github.com/aws/aws-sdk-php/discussions",
                 "issues": "https://github.com/aws/aws-sdk-php/issues",
-                "source": "https://github.com/aws/aws-sdk-php/tree/3.403.6"
+                "source": "https://github.com/aws/aws-sdk-php/tree/3.405.0"
             },
-            "time": "2026-11-13T19:03:43+00:00"
+            "time": "2026-11-18T19:30:10+00:00",
+            "published-time": "2026-11-18T19:37:49+00:00"
         },
         {
             "name": "bacon/bacon-qr-code",
@@ -1936,6 +1937,41 @@
                     "AdvisingApp\\MultifactorAuthentication\\Tests\\": "tests/",
                     "AdvisingApp\\MultifactorAuthentication\\Database\\Factories\\": "database/factories/",
                     "AdvisingApp\\MultifactorAuthentication\\Database\\Seeders\\": "database/seeders/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "canyon-gbs/organization",
+            "version": "1.0",
+            "dist": {
+                "type": "path",
+                "url": "app-modules/organization",
+                "reference": "47dc186d0dc8e050f3977b4e1e826babedbdf8f2"
+            },
+            "require": {
+                "filament/filament": "^5.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "AdvisingApp\\Organization\\Providers\\OrganizationServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "AdvisingApp\\Organization\\": "src/",
+                    "AdvisingApp\\Organization\\Tests\\": "tests/",
+                    "AdvisingApp\\Organization\\Database\\Factories\\": "database/factories/",
+                    "AdvisingApp\\Organization\\Database\\Seeders\\": "database/seeders/"
                 }
             },
             "license": [
@@ -11158,7 +11194,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-19T10:31:11+00:00"
+            "time": "2026-11-19T10:31:11+00:00",
+            "published-time": "2026-11-19T10:31:27+00:00"
         },
         {
             "name": "pragmarx/google2fa",
@@ -14986,7 +15023,7 @@
         },
         {
             "name": "squirephp/countries",
-            "version": "v3.12.0",
+            "version": "v3.12.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/squirephp/countries.git",
@@ -15036,11 +15073,12 @@
                 "issues": "https://github.com/squirephp/squire/issues",
                 "source": "https://github.com/squirephp/squire"
             },
-            "time": "2026-03-19T09:25:25+00:00"
+            "time": "2026-03-19T09:25:25+00:00",
+            "published-time": "2026-11-24T12:00:27+00:00"
         },
         {
             "name": "squirephp/countries-en",
-            "version": "v3.12.0",
+            "version": "v3.12.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/squirephp/countries-en.git",
@@ -15090,11 +15128,12 @@
                 "issues": "https://github.com/squirephp/squire/issues",
                 "source": "https://github.com/squirephp/squire"
             },
-            "time": "2026-10-23T09:00:42+00:00"
+            "time": "2026-10-23T09:00:42+00:00",
+            "published-time": "2026-11-24T12:00:24+00:00"
         },
         {
             "name": "squirephp/model",
-            "version": "v3.12.0",
+            "version": "v3.12.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/squirephp/model.git",
@@ -15144,11 +15183,12 @@
                 "issues": "https://github.com/squirephp/squire/issues",
                 "source": "https://github.com/squirephp/squire"
             },
-            "time": "2026-07-02T08:25:36+00:00"
+            "time": "2026-07-02T08:25:36+00:00",
+            "published-time": "2026-11-24T12:00:19+00:00"
         },
         {
             "name": "squirephp/repository",
-            "version": "v3.12.0",
+            "version": "v3.12.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/squirephp/repository.git",
@@ -15199,11 +15239,12 @@
                 "issues": "https://github.com/squirephp/squire/issues",
                 "source": "https://github.com/squirephp/squire"
             },
-            "time": "2026-03-19T09:25:23+00:00"
+            "time": "2026-03-19T09:25:23+00:00",
+            "published-time": "2026-11-24T12:00:34+00:00"
         },
         {
             "name": "squirephp/rule",
-            "version": "v3.12.0",
+            "version": "v3.12.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/squirephp/rule.git",
@@ -15246,7 +15287,8 @@
                 "issues": "https://github.com/squirephp/squire/issues",
                 "source": "https://github.com/squirephp/squire"
             },
-            "time": "2026-03-19T09:25:37+00:00"
+            "time": "2026-03-19T09:25:37+00:00",
+            "published-time": "2026-11-24T12:00:19+00:00"
         },
         {
             "name": "staudenmeir/eloquent-has-many-deep",
@@ -18995,16 +19037,16 @@
         },
         {
             "name": "twilio/sdk",
-            "version": "8.14.0",
+            "version": "8.14.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/twilio/twilio-php.git",
-                "reference": "481281c74d44aac21e045792ef28b8af69f75686"
+                "reference": "5c40955d6591ce4276fd423da8d4b6fb45fe4a7b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/twilio/twilio-php/zipball/481281c74d44aac21e045792ef28b8af69f75686",
-                "reference": "481281c74d44aac21e045792ef28b8af69f75686",
+                "url": "https://api.github.com/repos/twilio/twilio-php/zipball/5c40955d6591ce4276fd423da8d4b6fb45fe4a7b",
+                "reference": "5c40955d6591ce4276fd423da8d4b6fb45fe4a7b",
                 "shasum": ""
             },
             "require": {
@@ -19043,9 +19085,10 @@
             ],
             "support": {
                 "issues": "https://github.com/twilio/twilio-php/issues",
-                "source": "https://github.com/twilio/twilio-php/tree/8.14.0"
+                "source": "https://github.com/twilio/twilio-php/tree/8.14.1"
             },
-            "time": "2026-11-05T07:54:55+00:00"
+            "time": "2026-11-17T09:50:22+00:00",
+            "published-time": "2026-11-17T09:55:44+00:00"
         },
         {
             "name": "ueberdosis/tiptap-php",
@@ -20054,16 +20097,16 @@
         },
         {
             "name": "friendsofphp/php-cs-fixer",
-            "version": "v3.95.30",
+            "version": "v3.95.32",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer.git",
-                "reference": "e85cafc4d861c122839d5409eda3325ac0ec0300"
+                "reference": "c12acc751f4039935429057f1fadf0e5f62601c1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHP-CS-Fixer/PHP-CS-Fixer/zipball/e85cafc4d861c122839d5409eda3325ac0ec0300",
-                "reference": "e85cafc4d861c122839d5409eda3325ac0ec0300",
+                "url": "https://api.github.com/repos/PHP-CS-Fixer/PHP-CS-Fixer/zipball/c12acc751f4039935429057f1fadf0e5f62601c1",
+                "reference": "c12acc751f4039935429057f1fadf0e5f62601c1",
                 "shasum": ""
             },
             "require": {
@@ -20146,7 +20189,7 @@
             ],
             "support": {
                 "issues": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/issues",
-                "source": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/tree/v3.95.30"
+                "source": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/tree/v3.95.32"
             },
             "funding": [
                 {
@@ -20154,7 +20197,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-09T14:32:19+00:00"
+            "time": "2026-11-17T18:09:13+00:00",
+            "published-time": "2026-11-17T18:09:33+00:00"
         },
         {
             "name": "hamcrest/hamcrest-php",

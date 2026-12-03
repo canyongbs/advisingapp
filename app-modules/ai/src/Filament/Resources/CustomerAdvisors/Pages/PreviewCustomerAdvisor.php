@@ -38,7 +38,6 @@ namespace AdvisingApp\Ai\Filament\Resources\CustomerAdvisors\Pages;
 
 use AdvisingApp\Ai\Filament\Resources\CustomerAdvisors\CustomerAdvisorResource;
 use AdvisingApp\Ai\Models\CustomerAdvisor;
-use App\Features\LlamaParseLinkParsingFeature;
 use App\Models\User;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Database\Eloquent\Builder;
@@ -74,12 +73,6 @@ class PreviewCustomerAdvisor extends ViewRecord
 
         assert($advisor instanceof CustomerAdvisor);
 
-        if (! LlamaParseLinkParsingFeature::active()) {
-            // TODO: Cleanup Task (llamaparse-link-parsing): delete this whole `if` block, as the file check is repeated below.
-            return $this->hasFailedFiles($advisor)
-                || $advisor->links()->whereNull('parsing_results')->where('updated_at', '<', now()->subHour())->exists();
-        }
-
         // A link that still has content keeps the advisor usable, even when refreshing it failed.
         return $this->hasFailedFiles($advisor)
             || $advisor->links()
@@ -97,12 +90,6 @@ class PreviewCustomerAdvisor extends ViewRecord
         $advisor = $this->getRecord();
 
         assert($advisor instanceof CustomerAdvisor);
-
-        if (! LlamaParseLinkParsingFeature::active()) {
-            // TODO: Cleanup Task (llamaparse-link-parsing): delete this whole `if` block, as the file check is repeated below.
-            return $this->hasProcessingFiles($advisor)
-                || $advisor->links()->whereNull('parsing_results')->where('updated_at', '>=', now()->subHour())->exists();
-        }
 
         // A link without content is still being learned while its parse job runs, or while it waits to be submitted.
         return $this->hasProcessingFiles($advisor)

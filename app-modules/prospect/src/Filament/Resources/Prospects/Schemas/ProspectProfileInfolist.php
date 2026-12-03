@@ -36,17 +36,21 @@
 
 namespace AdvisingApp\Prospect\Filament\Resources\Prospects\Schemas;
 
-use AdvisingApp\Prospect\Filament\Resources\Prospects\ProspectResource;
+use AdvisingApp\Organization\Filament\Support\OrganizationArchivedName;
+use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectAddress;
 use AdvisingApp\Prospect\Models\ProspectEmailAddress;
 use AdvisingApp\Prospect\Models\ProspectPhoneNumber;
+use App\Enums\Feature;
+use App\Features\OrganizationFeature;
 use App\Infolists\Components\Subsection;
-use Filament\Actions\Action;
+use Filament\Actions\EditAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class ProspectProfileInfolist
@@ -58,6 +62,15 @@ class ProspectProfileInfolist
                 Section::make('Profile Information')
                     ->schema([
                         Subsection::make([
+                            TextEntry::make('organization.name')
+                                ->label('Organization')
+                                ->placeholder('N/A')
+                                ->formatStateUsing(function (Prospect $record, string $state): string | View {
+                                    assert($record->organization instanceof Organization);
+
+                                    return OrganizationArchivedName::format($record->organization, $state);
+                                })
+                                ->visible(fn (): bool => OrganizationFeature::active() && Gate::check(Feature::OrganizationSupport->getGateName())),
                             TextEntry::make('tags.name')
                                 ->label('Tags')
                                 ->badge()
@@ -115,8 +128,11 @@ class ProspectProfileInfolist
                     ])
                     ->extraAttributes(['class' => 'fi-section-has-subsections'])
                     ->headerActions([
-                        Action::make('edit')
-                            ->url(fn (): string => ProspectResource::getUrl('edit', ['record' => $schema->getRecord()]))
+                        EditAction::make()
+                            ->modal()
+                            ->slideOver()
+                            ->schema(fn (Schema $schema): Schema => EditProspectForm::configure($schema))
+                            ->after(fn (Prospect $record): Prospect => $record->refresh())
                             ->visible(auth()->user()->can('update', $schema->getRecord())),
                     ]),
             ]);

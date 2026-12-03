@@ -40,7 +40,6 @@ use AdvisingApp\MeetingCenter\Models\BookingGroup;
 use AdvisingApp\MeetingCenter\Models\Calendar;
 use AdvisingApp\MeetingCenter\Tests\Tenant\Filament\Resources\BookingGroups\Pages\RequestFactory\CreateBookingGroupRequestFactory;
 use AdvisingApp\Team\Models\Department;
-use App\Features\BookingGroupNameCitextFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Authenticatable;
 use App\Models\User;
@@ -281,18 +280,4 @@ it('allows creating a booking group whose name is freed up by a soft-deleted boo
         'name' => 'advising team',
         'deleted_at' => null,
     ]);
-});
-
-it('rejects creating a booking group with a soft-deleted name before the citext migration activates', function (): void {
-    asSuperAdmin();
-
-    BookingGroupNameCitextFeature::deactivate();
-
-    $deletedBookingGroup = BookingGroup::factory()->create(['name' => 'Advising Team']);
-    DB::table('booking_groups')->where('id', $deletedBookingGroup->getKey())->update(['deleted_at' => now()]);
-
-    Livewire::test(CreateBookingGroup::class)
-        ->fillForm(['name' => 'advising team'])
-        ->call('create')
-        ->assertHasFormErrors(['name' => 'unique']);
 });

@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Prospect\Database\Seeders\ProspectStatusSeeder;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Actions\ConvertToStudent;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Actions\DisassociateStudent;
@@ -49,6 +50,7 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\seed;
+use function Tests\asSuperAdmin;
 
 // TODO: Write EditProspect page tests
 //test('A successful action on the EditProspect page', function () {});
@@ -245,4 +247,53 @@ test('the convert action does not offer archived students', function (): void {
 
             return true;
         });
+});
+
+it('can change the organization of a prospect', function (?string $organizationId): void {
+    asSuperAdmin();
+
+    $prospect = Prospect::factory()->for(Organization::factory())->create();
+
+    Livewire::test(EditProspect::class, ['record' => $prospect->getRouteKey()])
+        ->fillForm(['organization_id' => $organizationId])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($prospect->refresh()->organization_id)->toBe($organizationId);
+})->with([
+    'to another organization' => fn (): string => Organization::factory()->create()->getKey(),
+    'to no organization' => [null],
+]);
+
+it('affiliates an unaffiliated prospect with the organization matching its email address when edited', function (): void {
+    asSuperAdmin();
+
+    $organization = Organization::factory()->create(['domains' => [['domain' => 'acme.edu']]]);
+
+    $prospect = Prospect::factory()->create();
+    $prospect->primaryEmailAddress->update(['address' => 'person@acme.edu']);
+
+    Livewire::test(EditProspect::class, ['record' => $prospect->getRouteKey()])
+        ->fillForm(['preferred' => 'Updated'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($prospect->refresh()->organization_id)->toBe($organization->getKey());
+});
+
+it('keeps the organization chosen when editing a prospect with an email address matching another organization', function (): void {
+    asSuperAdmin();
+
+    Organization::factory()->create(['domains' => [['domain' => 'acme.edu']]]);
+    $organization = Organization::factory()->create();
+
+    $prospect = Prospect::factory()->create();
+    $prospect->primaryEmailAddress->update(['address' => 'person@acme.edu']);
+
+    Livewire::test(EditProspect::class, ['record' => $prospect->getRouteKey()])
+        ->fillForm(['organization_id' => $organization->getKey()])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($prospect->refresh()->organization_id)->toBe($organization->getKey());
 });
