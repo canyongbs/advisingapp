@@ -1,0 +1,32 @@
+name: PR Checks
+
+# Stack policy, No hold label and the readable-lines comment for Reviewable Slices.
+# See https://github.com/canyongbs/common/blob/main/docs/references/pr-checks.md
+
+on:
+    pull_request:
+        types: [opened, reopened, synchronize, edited, labeled, unlabeled, ready_for_review]
+    merge_group:
+        types: [checks_requested]
+
+permissions: {}
+
+# Only runs for the same kind of event cancel each other, so adding a label does not cancel a push's size comment.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event.action }}
+    cancel-in-progress: true
+
+jobs:
+    policy:
+        name: PR Policy
+        uses: canyongbs/common/.github/workflows/pr-policy.yml@1e6e69f28cb2baa8451b789c55a4cd2cfdfc6958 # 2.49.0
+        permissions:
+            contents: read # compare commits
+            pull-requests: read # read stacks and labels
+
+    size:
+        name: PR Size
+        uses: canyongbs/common/.github/workflows/pr-size.yml@1e6e69f28cb2baa8451b789c55a4cd2cfdfc6958 # 2.49.0
+        permissions:
+            contents: read # fetch the pull request's commits
+            pull-requests: write # create or update the size comment
