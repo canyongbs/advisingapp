@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8099f0d82e77f54d386554cc1a1700d1",
+    "content-hash": "ac9442d4562cf11947bdf3af9f312bea",
     "packages": [
         {
             "name": "ably/ably-php",
@@ -19475,70 +19475,6 @@
             },
             "time": "2026-11-15T13:41:13+00:00",
             "published-time": "2026-11-15T13:41:42+00:00"
-        },
-        {
-            "name": "ysfkaya/filament-phone-input",
-            "version": "v4.2.6",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/ysfkaya/filament-phone-input.git",
-                "reference": "5c41312a95e488e5d9c8f9de871859425a899305"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/ysfkaya/filament-phone-input/zipball/5c41312a95e488e5d9c8f9de871859425a899305",
-                "reference": "5c41312a95e488e5d9c8f9de871859425a899305",
-                "shasum": ""
-            },
-            "require": {
-                "filament/filament": "^4.0|^5.0",
-                "php": "^8.2",
-                "propaganistas/laravel-phone": "^6.0",
-                "spatie/laravel-package-tools": "^1.92"
-            },
-            "require-dev": {
-                "laravel/pint": "^1.0",
-                "nunomaduro/collision": "^8.1",
-                "nunomaduro/larastan": "^3.0",
-                "orchestra/testbench-dusk": "^10.0",
-                "pestphp/pest": "^3.0|^4.0",
-                "pestphp/pest-plugin-arch": "^3.0|^4.0",
-                "pestphp/pest-plugin-laravel": "^3.0|^4.0",
-                "pestphp/pest-plugin-livewire": "^3.0|^4.0",
-                "phpstan/extension-installer": "^1.1",
-                "phpstan/phpstan-deprecation-rules": "^2.0",
-                "phpstan/phpstan-phpunit": "^2.0"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Ysfkaya\\FilamentPhoneInput\\FilamentPhoneInputServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Ysfkaya\\FilamentPhoneInput\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "description": "A phone input component for Laravel Filament",
-            "homepage": "https://github.com/ysfkaya/filament-phone-input",
-            "keywords": [
-                "filament",
-                "intl-tel-input",
-                "laravel",
-                "phone-input"
-            ],
-            "support": {
-                "issues": "https://github.com/ysfkaya/filament-phone-input/issues",
-                "source": "https://github.com/ysfkaya/filament-phone-input/tree/v4.2.6"
-            },
-            "time": "2026-10-27T13:25:34+00:00"
         }
     ],
     "packages-dev": [
