@@ -79,6 +79,8 @@ use App\Observers\UserObserver;
 use App\Settings\LicenseSettings;
 use App\Support\HasAdvancedFilter;
 use BackedEnum;
+use CanyonGBS\Common\BrowserNotifications\Concerns\HasBrowserNotificationSubscriptions;
+use CanyonGBS\Common\BrowserNotifications\Contracts\ReceivesBrowserNotifications;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
@@ -115,7 +117,7 @@ use Staudenmeir\EloquentHasManyDeep\HasRelationships;
  */
 #[ObservedBy([UserObserver::class])]
 
-class User extends Authenticatable implements HasLocalePreference, FilamentUser, Auditable, HasMedia, HasAvatar, CanBeNotified, HasFilamentResource
+class User extends Authenticatable implements HasLocalePreference, FilamentUser, Auditable, HasMedia, HasAvatar, CanBeNotified, HasFilamentResource, ReceivesBrowserNotifications
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory;
@@ -135,6 +137,7 @@ class User extends Authenticatable implements HasLocalePreference, FilamentUser,
 
     use NotifiableViaSms;
     use MultifactorAuthenticatable;
+    use HasBrowserNotificationSubscriptions;
 
     protected $hidden = [
         'remember_token',
