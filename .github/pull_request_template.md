@@ -12,7 +12,7 @@
 
 > A deployment step could be a command that needs to be executed or an ENV key that needs to be added, for example.
 >
-> If yes, please replace this block with a description of the deployment steps required.
+> If yes, please replace this block with a description of the deployment steps required and apply the `Deployment Steps` label to the PR.
 > If no, please replace this block with "No".
 
 ### Cleanup Tasks
