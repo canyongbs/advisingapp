@@ -19,14 +19,14 @@ concurrency:
 jobs:
     policy:
         name: PR Policy
-        uses: canyongbs/common/.github/workflows/pr-policy.yml@1e6e69f28cb2baa8451b789c55a4cd2cfdfc6958 # 2.49.0
+        uses: canyongbs/common/.github/workflows/pr-policy.yml@207a436324f718c0c3c02123e10af9047fcf233a # 2.50.0
         permissions:
             contents: read # compare commits
             pull-requests: read # read stacks and labels
 
     size:
         name: PR Size
-        uses: canyongbs/common/.github/workflows/pr-size.yml@1e6e69f28cb2baa8451b789c55a4cd2cfdfc6958 # 2.49.0
+        uses: canyongbs/common/.github/workflows/pr-size.yml@207a436324f718c0c3c02123e10af9047fcf233a # 2.50.0
         permissions:
             contents: read # fetch the pull request's commits
             pull-requests: write # create or update the size comment
