@@ -39,7 +39,6 @@ namespace AdvisingApp\CareTeam\Filament\Resources\ProspectCareTeamRoles\Pages;
 use AdvisingApp\CareTeam\Filament\Resources\ProspectCareTeamRoles\ProspectCareTeamRoleResource;
 use AdvisingApp\CareTeam\Models\CareTeamRole;
 use App\Enums\CareTeamRoleType;
-use App\Features\CareTeamRoleNameCitextFeature;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -58,12 +57,9 @@ class EditProspectCareTeamRole extends EditRecord
                 TextInput::make('name')
                     ->required()
                     ->string()
-                    // TODO: Cleanup Task (care-team-role-name-citext) - replace the modifyRuleUsing closure with a plain $rule->where('type', ...)->withoutTrashed()
                     ->unique(
                         ignoreRecord: true,
-                        modifyRuleUsing: fn (Unique $rule): Unique => CareTeamRoleNameCitextFeature::active()
-                            ? $rule->where('type', CareTeamRoleType::Prospect->value)->withoutTrashed()
-                            : $rule,
+                        modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('type', CareTeamRoleType::Prospect->value)->withoutTrashed(),
                     ),
                 Toggle::make('is_default')
                     ->label('Default')

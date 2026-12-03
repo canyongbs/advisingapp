@@ -38,7 +38,6 @@ namespace AdvisingApp\Consent\Filament\Resources\ConsentAgreements\Pages;
 
 use AdvisingApp\Consent\Enums\ConsentAgreementType;
 use AdvisingApp\Consent\Filament\Resources\ConsentAgreements\ConsentAgreementResource;
-use App\Features\ConsentAgreementTitleCitextFeature;
 use App\Filament\Tables\Columns\IdColumn;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -70,9 +69,7 @@ class ListConsentAgreements extends ListRecords
                     ->maxLength(255)
                     ->unique(
                         ignoreRecord: true,
-                        modifyRuleUsing: fn (Unique $rule): Unique => ConsentAgreementTitleCitextFeature::active()
-                            ? $rule->withoutTrashed()
-                            : $rule,
+                        modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed(),
                     ),
                 Fieldset::make('Content')
                     ->schema([

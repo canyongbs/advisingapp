@@ -34,45 +34,34 @@
 </COPYRIGHT>
 */
 
-use App\Features\LlamaParseLinkParsingFeature;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
 use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
 use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
-// TODO: Cleanup Task (llamaparse-link-parsing): remove the `LlamaParseLinkParsingFeature` activation and deactivation, and the `DB::transaction()` around them, but keep the schema changes.
 return new class () extends Migration {
     public function up(): void
     {
-        DB::transaction(function (): void {
-            foreach (['customer_advisor_links', 'ai_assistant_links'] as $tableName) {
-                Schema::table($tableName, function (Blueprint $table): void {
-                    $table->string('parsing_job_id')->nullable()->index();
-                    $table->timestamp('parsing_started_at')->nullable();
-                    $table->timestamp('parsing_last_checked_at')->nullable();
-                    $table->timestamp('parsing_failed_at')->nullable();
-                });
-            }
-
-            LlamaParseLinkParsingFeature::activate();
-        });
+        foreach (['customer_advisor_links', 'ai_assistant_links'] as $tableName) {
+            Schema::table($tableName, function (Blueprint $table): void {
+                $table->string('parsing_job_id')->nullable()->index();
+                $table->timestamp('parsing_started_at')->nullable();
+                $table->timestamp('parsing_last_checked_at')->nullable();
+                $table->timestamp('parsing_failed_at')->nullable();
+            });
+        }
     }
 
     public function down(): void
     {
-        DB::transaction(function (): void {
-            LlamaParseLinkParsingFeature::deactivate();
-
-            foreach (['customer_advisor_links', 'ai_assistant_links'] as $tableName) {
-                Schema::table($tableName, function (Blueprint $table): void {
-                    $table->dropColumn([
-                        'parsing_job_id',
-                        'parsing_started_at',
-                        'parsing_last_checked_at',
-                        'parsing_failed_at',
-                    ]);
-                });
-            }
-        });
+        foreach (['customer_advisor_links', 'ai_assistant_links'] as $tableName) {
+            Schema::table($tableName, function (Blueprint $table): void {
+                $table->dropColumn([
+                    'parsing_job_id',
+                    'parsing_started_at',
+                    'parsing_last_checked_at',
+                    'parsing_failed_at',
+                ]);
+            });
+        }
     }
 };

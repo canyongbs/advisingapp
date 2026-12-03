@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Enums\AiModel;
 use AdvisingApp\Ai\Events\Advisors\AdvisorThreadRenamed;
 use AdvisingApp\Ai\Jobs\Advisors\GenerateAiThreadName;
@@ -49,7 +48,6 @@ use function Tests\asSuperAdmin;
 
 $createNamingTestThread = function (): AiThread {
     $assistant = AiAssistant::factory()->create([
-        'application' => AiAssistantApplication::Test,
         'is_default' => true,
         'model' => AiModel::Test,
     ]);

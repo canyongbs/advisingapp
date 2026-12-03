@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Pages\CreateProspect;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\ProspectResource;
 use AdvisingApp\Prospect\Models\Prospect;
@@ -52,6 +53,8 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
 use function PHPUnit\Framework\assertCount;
+use function Tests\asSuperAdmin;
+use function Tests\setOrganizationSupportEnabled;
 
 // TODO: Write CreateProspect page tests
 //test('A successful action on the CreateProspect page', function () {});
@@ -204,4 +207,63 @@ it('can create a prospect with an address', function (): void {
     expect($address->country)->toBe('US');
 
     $undoRepeaterFake();
+});
+
+it('can create a prospect with an organization', function (): void {
+    asSuperAdmin();
+
+    $organization = Organization::factory()->create();
+
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateProspect::class)
+        ->fillForm([
+            ...CreateProspectRequestFactory::new()->create(),
+            'organization_id' => $organization->getKey(),
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $undoRepeaterFake();
+
+    expect(Prospect::query()->sole()->organization_id)->toBe($organization->getKey());
+});
+
+it('affiliates a new prospect with the organization matching its email address', function (): void {
+    asSuperAdmin();
+
+    $organization = Organization::factory()->create(['domains' => [['domain' => 'acme.edu']]]);
+
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateProspect::class)
+        ->fillForm([
+            ...CreateProspectRequestFactory::new()->create(),
+            'emailAddresses' => [['address' => 'person@acme.edu', 'type' => 'Work']],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $undoRepeaterFake();
+
+    expect(Prospect::query()->sole()->organization_id)->toBe($organization->getKey());
+});
+
+it('hides the organization field when organization support is disabled', function (): void {
+    setOrganizationSupportEnabled(false);
+
+    asSuperAdmin();
+
+    Livewire::test(CreateProspect::class)
+        ->assertFormFieldHidden('organization_id');
+});
+
+it('hides the organization field without the `organization.view-any` permission', function (): void {
+    $user = User::factory()->licensed(Prospect::getLicenseType())->create();
+    $user->givePermissionTo(['prospect.view-any', 'prospect.create']);
+
+    actingAs($user);
+
+    Livewire::test(CreateProspect::class)
+        ->assertFormFieldHidden('organization_id');
 });

@@ -40,7 +40,6 @@ use AdvisingApp\MeetingCenter\Enums\BookingGroupBookWith;
 use AdvisingApp\MeetingCenter\Filament\Pages\SharedCalendar;
 use AdvisingApp\MeetingCenter\Filament\Resources\BookingGroups\BookingGroupResource;
 use AdvisingApp\Team\Models\Department;
-use App\Features\BookingGroupNameCitextFeature;
 use App\Filament\Forms\Components\DailyHoursRepeater;
 use App\Filament\Forms\Components\DurationInput;
 use App\Filament\Forms\Components\UserSelect;
@@ -86,9 +85,7 @@ class CreateBookingGroup extends CreateRecord
                         ->string()
                         ->maxLength(255)
                         ->unique(
-                            modifyRuleUsing: fn (Unique $rule): Unique => BookingGroupNameCitextFeature::active()
-                                ? $rule->withoutTrashed()
-                                : $rule,
+                            modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed(),
                         )
                         ->live(onBlur: true)
                         ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {

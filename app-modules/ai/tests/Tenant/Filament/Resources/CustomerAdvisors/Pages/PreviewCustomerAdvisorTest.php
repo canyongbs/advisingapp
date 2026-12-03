@@ -40,7 +40,6 @@ use AdvisingApp\Ai\Filament\Resources\CustomerAdvisors\Pages\PreviewCustomerAdvi
 use AdvisingApp\Ai\Models\CustomerAdvisor;
 use AdvisingApp\Ai\Models\CustomerAdvisorFile;
 use AdvisingApp\Ai\Models\CustomerAdvisorLink;
-use App\Features\LlamaParseLinkParsingFeature;
 use App\Settings\LicenseSettings;
 use Livewire\Livewire;
 
@@ -151,20 +150,6 @@ it('shows the advisor as failed when a file submitted to V1 was not parsed withi
         'file_id' => '3b0b1f7e-2c6a-4f43-9d5f-1d2a2b7f9c10',
         'parsing_results' => null,
         'created_at' => now()->subHours(2),
-    ]));
-
-    expect($page->isFailed())->toBeTrue()
-        ->and($page->isProcessing())->toBeFalse();
-});
-
-// TODO: Cleanup Task (llamaparse-link-parsing): remove this test along with the feature flag.
-it('judges links by when they were last updated while LlamaParse link parsing is inactive', function () use ($previewAdvisorWithLink): void {
-    LlamaParseLinkParsingFeature::deactivate();
-
-    $page = $previewAdvisorWithLink(fn (CustomerAdvisorLinkFactory $factory): CustomerAdvisorLinkFactory => $factory->state([
-        'parsing_results' => null,
-        'created_at' => now()->subMinutes(10),
-        'updated_at' => now()->subHours(2),
     ]));
 
     expect($page->isFailed())->toBeTrue()

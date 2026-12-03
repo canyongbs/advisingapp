@@ -39,7 +39,6 @@ namespace AdvisingApp\CareTeam\Filament\Resources\StudentCareTeamRoles\Pages;
 use AdvisingApp\CareTeam\Filament\Resources\StudentCareTeamRoles\StudentCareTeamRoleResource;
 use AdvisingApp\CareTeam\Models\CareTeamRole;
 use App\Enums\CareTeamRoleType;
-use App\Features\CareTeamRoleNameCitextFeature;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Pages\CreateRecord;
@@ -63,12 +62,8 @@ class CreateStudentCareTeamRole extends CreateRecord
                 TextInput::make('name')
                     ->required()
                     ->string()
-                    // TODO: Cleanup Task (care-team-role-name-citext) - replace the when() with a plain ->unique(modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('type', CareTeamRoleType::Student->value)->withoutTrashed())
-                    ->when(
-                        CareTeamRoleNameCitextFeature::active(),
-                        fn (TextInput $field): TextInput => $field->unique(
-                            modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('type', CareTeamRoleType::Student->value)->withoutTrashed(),
-                        ),
+                    ->unique(
+                        modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('type', CareTeamRoleType::Student->value)->withoutTrashed(),
                     ),
                 Toggle::make('is_default')
                     ->label('Default')
