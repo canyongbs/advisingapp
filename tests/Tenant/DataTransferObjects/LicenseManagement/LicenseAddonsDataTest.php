@@ -37,8 +37,8 @@
 use App\DataTransferObjects\LicenseManagement\LicenseAddonsData;
 
 describe('enterprise ai', function (): void {
-    it('enables `enterpriseAi` when the addon is missing', function (): void {
-        expect(LicenseAddonsData::from(['onlineForms' => true])->enterpriseAi)->toBeTrue();
+    it('disables `enterpriseAi` when the addon is missing', function (): void {
+        expect(LicenseAddonsData::from(['onlineForms' => true])->enterpriseAi)->toBeFalse();
     });
 
     it('keeps `enterpriseAi` as provided', function (bool $isEnterpriseAiEnabled): void {
