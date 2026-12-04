@@ -448,3 +448,50 @@ describe('effective roles', function (): void {
             ->and(User::query()->role($role)->whereKey($user->getKey())->exists())->toBeFalse();
     });
 });
+
+describe('push subscriptions', function (): void {
+    it('stores a push subscription for the user on the tenant connection', function (): void {
+        $user = User::factory()->create();
+
+        expect($user->pushSubscriptions()->count())->toBe(0);
+
+        $subscription = $user->updatePushSubscription(
+            endpoint: 'https://push.test/endpoint/abc',
+            key: 'p256dh-key',
+            token: 'auth-token',
+        );
+
+        expect($subscription->getConnectionName())->toBe('tenant')
+            ->and($subscription->subscribable_id)->toBe($user->getKey())
+            ->and($subscription->subscribable_type)->toBe($user->getMorphClass())
+            ->and($user->pushSubscriptions()->count())->toBe(1);
+
+        assertDatabaseHas('push_subscriptions', [
+            'subscribable_id' => $user->getKey(),
+            'subscribable_type' => $user->getMorphClass(),
+            'endpoint' => 'https://push.test/endpoint/abc',
+        ], 'tenant');
+    });
+
+    it('replaces an existing subscription for the same endpoint', function (): void {
+        $user = User::factory()->create();
+
+        $user->updatePushSubscription(endpoint: 'https://push.test/endpoint/abc', key: 'first');
+        $user->updatePushSubscription(endpoint: 'https://push.test/endpoint/abc', key: 'second');
+
+        expect($user->pushSubscriptions()->count())->toBe(1)
+            ->and($user->pushSubscriptions()->first()->public_key)->toBe('second');
+    });
+
+    it('deletes a push subscription by endpoint', function (): void {
+        $user = User::factory()->create();
+
+        $user->updatePushSubscription(endpoint: 'https://push.test/endpoint/abc');
+
+        expect($user->pushSubscriptions()->count())->toBe(1);
+
+        $user->deletePushSubscription('https://push.test/endpoint/abc');
+
+        expect($user->pushSubscriptions()->count())->toBe(0);
+    });
+});
