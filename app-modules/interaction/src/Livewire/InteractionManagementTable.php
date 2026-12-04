@@ -73,8 +73,8 @@ abstract class InteractionManagementTable extends Component implements HasAction
         $settings = app(InteractionManagementSettings::class);
 
         $this->form->fill([
-            $tab->getSettingName('enabled') => $settings->{$tab->getSettingName('enabled')},
-            $tab->getSettingName('required') => $settings->{$tab->getSettingName('required')},
+            $tab->getEnabledSettingName() => $settings->{$tab->getEnabledSettingName()},
+            $tab->getRequiredSettingName() => $settings->{$tab->getRequiredSettingName()},
         ]);
     }
 
@@ -90,7 +90,7 @@ abstract class InteractionManagementTable extends Component implements HasAction
         $settings = app(InteractionManagementSettings::class);
 
         return view('interaction::livewire.interaction-management-table', [
-            'isEnabled' => $settings->{$tab->getSettingName('enabled')},
+            'isEnabled' => $settings->{$tab->getEnabledSettingName()},
             'disabledMessage' => "{$tab->getLabel()} are currently hidden from all interactions (create, edit, view, and list). Enable the feature above to make " . Str::lower($tab->getLabel()) . ' available again.',
         ]);
     }

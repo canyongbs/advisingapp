@@ -58,8 +58,8 @@ class InteractionManagementSettingsForm
         $singular = $tab->getSingularLabel();
         $plural = $tab->getLabel();
         $pluralLowercase = Str::lower($plural);
-        $enabledName = $tab->getSettingName('enabled');
-        $requiredName = $tab->getSettingName('required');
+        $enabledName = $tab->getEnabledSettingName();
+        $requiredName = $tab->getRequiredSettingName();
 
         return $schema
             ->components([

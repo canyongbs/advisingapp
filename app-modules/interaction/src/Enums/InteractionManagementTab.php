@@ -44,7 +44,6 @@ use AdvisingApp\Interaction\Filament\Resources\InteractionStatuses\InteractionSt
 use AdvisingApp\Interaction\Filament\Resources\InteractionTypes\InteractionTypeResource;
 use Filament\Resources\Resource;
 use Filament\Support\Contracts\HasLabel;
-use Illuminate\Support\Str;
 
 enum InteractionManagementTab: string implements HasLabel
 {
@@ -105,10 +104,32 @@ enum InteractionManagementTab: string implements HasLabel
     }
 
     /**
-     * The property name used by the `InteractionManagementSettings` class, e.g. `is_driver_enabled`.
+     * The `InteractionManagementSettings` property that turns this feature on or off.
      */
-    public function getSettingName(string $suffix): string
+    public function getEnabledSettingName(): string
     {
-        return 'is_' . Str::lower($this->getSingularLabel()) . '_' . $suffix;
+        return match ($this) {
+            self::Initiatives => 'is_initiative_enabled',
+            self::Drivers => 'is_driver_enabled',
+            self::Outcomes => 'is_outcome_enabled',
+            self::Relations => 'is_relation_enabled',
+            self::Statuses => 'is_status_enabled',
+            self::Types => 'is_type_enabled',
+        };
+    }
+
+    /**
+     * The `InteractionManagementSettings` property that makes this feature mandatory on interactions.
+     */
+    public function getRequiredSettingName(): string
+    {
+        return match ($this) {
+            self::Initiatives => 'is_initiative_required',
+            self::Drivers => 'is_driver_required',
+            self::Outcomes => 'is_outcome_required',
+            self::Relations => 'is_relation_required',
+            self::Statuses => 'is_status_required',
+            self::Types => 'is_type_required',
+        };
     }
 }
