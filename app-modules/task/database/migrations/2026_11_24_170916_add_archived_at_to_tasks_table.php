@@ -34,33 +34,22 @@
 </COPYRIGHT>
 */
 
-use App\Features\TaskArchivingFeature;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
 use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
 use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
-// TODO: Cleanup Task (task-archiving): remove the `TaskArchivingFeature` activation and deactivation, and the `DB::transaction()` around them, but keep the schema change.
 return new class () extends Migration {
     public function up(): void
     {
-        DB::transaction(function (): void {
-            Schema::table('tasks', function (Blueprint $table): void {
-                $table->timestamp('archived_at')->nullable();
-            });
-
-            TaskArchivingFeature::activate();
+        Schema::table('tasks', function (Blueprint $table): void {
+            $table->timestamp('archived_at')->nullable();
         });
     }
 
     public function down(): void
     {
-        DB::transaction(function (): void {
-            TaskArchivingFeature::deactivate();
-
-            Schema::table('tasks', function (Blueprint $table): void {
-                $table->dropColumn('archived_at');
-            });
+        Schema::table('tasks', function (Blueprint $table): void {
+            $table->dropColumn('archived_at');
         });
     }
 };
