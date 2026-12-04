@@ -40,7 +40,6 @@ use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Authorization\Models\License;
 use AdvisingApp\Authorization\Models\Role;
 use AdvisingApp\Team\Models\Department;
-use App\Features\UserGroupsFeature;
 use App\Filament\Imports\UserImporter;
 use App\Filament\Resources\Users\Actions\AssignDepartmentBulkAction;
 use App\Filament\Resources\Users\Actions\AssignLicensesBulkAction;
@@ -148,8 +147,6 @@ class ListUsers extends ListRecords
                     AssignDepartmentBulkAction::make()
                         ->visible(fn () => auth()->user()->can('user.*.update', User::class)),
                     AssignUserGroupsBulkAction::make()
-                        // TODO: Cleanup Task (user-groups-feature): remove feature-flag gating once User Groups is permanent.
-                        ->visible(fn (): bool => UserGroupsFeature::active())
                         ->authorize(fn (): bool => auth()->user()->can('user.*.update')),
                 ]),
             ])
@@ -252,15 +249,13 @@ class ListUsers extends ListRecords
                                 if ($isFilteringForNoRoles) {
                                     $query->orWhere(fn (Builder $query) => $query
                                         ->whereDoesntHave('roles')
-                                        // TODO: Cleanup Task (user-groups-feature): once the flag is removed, always exclude users with group roles.
-                                        ->when(UserGroupsFeature::active(), fn (Builder $query) => $query->whereDoesntHave('userGroups.roles')));
+                                        ->whereDoesntHave('userGroups.roles'));
                                 }
 
                                 if ($roleIds !== []) {
                                     $query->orWhere(fn (Builder $query) => $query
                                         ->whereHas('roles', fn (Builder $query) => $query->whereKey($roleIds))
-                                        // TODO: Cleanup Task (user-groups-feature): once the flag is removed, always include users with the roles through their groups.
-                                        ->when(UserGroupsFeature::active(), fn (Builder $query) => $query->orWhereHas('userGroups.roles', fn (Builder $query) => $query->whereKey($roleIds))));
+                                        ->orWhereHas('userGroups.roles', fn (Builder $query) => $query->whereKey($roleIds)));
                                 }
                             });
                         }

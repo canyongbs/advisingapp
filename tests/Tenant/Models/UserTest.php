@@ -37,7 +37,6 @@
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Authorization\Models\Role;
 use AdvisingApp\Authorization\Models\UserGroup;
-use App\Features\UserGroupsFeature;
 use App\Models\Authenticatable;
 use App\Models\Scopes\WithoutAnyAdmin;
 use App\Models\User;
@@ -424,27 +423,5 @@ describe('effective roles', function (): void {
             ->toBe([], 'These methods no longer exist in Spatie. Remove them from this list, and remove any override of them on `User`.')
             ->and(collect($overriddenOnUser)->reject(fn (string $method): bool => (new ReflectionMethod(User::class, $method))->class === User::class)->values()->all())
             ->toBe([], 'These methods must be overridden on `User` so that they respect roles inherited through groups.');
-    });
-
-    it('ignores group roles while the `UserGroupsFeature` is inactive', function (): void {
-        $role = Role::factory()->create();
-        $role->givePermissionTo('user_group.view-any');
-
-        $user = User::factory()->create();
-
-        $userGroup = UserGroup::factory()->create();
-        $userGroup->assignRole($role);
-        $userGroup->users()->attach($user);
-
-        expect($user->fresh()->hasRole($role))->toBeTrue();
-
-        UserGroupsFeature::deactivate();
-
-        $user = $user->fresh();
-        app(PermissionRegistrar::class)->forgetWildcardPermissionIndex($user);
-
-        expect($user->hasRole($role))->toBeFalse()
-            ->and($user->can('user_group.view-any'))->toBeFalse()
-            ->and(User::query()->role($role)->whereKey($user->getKey())->exists())->toBeFalse();
     });
 });

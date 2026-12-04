@@ -39,7 +39,6 @@ namespace AdvisingApp\Ai\Filament\Resources\Prompts\Pages;
 use AdvisingApp\Ai\Filament\Resources\Prompts\PromptResource;
 use AdvisingApp\Ai\Models\Prompt;
 use AdvisingApp\Authorization\Models\UserGroup;
-use App\Features\UserGroupsFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Authenticatable;
 use Filament\Forms\Components\Checkbox;
@@ -128,8 +127,7 @@ class CreatePrompt extends CreateRecord
                                 ->label('Groups')
                                 ->multiple()
                                 ->exists((new UserGroup())->getTable(), 'id')
-                                // TODO: Cleanup Task (user-groups-feature): once the flag is removed, always show group confidentiality selection when confidential.
-                                ->visible(fn (Get $get): mixed => UserGroupsFeature::active() && $get('is_confidential')),
+                                ->visible(fn (Get $get): mixed => $get('is_confidential')),
                         ])
                             ->columns(2)
                             ->columnSpanFull()

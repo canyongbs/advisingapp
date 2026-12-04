@@ -37,7 +37,6 @@
 namespace App\Filament\Resources\Users\Schemas\Components;
 
 use AdvisingApp\Authorization\Models\UserGroup;
-use App\Features\UserGroupsFeature;
 use Filament\Forms\Components\Select;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -55,10 +54,9 @@ class UserGroupsSelect
             ->searchable()
             ->multiple()
             ->preload()
-            // TODO: Cleanup Task (user-groups-feature): once the flag is removed, always show and hydrate the groups.
-            ->visible(fn (): bool => UserGroupsFeature::active() && (auth()->user()?->can('viewAny', UserGroup::class) ?? false))
+            ->visible(fn (): bool => auth()->user()?->can('viewAny', UserGroup::class) ?? false)
             ->loadStateFromRelationshipsUsing(function (Select $component): void {
-                if (UserGroupsFeature::active()) {
+                if ($component->isVisible()) {
                     $component->fillStateFromRelationship();
                 }
             });
