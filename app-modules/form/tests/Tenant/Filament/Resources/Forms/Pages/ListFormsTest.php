@@ -145,6 +145,31 @@ it('the duplicate action is gated by the create permission', function () use ($l
         ->assertTableActionVisible('Duplicate', $form);
 });
 
+it('only opens the duplicated form when the user can access it', function (array $permissions, ?string $tab) use ($listFormsTestUser): void {
+    $user = $listFormsTestUser();
+    $user->givePermissionTo('form.view-any', 'form.create', ...$permissions);
+
+    actingAs($user);
+
+    $form = Form::factory()->create();
+
+    $component = Livewire::test(ListForms::class)
+        ->callAction(TestAction::make('Duplicate')->table($form))
+        ->assertHasNoFormErrors();
+
+    $duplicatedForm = Form::query()->whereKeyNot($form->getKey())->firstOrFail();
+
+    match ($tab) {
+        null => $component->assertNoRedirect(),
+        '' => $component->assertRedirect(FormResource::getUrl('view', ['record' => $duplicatedForm])),
+        default => $component->assertRedirect(FormResource::getUrl('view', ['record' => $duplicatedForm, 'tab' => $tab])),
+    };
+})->with([
+    'without view or update permissions' => [[], null],
+    'with the view permission' => [['form.*.view'], ''],
+    'with the update permission' => [['form.*.update'], 'edit'],
+]);
+
 it('can duplicate a form its steps and its fields', function (): void {
     asSuperAdmin();
 
