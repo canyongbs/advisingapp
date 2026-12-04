@@ -37,10 +37,13 @@
 namespace AdvisingApp\MeetingCenter\Filament\Resources\CalendarEvents\Pages;
 
 use AdvisingApp\MeetingCenter\Exceptions\CouldNotRefreshToken;
+use AdvisingApp\MeetingCenter\Filament\Pages\ManagePersonalBookingPage;
 use AdvisingApp\MeetingCenter\Filament\Resources\CalendarEvents\CalendarEventResource;
+use AdvisingApp\MeetingCenter\Filament\Widgets\CalendarEventWidget;
 use AdvisingApp\MeetingCenter\Jobs\SyncCalendar;
 use AdvisingApp\MeetingCenter\Managers\CalendarManager;
 use AdvisingApp\MeetingCenter\Managers\Contracts\CalendarInterface;
+use App\Filament\Pages\ConnectedAccounts;
 use App\Filament\Tables\Columns\IdColumn;
 use App\Models\User;
 use Filament\Actions\Action;
@@ -54,6 +57,11 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\Livewire;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\PaginationMode;
 use Filament\Tables\Filters\Filter;
@@ -65,7 +73,7 @@ class ListCalendarEvents extends ListRecords
 {
     protected static string $resource = CalendarEventResource::class;
 
-    protected ?string $heading = 'My Schedule';
+    protected ?string $heading = 'My Calendar';
 
     protected string $view = 'meeting-center::filament.pages.list-calendar-events';
 
@@ -152,6 +160,31 @@ class ListCalendarEvents extends ListRecords
     public function setViewType(string $viewType): void
     {
         $this->viewType = $viewType;
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Tabs::make()
+                    ->livewireProperty('viewType')
+                    ->tabs([
+                        'table' => Tab::make('Bookings')
+                            ->schema([
+                                $this->getTabsContentComponent(),
+                                EmbeddedTable::make(),
+                            ]),
+                        'calendar' => Tab::make('Calendar')
+                            ->schema([
+                                Livewire::make(CalendarEventWidget::class),
+                            ]),
+                        'settings' => Tab::make('Configuration')
+                            ->schema([
+                                Livewire::make(ManagePersonalBookingPage::class),
+                                Livewire::make(ConnectedAccounts::class),
+                            ]),
+                    ]),
+            ]);
     }
 
     public function table(Table $table): Table
