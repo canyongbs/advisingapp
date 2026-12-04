@@ -36,6 +36,8 @@
 
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Interaction\Enums\InteractableType;
+use AdvisingApp\Interaction\Enums\InteractionManagementTab;
+use AdvisingApp\Interaction\Filament\Pages\InteractionManagement;
 use AdvisingApp\Interaction\Filament\Resources\InteractionTypes\InteractionTypeResource;
 use AdvisingApp\Interaction\Filament\Resources\InteractionTypes\Pages\EditInteractionType;
 use AdvisingApp\Interaction\Models\Interaction;
@@ -126,7 +128,7 @@ test('it redirects back to the types tab after deleting', function (): void {
 
     Livewire::test(EditInteractionType::class, ['record' => $interactionType->getKey()])
         ->callAction('delete')
-        ->assertRedirect(InteractionTypeResource::getIndexUrl());
+        ->assertRedirect(InteractionManagement::getUrl(['tab' => InteractionManagementTab::Types->value]));
 
     assertSoftDeleted($interactionType);
 });

@@ -36,6 +36,8 @@
 
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Interaction\Enums\InteractableType;
+use AdvisingApp\Interaction\Enums\InteractionManagementTab;
+use AdvisingApp\Interaction\Filament\Pages\InteractionManagement;
 use AdvisingApp\Interaction\Filament\Resources\InteractionStatuses\InteractionStatusResource;
 use AdvisingApp\Interaction\Filament\Resources\InteractionStatuses\Pages\EditInteractionStatus;
 use AdvisingApp\Interaction\Models\Interaction;
@@ -126,7 +128,7 @@ test('it redirects back to the statuses tab after deleting', function (): void {
 
     Livewire::test(EditInteractionStatus::class, ['record' => $interactionStatus->getKey()])
         ->callAction('delete')
-        ->assertRedirect(InteractionStatusResource::getIndexUrl());
+        ->assertRedirect(InteractionManagement::getUrl(['tab' => InteractionManagementTab::Statuses->value]));
 
     assertSoftDeleted($interactionStatus);
 });

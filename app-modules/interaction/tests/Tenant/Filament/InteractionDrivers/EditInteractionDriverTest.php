@@ -36,6 +36,8 @@
 
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Interaction\Enums\InteractableType;
+use AdvisingApp\Interaction\Enums\InteractionManagementTab;
+use AdvisingApp\Interaction\Filament\Pages\InteractionManagement;
 use AdvisingApp\Interaction\Filament\Resources\InteractionDrivers\InteractionDriverResource;
 use AdvisingApp\Interaction\Filament\Resources\InteractionDrivers\Pages\EditInteractionDriver;
 use AdvisingApp\Interaction\Models\Interaction;
@@ -126,7 +128,7 @@ test('it redirects back to the drivers tab after deleting', function (): void {
 
     Livewire::test(EditInteractionDriver::class, ['record' => $interactionDriver->getKey()])
         ->callAction('delete')
-        ->assertRedirect(InteractionDriverResource::getIndexUrl());
+        ->assertRedirect(InteractionManagement::getUrl(['tab' => InteractionManagementTab::Drivers->value]));
 
     assertSoftDeleted($interactionDriver);
 });

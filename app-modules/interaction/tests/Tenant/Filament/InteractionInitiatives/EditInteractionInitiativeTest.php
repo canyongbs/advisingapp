@@ -36,6 +36,8 @@
 
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Interaction\Enums\InteractableType;
+use AdvisingApp\Interaction\Enums\InteractionManagementTab;
+use AdvisingApp\Interaction\Filament\Pages\InteractionManagement;
 use AdvisingApp\Interaction\Filament\Resources\InteractionInitiatives\InteractionInitiativeResource;
 use AdvisingApp\Interaction\Filament\Resources\InteractionInitiatives\Pages\EditInteractionInitiative;
 use AdvisingApp\Interaction\Models\Interaction;
@@ -126,7 +128,7 @@ test('it redirects back to the initiatives tab after deleting', function (): voi
 
     Livewire::test(EditInteractionInitiative::class, ['record' => $interactionInitiative->getKey()])
         ->callAction('delete')
-        ->assertRedirect(InteractionInitiativeResource::getIndexUrl());
+        ->assertRedirect(InteractionManagement::getUrl(['tab' => InteractionManagementTab::Initiatives->value]));
 
     assertSoftDeleted($interactionInitiative);
 });

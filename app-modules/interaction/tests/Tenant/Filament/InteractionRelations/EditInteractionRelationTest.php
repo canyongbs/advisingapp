@@ -36,6 +36,8 @@
 
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Interaction\Enums\InteractableType;
+use AdvisingApp\Interaction\Enums\InteractionManagementTab;
+use AdvisingApp\Interaction\Filament\Pages\InteractionManagement;
 use AdvisingApp\Interaction\Filament\Resources\InteractionRelations\InteractionRelationResource;
 use AdvisingApp\Interaction\Filament\Resources\InteractionRelations\Pages\EditInteractionRelation;
 use AdvisingApp\Interaction\Models\Interaction;
@@ -126,7 +128,7 @@ test('it redirects back to the relations tab after deleting', function (): void 
 
     Livewire::test(EditInteractionRelation::class, ['record' => $interactionRelation->getKey()])
         ->callAction('delete')
-        ->assertRedirect(InteractionRelationResource::getIndexUrl());
+        ->assertRedirect(InteractionManagement::getUrl(['tab' => InteractionManagementTab::Relations->value]));
 
     assertSoftDeleted($interactionRelation);
 });
