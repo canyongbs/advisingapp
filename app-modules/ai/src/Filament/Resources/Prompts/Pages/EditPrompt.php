@@ -39,7 +39,6 @@ namespace AdvisingApp\Ai\Filament\Resources\Prompts\Pages;
 use AdvisingApp\Ai\Filament\Resources\Prompts\PromptResource;
 use AdvisingApp\Ai\Models\Prompt;
 use AdvisingApp\Authorization\Models\UserGroup;
-use App\Features\UserGroupsFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Authenticatable;
 use Filament\Actions\DeleteAction;
@@ -130,13 +129,7 @@ class EditPrompt extends EditRecord
                                 ->label('Groups')
                                 ->multiple()
                                 ->exists((new UserGroup())->getTable(), 'id')
-                                // TODO: Cleanup Task (user-groups-feature): once the flag is removed, always show and hydrate group confidentiality selection when confidential.
-                                ->visible(fn (Get $get): mixed => UserGroupsFeature::active() && $get('is_confidential'))
-                                ->loadStateFromRelationshipsUsing(function (Select $component): void {
-                                    if (UserGroupsFeature::active()) {
-                                        $component->fillStateFromRelationship();
-                                    }
-                                }),
+                                ->visible(fn (Get $get): mixed => $get('is_confidential')),
                         ])
                             ->columns(2)
                             ->columnSpanFull()

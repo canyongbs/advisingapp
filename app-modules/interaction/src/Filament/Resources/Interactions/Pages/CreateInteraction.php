@@ -49,7 +49,6 @@ use AdvisingApp\Interaction\Models\InteractionType;
 use AdvisingApp\Interaction\Settings\InteractionManagementSettings;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\UserGroupsFeature;
 use App\Filament\Forms\Components\EducatableSelect;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Scopes\ExcludeConvertedProspects;
@@ -132,8 +131,7 @@ class CreateInteraction extends CreateRecord
                                 ->label('Groups')
                                 ->multiple()
                                 ->exists((new UserGroup())->getTable(), 'id')
-                                // TODO: Cleanup Task (user-groups-feature): once the flag is removed, always show group confidentiality selection when confidential.
-                                ->visible(fn (Get $get): mixed => UserGroupsFeature::active() && $get('is_confidential')),
+                                ->visible(fn (Get $get): mixed => $get('is_confidential')),
                         ]),
                 ]),
             Step::make('Details')

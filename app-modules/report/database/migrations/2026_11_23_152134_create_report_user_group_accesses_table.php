@@ -34,14 +34,12 @@
 </COPYRIGHT>
 */
 
-use App\Features\UserGroupsFeature;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
 use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
 return new class () extends Migration {
-    // TODO: Cleanup Task (user-groups-feature): remove UserGroupsFeature toggling in this migration once the feature flag is retired.
     public function up(): void
     {
         DB::transaction(function (): void {
@@ -53,16 +51,12 @@ return new class () extends Migration {
 
                 $table->uniqueIndex(['report_key', 'user_group_id']);
             });
-
-            UserGroupsFeature::activate();
         });
     }
 
     public function down(): void
     {
         DB::transaction(function (): void {
-            UserGroupsFeature::deactivate();
-
             Schema::dropIfExists('report_user_group_accesses');
         });
     }

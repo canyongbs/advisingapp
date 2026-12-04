@@ -38,7 +38,6 @@ use AdvisingApp\Authorization\Filament\Resources\UserGroups\Pages\EditUserGroup;
 use AdvisingApp\Authorization\Filament\Resources\UserGroups\UserGroupResource;
 use AdvisingApp\Authorization\Models\UserGroup;
 use AdvisingApp\Authorization\Tests\Tenant\Filament\Resources\UserGroups\RequestFactories\UserGroupRequestFactory;
-use App\Features\UserGroupsFeature;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Livewire\Livewire;
@@ -165,15 +164,5 @@ describe('authorization', function (): void {
         $userGroup = UserGroup::factory()->create();
 
         get(UserGroupResource::getUrl('edit', ['record' => $userGroup]))->assertSuccessful();
-    });
-
-    it('denies access to the edit user group page when the `UserGroupsFeature` is inactive', function (): void {
-        UserGroupsFeature::deactivate();
-
-        asSuperAdmin();
-
-        $userGroup = UserGroup::factory()->create();
-
-        get(UserGroupResource::getUrl('edit', ['record' => $userGroup]))->assertForbidden();
     });
 });

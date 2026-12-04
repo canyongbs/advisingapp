@@ -36,7 +36,6 @@
 
 namespace AdvisingApp\Authorization\Filament\Resources\UserGroups\RelationManagers;
 
-use App\Features\UserGroupsFeature;
 use App\Filament\Tables\Columns\IdColumn;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
@@ -46,19 +45,12 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 
 class RolesRelationManager extends RelationManager
 {
     protected static string $relationship = 'roles';
 
     protected static ?string $recordTitleAttribute = 'name';
-
-    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
-    {
-        // TODO: Cleanup Task (user-groups-feature): remove feature-flag gating once User Groups is permanent.
-        return UserGroupsFeature::active() && parent::canViewForRecord($ownerRecord, $pageClass);
-    }
 
     public function table(Table $table): Table
     {
