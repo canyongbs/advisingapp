@@ -74,6 +74,7 @@ $syncTenantControllerRequest = function (array $addons = [], array $omittedAddon
             'publicProfiles' => false,
             'enterpriseAi' => false,
             'unifiedInbox' => false,
+            'organizationSupport' => false,
         ], $addons), array_flip($omittedAddons)),
         'subscription' => [
             'clientName' => 'Updated Client',
@@ -232,5 +233,20 @@ describe('unified inbox', function () use ($syncTenantControllerRequest): void {
 
         expect($thrownException)->toBeInstanceOf(ValidationException::class)
             ->and($thrownException?->errors())->toHaveKey('addons.unifiedInbox');
+    });
+});
+
+describe('organization support addon', function () use ($syncTenantControllerRequest): void {
+    it('rejects a missing `organizationSupport` addon', function () use ($syncTenantControllerRequest): void {
+        $thrownException = null;
+
+        try {
+            $syncTenantControllerRequest(omittedAddons: ['organizationSupport']);
+        } catch (ValidationException $exception) {
+            $thrownException = $exception;
+        }
+
+        expect($thrownException)->toBeInstanceOf(ValidationException::class)
+            ->and($thrownException?->errors())->toHaveKey('addons.organizationSupport');
     });
 });
