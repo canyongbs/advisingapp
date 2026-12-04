@@ -62,7 +62,7 @@ class OrganizationResource extends Resource
 
     protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Crm;
 
-    protected static ?int $navigationSort = 140;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'name';
 
