@@ -37,7 +37,6 @@
 namespace AdvisingApp\Ai\Models;
 
 use AdvisingApp\Ai\Database\Factories\AiAssistantFactory;
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Enums\AiModel;
 use AdvisingApp\Ai\Enums\EmployeeAdvisorResourceHubArticleAccess;
 use AdvisingApp\Ai\Exceptions\DefaultAssistantLockedPropertyException;
@@ -93,7 +92,6 @@ class AiAssistant extends Model implements HasMedia, Auditable
         'archived_at',
         'assistant_id',
         'name',
-        'application',
         'model',
         'is_default',
         'description',
@@ -107,7 +105,6 @@ class AiAssistant extends Model implements HasMedia, Auditable
     ];
 
     protected $casts = [
-        'application' => AiAssistantApplication::class,
         'archived_at' => 'datetime',
         'is_default' => 'bool',
         'model' => AiModel::class,

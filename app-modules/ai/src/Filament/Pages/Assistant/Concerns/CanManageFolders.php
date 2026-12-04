@@ -36,10 +36,8 @@
 
 namespace AdvisingApp\Ai\Filament\Pages\Assistant\Concerns;
 
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Models\AiThread;
 use AdvisingApp\Ai\Models\AiThreadFolder;
-use App\Features\RemoveAiAssistantApplicationFeature;
 use App\Models\User;
 use Exception;
 use Filament\Actions\Action;
@@ -101,12 +99,6 @@ trait CanManageFolders
             ->action(function (array $arguments, array $data): void {
                 $folder = new AiThreadFolder();
                 $folder->name = $data['name'];
-
-                if (! RemoveAiAssistantApplicationFeature::active()) {
-                    // TODO: Cleanup Task (remove-ai-assistant-application): delete this branch after dropping the column.
-                    $folder->application = AiAssistantApplication::PersonalAssistant;
-                }
-
                 $folder->user()->associate(auth()->user());
                 $folder->save();
 
