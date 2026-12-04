@@ -79,6 +79,33 @@ it('the duplicate action is gated by the create permission', function () use ($l
         ->assertTableActionVisible('Duplicate', $application);
 });
 
+it('only opens the duplicated application when the user can access it', function (array $permissions, ?string $tab) use ($listApplicationsTestUser): void {
+    seed(ApplicationSubmissionStateSeeder::class);
+
+    $user = $listApplicationsTestUser();
+    $user->givePermissionTo('application.view-any', 'application.create', ...$permissions);
+
+    actingAs($user);
+
+    $application = Application::factory()->create();
+
+    $component = Livewire::test(ListApplications::class)
+        ->callAction(TestAction::make('Duplicate')->table($application))
+        ->assertHasNoFormErrors();
+
+    $duplicatedApplication = Application::query()->whereKeyNot($application->getKey())->firstOrFail();
+
+    match ($tab) {
+        null => $component->assertNoRedirect(),
+        '' => $component->assertRedirect(ApplicationResource::getUrl('view', ['record' => $duplicatedApplication])),
+        default => $component->assertRedirect(ApplicationResource::getUrl('view', ['record' => $duplicatedApplication, 'tab' => $tab])),
+    };
+})->with([
+    'without view or update permissions' => [[], null],
+    'with the view permission' => [['application.*.view'], ''],
+    'with the update permission' => [['application.*.update'], 'edit'],
+]);
+
 // TODO: Write ListApplications tests
 //test('The correct details are displayed on the ListApplications page', function () {});
 

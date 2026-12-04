@@ -80,6 +80,31 @@ it('the duplicate action is gated by the create permission', function () use ($l
         ->assertTableActionVisible('Duplicate', $event);
 });
 
+it('only opens the duplicated event when the user can access it', function (array $permissions, ?string $tab) use ($listEventsTestUser): void {
+    $user = $listEventsTestUser();
+    $user->givePermissionTo('event.view-any', 'event.create', ...$permissions);
+
+    actingAs($user);
+
+    $event = Event::factory()->create(['starts_at' => now()->addWeek()]);
+
+    $component = Livewire::test(ListEvents::class)
+        ->callAction(TestAction::make('Duplicate')->table($event))
+        ->assertHasNoFormErrors();
+
+    $duplicatedEvent = Event::query()->whereKeyNot($event->getKey())->firstOrFail();
+
+    match ($tab) {
+        null => $component->assertNoRedirect(),
+        '' => $component->assertRedirect(EventResource::getUrl('view', ['record' => $duplicatedEvent])),
+        default => $component->assertRedirect(EventResource::getUrl('view', ['record' => $duplicatedEvent, 'tab' => $tab])),
+    };
+})->with([
+    'without view or update permissions' => [[], null],
+    'with the view permission' => [['event.*.view'], ''],
+    'with the update permission' => [['event.*.update'], 'details'],
+]);
+
 it('can duplicate a event its registration form its steps and its fields', function (): void {
     asSuperAdmin();
 

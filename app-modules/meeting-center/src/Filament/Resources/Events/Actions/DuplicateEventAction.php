@@ -72,6 +72,22 @@ class DuplicateEventAction
             ->after(function (Event $replica, Event $record): void {
                 resolve(DuplicateEvent::class, ['original' => $record, 'replica' => $replica])();
             })
-            ->successRedirectUrl(fn (Event $replica): string => EventResource::getUrl('view', ['record' => $replica, 'tab' => 'details']));
+            ->successRedirectUrl(fn (Event $replica): ?string => self::getReplicaUrl($replica));
+    }
+
+    /**
+     * Duplicating only requires the create permission, so users who cannot open the copy stay on the list.
+     */
+    private static function getReplicaUrl(Event $replica): ?string
+    {
+        if (EventResource::canEdit($replica)) {
+            return EventResource::getUrl('view', ['record' => $replica, 'tab' => 'details']);
+        }
+
+        if (EventResource::canView($replica)) {
+            return EventResource::getUrl('view', ['record' => $replica]);
+        }
+
+        return null;
     }
 }

@@ -88,7 +88,23 @@ class DuplicateApplicationAction
             ->after(function (Application $replica, Application $record): void {
                 resolve(DuplicateApplication::class, ['original' => $record, 'replica' => $replica])();
             })
-            ->successRedirectUrl(fn (Application $replica): string => ApplicationResource::getUrl('view', ['record' => $replica, 'tab' => 'edit']));
+            ->successRedirectUrl(fn (Application $replica): ?string => self::getReplicaUrl($replica));
+    }
+
+    /**
+     * Duplicating only requires the create permission, so users who cannot open the copy stay on the list.
+     */
+    private static function getReplicaUrl(Application $replica): ?string
+    {
+        if (ApplicationResource::canEdit($replica)) {
+            return ApplicationResource::getUrl('view', ['record' => $replica, 'tab' => 'edit']);
+        }
+
+        if (ApplicationResource::canView($replica)) {
+            return ApplicationResource::getUrl('view', ['record' => $replica]);
+        }
+
+        return null;
     }
 
     private static function canGenerateProspects(): bool
