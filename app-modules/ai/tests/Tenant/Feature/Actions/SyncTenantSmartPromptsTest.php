@@ -70,6 +70,7 @@ $syncTenantRequest = function (array $overrides = []): SyncTenantRequest {
             'publicProfiles' => false,
             'enterpriseAi' => false,
             'unifiedInbox' => false,
+            'organizationSupport' => false,
         ],
         'subscription' => [
             'clientName' => 'Test Client',
