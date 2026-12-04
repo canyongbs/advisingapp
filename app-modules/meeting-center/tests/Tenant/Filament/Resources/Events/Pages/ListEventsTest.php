@@ -36,6 +36,7 @@
 
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\MeetingCenter\Enums\EmailAutoReplyDeliveryPreference;
+use AdvisingApp\MeetingCenter\Filament\Resources\Events\EventResource;
 use AdvisingApp\MeetingCenter\Filament\Resources\Events\Pages\ListEvents;
 use AdvisingApp\MeetingCenter\Models\Event;
 use AdvisingApp\MeetingCenter\Models\EventAttendee;
@@ -341,5 +342,18 @@ describe('duplication', function (): void {
             ->and(json_encode($emailAutoReply->body))->toContain($image->uuid);
 
         Storage::disk('s3-public')->assertExists($duplicatedImage->getPathRelativeToRoot());
+    });
+
+    it('opens the details tab of the duplicated event', function (): void {
+        $event = Event::factory()->create();
+
+        $component = Livewire::test(ListEvents::class)
+            ->removeTableFilter('pastEvents')
+            ->assertActionDoesNotExist(TestAction::make('view')->table($event))
+            ->callAction(TestAction::make('Duplicate')->table($event));
+
+        $duplicatedEvent = Event::query()->whereKeyNot($event->getKey())->firstOrFail();
+
+        $component->assertRedirect(EventResource::getUrl('view', ['record' => $duplicatedEvent, 'tab' => 'details']));
     });
 });
