@@ -48,7 +48,6 @@ use AdvisingApp\Form\Filament\Resources\Forms\Schemas\FormInfolist;
 use AdvisingApp\Form\Filament\Resources\Forms\Schemas\FormNotificationsForm;
 use AdvisingApp\Form\Filament\Resources\Forms\Schemas\FormOnScreenResponseForm;
 use AdvisingApp\Form\Models\Form;
-use App\Features\FormDuplicationAccessSettingsFeature;
 use CanyonGBS\Common\Filament\Actions\ArchiveAction;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\TextEntry;
@@ -278,7 +277,7 @@ class ManageForm extends EditRecord
         return Callout::make('This form is incomplete')
             ->danger()
             ->description(fn (): string => ProspectGenerationField::getRequirementMessage($record->getMissingRequiredProspectGenerationFields()) . ' This form cannot be viewed or submitted until the missing fields are added.')
-            ->visible(fn (): bool => FormDuplicationAccessSettingsFeature::active() && $record->isMissingRequiredProspectGenerationFields());
+            ->visible(fn (): bool => $record->isMissingRequiredProspectGenerationFields());
     }
 
     protected function authorizeAccess(): void
