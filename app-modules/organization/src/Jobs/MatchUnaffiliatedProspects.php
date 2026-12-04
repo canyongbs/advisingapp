@@ -41,7 +41,6 @@ use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Organization\Support\OrganizationEmailDomainLookup;
 use AdvisingApp\Prospect\Models\Prospect;
 use App\Enums\Feature;
-use App\Features\OrganizationFeature;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -59,7 +58,7 @@ class MatchUnaffiliatedProspects implements ShouldQueue
 
     public function handle(OrganizationEmailDomainLookup $lookup): void
     {
-        if (! OrganizationFeature::active() || ! Gate::check(Feature::OrganizationSupport->getGateName())) {
+        if (! Gate::check(Feature::OrganizationSupport->getGateName())) {
             return;
         }
 

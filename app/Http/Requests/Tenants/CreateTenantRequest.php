@@ -73,7 +73,7 @@ class CreateTenantRequest extends FormRequest
             'addons.publicProfiles' => ['required', 'boolean'],
             'addons.enterpriseAi' => ['required', 'boolean'],
             'addons.unifiedInbox' => ['required', 'boolean'],
-            'addons.organizationSupport' => ['sometimes', 'boolean'], // TODO: Cleanup Task (organization-support-addon): make this required
+            'addons.organizationSupport' => ['required', 'boolean'],
             'subscription' => ['required', 'array'],
             'subscription.clientName' => ['required', 'string'],
             'subscription.partnerName' => ['required', 'string'],

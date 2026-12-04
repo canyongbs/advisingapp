@@ -44,7 +44,6 @@ use AdvisingApp\Organization\Filament\Resources\OrganizationIndustries\Schemas\O
 use AdvisingApp\Organization\Filament\Resources\OrganizationIndustries\Schemas\OrganizationIndustryInfolist;
 use AdvisingApp\Organization\Filament\Resources\OrganizationIndustries\Tables\OrganizationIndustriesTable;
 use AdvisingApp\Organization\Models\OrganizationIndustry;
-use App\Features\OrganizationFeature;
 use App\Filament\Clusters\ConstituentManagement;
 use App\Filament\Clusters\ConstituentManagementNavigationGroup;
 use Filament\Resources\Resource;
@@ -68,11 +67,6 @@ class OrganizationIndustryResource extends Resource
     protected static string | UnitEnum | null $navigationGroup = ConstituentManagementNavigationGroup::Prospects;
 
     protected static ?string $recordTitleAttribute = 'name';
-
-    public static function canAccess(): bool
-    {
-        return OrganizationFeature::active() && parent::canAccess();
-    }
 
     public static function form(Schema $schema): Schema
     {
