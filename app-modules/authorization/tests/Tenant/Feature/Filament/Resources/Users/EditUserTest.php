@@ -39,7 +39,6 @@ use AdvisingApp\Authorization\Models\Role;
 use AdvisingApp\Authorization\Models\UserGroup;
 use AdvisingApp\Team\Models\Department;
 use App\Enums\RetentionCrmRestriction;
-use App\Features\UserGroupsFeature;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Models\Authenticatable;
 use App\Models\User;
@@ -205,17 +204,6 @@ describe('affiliation', function (): void {
 
         Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
             ->assertFormFieldVisible('userGroups');
-    });
-
-    it('hides the groups while the `UserGroupsFeature` is inactive', function (): void {
-        UserGroupsFeature::deactivate();
-
-        asSuperAdmin();
-
-        $user = User::factory()->create();
-
-        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
-            ->assertFormFieldHidden('userGroups');
     });
 });
 

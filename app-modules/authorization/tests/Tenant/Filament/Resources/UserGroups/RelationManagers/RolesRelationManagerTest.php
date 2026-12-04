@@ -39,7 +39,6 @@ use AdvisingApp\Authorization\Filament\Resources\UserGroups\Pages\ViewUserGroup;
 use AdvisingApp\Authorization\Filament\Resources\UserGroups\RelationManagers\RolesRelationManager;
 use AdvisingApp\Authorization\Models\Role;
 use AdvisingApp\Authorization\Models\UserGroup;
-use App\Features\UserGroupsFeature;
 use App\Models\Authenticatable;
 use App\Models\User;
 use Filament\Actions\AttachAction;
@@ -224,17 +223,5 @@ describe('authorization', function (): void {
             ->assertActionVisible(TestAction::make(AttachAction::class)->table())
             ->assertActionVisible(TestAction::make(DetachAction::class)->table($role))
             ->assertActionVisible(TestAction::make(DetachBulkAction::class)->table()->bulk());
-    });
-
-    it('hides the relation manager when the `UserGroupsFeature` is inactive', function (): void {
-        asSuperAdmin();
-
-        $userGroup = UserGroup::factory()->create();
-
-        expect(RolesRelationManager::canViewForRecord($userGroup, EditUserGroup::class))->toBeTrue();
-
-        UserGroupsFeature::deactivate();
-
-        expect(RolesRelationManager::canViewForRecord($userGroup, EditUserGroup::class))->toBeFalse();
     });
 });

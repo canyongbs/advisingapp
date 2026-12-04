@@ -38,7 +38,6 @@ namespace AdvisingApp\Authorization\Filament\Resources\Roles\Schemas\Components;
 
 use AdvisingApp\Authorization\Models\Role;
 use AdvisingApp\Authorization\Models\UserGroup;
-use App\Features\UserGroupsFeature;
 use App\Models\Authenticatable;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Utilities\Get;
@@ -67,9 +66,7 @@ class RoleUserGroupsSelect
             ->searchable()
             ->multiple()
             ->preload()
-            // TODO: Cleanup Task (user-groups-feature): once the flag is removed, drop the flag check from the visibility.
-            ->visible(fn (Get $get, ?Role $record): bool => UserGroupsFeature::active()
-                && (auth()->user()?->can('viewAny', UserGroup::class) ?? false)
+            ->visible(fn (Get $get, ?Role $record): bool => (auth()->user()?->can('viewAny', UserGroup::class) ?? false)
                 && (($record->guard_name ?? $get('guard_name')) === 'web')
                 && (! in_array($record?->name, Authenticatable::ADMIN_ROLES, true)))
             ->loadStateFromRelationshipsUsing(function (Select $component): void {

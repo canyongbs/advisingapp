@@ -39,7 +39,6 @@ use AdvisingApp\Authorization\Filament\Resources\Roles\RoleResource;
 use AdvisingApp\Authorization\Models\Role;
 use AdvisingApp\Authorization\Models\UserGroup;
 use App\Enums\Feature;
-use App\Features\UserGroupsFeature;
 use App\Models\Authenticatable;
 use App\Models\SystemUser;
 use App\Models\User;
@@ -80,19 +79,6 @@ describe('membership', function (): void {
         Livewire::test(ViewRole::class, ['record' => $role->getRouteKey()])
             ->assertSchemaStateSet(['users' => [$systemUser->getKey()]])
             ->assertFormFieldHidden('userGroups');
-    });
-
-    it('does not load the groups when the `UserGroupsFeature` is inactive', function (): void {
-        asSuperAdmin();
-
-        $role = Role::factory()->create(['guard_name' => 'web']);
-        $role->userGroups()->attach(UserGroup::factory()->create());
-
-        UserGroupsFeature::deactivate();
-
-        Livewire::test(ViewRole::class, ['record' => $role->getRouteKey()])
-            ->assertFormFieldHidden('userGroups')
-            ->assertSchemaStateSet(['userGroups' => []]);
     });
 });
 
