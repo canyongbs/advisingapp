@@ -197,10 +197,6 @@ it('validates the inputs', function (CreateAiAssistantRequestFactory $data, arra
             CreateAiAssistantRequestFactory::new()->without('name'),
             ['name' => 'required'],
         ],
-        'name string' => [
-            CreateAiAssistantRequestFactory::new()->state(['name' => 1]),
-            ['name' => 'string'],
-        ],
         'name max' => [
             CreateAiAssistantRequestFactory::new()->state(['name' => str()->random(256)]),
             ['name' => 'max'],

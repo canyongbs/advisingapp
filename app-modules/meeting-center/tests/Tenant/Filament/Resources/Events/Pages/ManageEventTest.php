@@ -47,6 +47,7 @@ use AdvisingApp\MeetingCenter\Models\EventAttendee;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationForm;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationFormField;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationFormStep;
+use AdvisingApp\MeetingCenter\Models\EventRegistrationFormSubmission;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Actions\Testing\TestAction;
@@ -464,6 +465,7 @@ describe('registration form tab', function () use ($getNewRegistrationFormVersio
 
         $event = Event::factory()->create();
         $form = $makeWizard($event);
+        $form->submissions()->delete();
         $form->steps()->create([
             'label' => 'Original label',
             'description' => 'Original description',
@@ -552,11 +554,59 @@ describe('registration form tab', function () use ($getNewRegistrationFormVersio
         });
     });
 
+    it('carries the saved wizard steps onto the new version once the form has submissions', function () use ($getNewRegistrationFormVersion, $makeWizard): void {
+        asSuperAdmin();
+
+        $event = Event::factory()->create();
+        $form = $makeWizard($event);
+        $form->fields()->delete();
+
+        $step = $form->steps()->create(['label' => 'Saved step', 'sort' => 0]);
+        $field = EventRegistrationFormField::factory()->create([
+            'form_id' => $form->getKey(),
+            'step_id' => $step->getKey(),
+            'label' => 'Saved field',
+        ]);
+        $step->content = [
+            'type' => 'doc',
+            'content' => [[
+                'type' => 'customBlock',
+                'attrs' => ['id' => $field->type, 'config' => [
+                    'fieldId' => $field->getKey(),
+                    'label' => $field->label,
+                    'isRequired' => $field->is_required,
+                ]],
+            ]],
+        ];
+        $step->save();
+
+        EventRegistrationFormSubmission::factory()->create(['form_id' => $form->getKey()]);
+
+        // The step editors are disabled, so this can only arrive in a crafted request.
+        Livewire::test(ManageEvent::class, ['record' => $event->getRouteKey()])
+            ->set("registrationFormData.eventRegistrationForm.steps.record-{$step->getKey()}.label", 'Tampered step')
+            ->set("registrationFormData.eventRegistrationForm.steps.record-{$step->getKey()}.content", [
+                'type' => 'doc',
+                'content' => [[
+                    'type' => 'customBlock',
+                    'attrs' => ['id' => $field->type, 'config' => ['label' => 'Tampered field', 'isRequired' => false]],
+                ]],
+            ])
+            ->call('saveRegistrationForm')
+            ->assertHasNoErrors();
+
+        $newVersion = $getNewRegistrationFormVersion($form);
+
+        expect($newVersion->steps()->sole()->label)->toBe('Saved step')
+            ->and($newVersion->fields()->pluck('label')->all())->toBe(['Saved field']);
+    });
+
     it('saves a newly added wizard step and its fields to the new version', function () use ($getNewRegistrationFormVersion, $makeWizard): void {
         asSuperAdmin();
 
         $event = Event::factory()->create();
         $form = $makeWizard($event);
+        $form->submissions()->delete();
         $form->fields()->delete();
 
         EventRegistrationFormStep::factory()

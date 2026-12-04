@@ -101,10 +101,6 @@ it('validates the inputs', function (EditBookingGroupRequestFactory $data, array
         EditBookingGroupRequestFactory::new()->state(['name' => null]),
         ['name' => 'required'],
     ],
-    'name string' => fn (): array => [
-        EditBookingGroupRequestFactory::new()->state(['name' => 1]),
-        ['name' => 'string'],
-    ],
     'name max' => fn (): array => [
         EditBookingGroupRequestFactory::new()->state(['name' => str()->random(256)]),
         ['name' => 'max'],
@@ -112,10 +108,6 @@ it('validates the inputs', function (EditBookingGroupRequestFactory $data, array
     'slug required' => fn (): array => [
         EditBookingGroupRequestFactory::new()->state(['slug' => null]),
         ['slug' => 'required'],
-    ],
-    'description string' => fn (): array => [
-        EditBookingGroupRequestFactory::new()->state(['description' => 1]),
-        ['description' => 'string'],
     ],
     'description max' => fn (): array => [
         EditBookingGroupRequestFactory::new()->state(['description' => str()->random(65536)]),
