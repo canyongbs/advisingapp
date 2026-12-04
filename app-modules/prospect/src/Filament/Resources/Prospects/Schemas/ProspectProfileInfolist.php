@@ -43,7 +43,6 @@ use AdvisingApp\Prospect\Models\ProspectAddress;
 use AdvisingApp\Prospect\Models\ProspectEmailAddress;
 use AdvisingApp\Prospect\Models\ProspectPhoneNumber;
 use App\Enums\Feature;
-use App\Features\OrganizationFeature;
 use App\Infolists\Components\Subsection;
 use Filament\Actions\EditAction;
 use Filament\Infolists\Components\TextEntry;
@@ -70,7 +69,7 @@ class ProspectProfileInfolist
 
                                     return OrganizationArchivedName::format($record->organization, $state);
                                 })
-                                ->visible(fn (): bool => OrganizationFeature::active() && Gate::check(Feature::OrganizationSupport->getGateName())),
+                                ->visible(fn (): bool => Gate::check(Feature::OrganizationSupport->getGateName())),
                             TextEntry::make('tags.name')
                                 ->label('Tags')
                                 ->badge()

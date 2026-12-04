@@ -43,7 +43,6 @@ use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
 use App\DataTransferObjects\AutocompletedAddress;
-use App\Features\OrganizationFeature;
 use App\Filament\Forms\Components\AddressInput;
 use CanyonGBS\Common\Filament\Forms\Components\PhoneInput\PhoneInput;
 use DefStudio\SearchableInput\DTO\SearchResult;
@@ -321,7 +320,7 @@ class ProspectForm
                             ->relationship('organization')
                             ->tableConfiguration(SelectableOrganizationsTable::class)
                             ->tableArguments(fn (?Prospect $record): array => ['selectedOrganizationId' => $record?->organization_id])
-                            ->visible(fn (): bool => OrganizationFeature::active() && (auth()->user()?->can('viewAny', Organization::class) ?? false))
+                            ->visible(fn (): bool => auth()->user()?->can('viewAny', Organization::class) ?? false)
                             ->columnSpanFull(),
                         Textarea::make('description')
                             ->label('Description')

@@ -57,7 +57,6 @@ use AdvisingApp\Prospect\Models\ProspectStatus;
 use App\Enums\CareTeamRoleType;
 use App\Enums\Feature;
 use App\Enums\TagType;
-use App\Features\OrganizationFeature;
 use App\Filament\Tables\Columns\IdColumn;
 use App\Models\Tag;
 use Filament\Actions\ActionGroup;
@@ -90,7 +89,7 @@ class ListProspects extends ListRecords
 
     public function table(Table $table): Table
     {
-        $isOrganizationSupportAvailable = OrganizationFeature::active() && Gate::check(Feature::OrganizationSupport->getGateName());
+        $isOrganizationSupportAvailable = Gate::check(Feature::OrganizationSupport->getGateName());
 
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->when($isOrganizationSupportAvailable, fn (Builder $query): Builder => $query->with('organization')))
