@@ -49,7 +49,6 @@ use AdvisingApp\Task\Models\Scopes\WithoutArchivedTaskTimelines;
 use AdvisingApp\Timeline\Livewire\Concerns\CanLoadTimelineRecords;
 use AdvisingApp\Timeline\Livewire\Concerns\HasTimelineRecords;
 use AdvisingApp\Timeline\Models\Timeline;
-use App\Features\TaskArchivingFeature;
 use App\Models\User;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -158,7 +157,7 @@ class EducatableActivityFeedWidget extends Widget implements HasActions, HasForm
      */
     protected function modifyTimelineRecordsQuery(Builder $query): Builder
     {
-        return $query->when(TaskArchivingFeature::active(), fn (Builder $query): Builder => $query->tap(new WithoutArchivedTaskTimelines()));
+        return $query->tap(new WithoutArchivedTaskTimelines());
     }
 
     /**
