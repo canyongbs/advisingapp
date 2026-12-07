@@ -47,7 +47,6 @@ use AdvisingApp\Form\Notifications\AuthorLinkedFormSubmissionCreatedNotification
 use AdvisingApp\Form\Notifications\FormSubmissionAutoReplyNotification;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\FormDuplicationAccessSettingsFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use App\Support\AuthenticationCodeRateLimiter;
@@ -323,8 +322,6 @@ describe('incomplete prospect-generating forms', function (): void {
     });
 
     it('refuses an incomplete form', function (Closure $callEndpoint): void {
-        FormDuplicationAccessSettingsFeature::activate();
-
         $form = Form::factory()->create(['generate_prospects' => true, 'is_authenticated' => false]);
 
         expect($form->isMissingRequiredProspectGenerationFields())->toBeTrue();
@@ -335,21 +332,8 @@ describe('incomplete prospect-generating forms', function (): void {
     })->with($endpoints);
 
     it('serves a complete form', function (Closure $callEndpoint) use ($completeContent): void {
-        FormDuplicationAccessSettingsFeature::activate();
-
         $form = Form::factory()->create(['generate_prospects' => true, 'is_authenticated' => false]);
         $form->update(['content' => $completeContent()]);
-
-        $callEndpoint($form)->assertSuccessful();
-    })->with([
-        'view' => $endpoints['view'],
-        'preview' => $endpoints['preview'],
-    ]);
-
-    it('serves an incomplete form while the feature is inactive', function (Closure $callEndpoint): void {
-        FormDuplicationAccessSettingsFeature::deactivate();
-
-        $form = Form::factory()->create(['generate_prospects' => true, 'is_authenticated' => false]);
 
         $callEndpoint($form)->assertSuccessful();
     })->with([
