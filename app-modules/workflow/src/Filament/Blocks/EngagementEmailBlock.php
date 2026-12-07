@@ -38,6 +38,7 @@ namespace AdvisingApp\Workflow\Filament\Blocks;
 
 use AdvisingApp\Campaign\Filament\Blocks\Actions\DraftEngagementBlockWithAi;
 use AdvisingApp\Engagement\Filament\Actions\LoadEmailTemplateAction;
+use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
 use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
@@ -128,6 +129,7 @@ class EngagementEmailBlock extends WorkflowActionBlock
                     ->channel(NotificationChannel::Email)
                     ->mergeTags(Engagement::getMergeTags(withUserTags: false)),
             ]),
+            EngagementAttachmentsInput::make(),
             Section::make('How long after the previous step should this occur?')
                 ->schema([
                     TextInput::make('days')
