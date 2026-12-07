@@ -46,7 +46,6 @@ use AdvisingApp\Form\Filament\Resources\Forms\RelationManagers\WorkflowsRelation
 use AdvisingApp\Form\Models\Form;
 use AdvisingApp\Form\Models\FormSubmission;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\FormDuplicationAccessSettingsFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Actions\Testing\TestAction;
@@ -597,8 +596,6 @@ describe('notifications tab', function (): void {
 
 describe('incomplete form callout', function (): void {
     it('warns that an incomplete prospect-generating form is unavailable', function (): void {
-        FormDuplicationAccessSettingsFeature::activate();
-
         asSuperAdmin();
 
         $form = Form::factory()->create(['generate_prospects' => true, 'is_authenticated' => false]);
@@ -609,8 +606,6 @@ describe('incomplete form callout', function (): void {
     });
 
     it('does not warn about a form that is not missing any fields', function (array $attributes): void {
-        FormDuplicationAccessSettingsFeature::activate();
-
         asSuperAdmin();
 
         $form = Form::factory()->create($attributes);
@@ -621,17 +616,6 @@ describe('incomplete form callout', function (): void {
         'does not generate prospects' => [['generate_prospects' => false, 'is_authenticated' => false]],
         'requires authentication' => [['generate_prospects' => true, 'is_authenticated' => true]],
     ]);
-
-    it('does not warn about an incomplete form while the feature is inactive', function (): void {
-        FormDuplicationAccessSettingsFeature::deactivate();
-
-        asSuperAdmin();
-
-        $form = Form::factory()->create(['generate_prospects' => true, 'is_authenticated' => false]);
-
-        Livewire::test(ManageForm::class, ['record' => $form->getRouteKey()])
-            ->assertDontSee('This form is incomplete');
-    });
 });
 
 describe('prospect generation validation', function (): void {

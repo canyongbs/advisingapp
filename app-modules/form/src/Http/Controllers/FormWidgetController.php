@@ -54,7 +54,6 @@ use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\FormDuplicationAccessSettingsFeature;
 use App\Http\Controllers\Controller;
 use App\Rules\ValidAuthenticationCode;
 use App\Support\AuthenticationCodeRateLimiter;
@@ -621,7 +620,7 @@ class FormWidgetController extends Controller
 
     private function isUnavailableBecauseIncomplete(Form $form): bool
     {
-        return FormDuplicationAccessSettingsFeature::active() && $form->isMissingRequiredProspectGenerationFields();
+        return $form->isMissingRequiredProspectGenerationFields();
     }
 
     private function incompleteFormResponse(): JsonResponse
