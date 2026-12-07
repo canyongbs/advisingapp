@@ -46,6 +46,7 @@ use Filament\Support\Components\Attributes\Exposed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Renderless;
@@ -192,6 +193,9 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
     /**
      * Campaign and workflow emails keep the step files they were sent with, so a removed file that an email has been
      * sent with is moved out of the collection instead of being deleted.
+     *
+     * Each file's row is locked first. An email recording the file holds a key share lock on that row until its
+     * transaction commits, so the lock waits for it and the check then sees the email's record.
      */
     public function deleteAbandonedFiles(): void
     {
@@ -204,14 +208,22 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
         $this->getScopedMedia()
             ->reject(static fn (SpatieMedia $media): bool => in_array(Str::lower($media->uuid), $uuids, strict: true))
             ->each(static function (SpatieMedia $media): void {
-                if (! EngagementSentAttachment::query()->whereBelongsTo($media)->exists()) {
-                    $media->delete();
+                DB::transaction(static function () use ($media): void {
+                    $lockedMedia = Media::query()->whereKey($media->getKey())->lockForUpdate()->first();
 
-                    return;
-                }
+                    if (! $lockedMedia) {
+                        return;
+                    }
 
-                $media->collection_name = 'sent_attachments';
-                $media->save();
+                    if (! EngagementSentAttachment::query()->whereBelongsTo($lockedMedia)->exists()) {
+                        $lockedMedia->delete();
+
+                        return;
+                    }
+
+                    $lockedMedia->collection_name = 'sent_attachments';
+                    $lockedMedia->save();
+                });
             });
     }
 
