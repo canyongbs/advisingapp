@@ -44,7 +44,6 @@ use AdvisingApp\Organization\Filament\Resources\OrganizationTypes\Schemas\Organi
 use AdvisingApp\Organization\Filament\Resources\OrganizationTypes\Schemas\OrganizationTypeInfolist;
 use AdvisingApp\Organization\Filament\Resources\OrganizationTypes\Tables\OrganizationTypesTable;
 use AdvisingApp\Organization\Models\OrganizationType;
-use App\Features\OrganizationFeature;
 use App\Filament\Clusters\ConstituentManagement;
 use App\Filament\Clusters\ConstituentManagementNavigationGroup;
 use Filament\Resources\Resource;
@@ -68,11 +67,6 @@ class OrganizationTypeResource extends Resource
     protected static string | UnitEnum | null $navigationGroup = ConstituentManagementNavigationGroup::Prospects;
 
     protected static ?string $recordTitleAttribute = 'name';
-
-    public static function canAccess(): bool
-    {
-        return OrganizationFeature::active() && parent::canAccess();
-    }
 
     public static function form(Schema $schema): Schema
     {

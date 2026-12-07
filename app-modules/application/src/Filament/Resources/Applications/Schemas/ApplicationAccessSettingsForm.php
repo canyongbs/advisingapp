@@ -34,17 +34,26 @@
 </COPYRIGHT>
 */
 
-use App\Features\OrganizationFeature;
-use Illuminate\Database\Migrations\Migration;
+namespace AdvisingApp\Application\Filament\Resources\Applications\Schemas;
 
-return new class () extends Migration {
-    public function up(): void
-    {
-        OrganizationFeature::activate();
-    }
+use AdvisingApp\Authorization\Enums\LicenseType;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Schema;
 
-    public function down(): void
+class ApplicationAccessSettingsForm
+{
+    public static function configure(Schema $schema): Schema
     {
-        OrganizationFeature::deactivate();
+        return $schema
+            ->components([
+                Toggle::make('should_generate_prospects')
+                    ->label('Generate Prospects')
+                    ->helperText('If enabled, a request to submit by an unknown prospect will result in a new prospect being created.')
+                    ->disabled(fn (): bool => ! auth()->user()?->hasLicense(LicenseType::RecruitmentCrm))
+                    ->hintIcon(fn (): ?string => ! auth()->user()?->hasLicense(LicenseType::RecruitmentCrm) ? 'heroicon-m-lock-closed' : null),
+                Toggle::make('allow_view_past_submissions')
+                    ->label('Allow viewing past submissions')
+                    ->helperText('If enabled, students and prospects can view their past submissions on this form.'),
+            ]);
     }
-};
+}

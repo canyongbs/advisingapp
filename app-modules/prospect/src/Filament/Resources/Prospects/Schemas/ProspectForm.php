@@ -43,8 +43,8 @@ use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
 use App\DataTransferObjects\AutocompletedAddress;
-use App\Features\OrganizationFeature;
 use App\Filament\Forms\Components\AddressInput;
+use CanyonGBS\Common\Filament\Forms\Components\PhoneInput\PhoneInput;
 use DefStudio\SearchableInput\DTO\SearchResult;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -64,7 +64,6 @@ use Filament\Support\Enums\Size;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Throwable;
-use Ysfkaya\FilamentPhoneInput\Forms\PhoneInput;
 
 class ProspectForm
 {
@@ -321,7 +320,7 @@ class ProspectForm
                             ->relationship('organization')
                             ->tableConfiguration(SelectableOrganizationsTable::class)
                             ->tableArguments(fn (?Prospect $record): array => ['selectedOrganizationId' => $record?->organization_id])
-                            ->visible(fn (): bool => OrganizationFeature::active() && (auth()->user()?->can('viewAny', Organization::class) ?? false))
+                            ->visible(fn (): bool => auth()->user()?->can('viewAny', Organization::class) ?? false)
                             ->columnSpanFull(),
                         Textarea::make('description')
                             ->label('Description')

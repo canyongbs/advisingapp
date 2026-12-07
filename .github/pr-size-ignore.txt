@@ -1,0 +1,8 @@
+# Files a reviewer does not read, in addition to the built-in list.
+# See https://github.com/canyongbs/common/blob/main/docs/references/pr-checks.md#readable-lines-comment
+
+# Password list used for validation
+resources/text/common-passwords.txt
+
+# Raw inbound email fixtures
+app-modules/engagement/tests/Fixtures/s3_email*

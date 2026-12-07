@@ -34,14 +34,35 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
-use App\Support\AbstractFeatureFlag;
-
-class RemoveAiAssistantApplicationFeature extends AbstractFeatureFlag
-{
-    public function resolve(mixed $scope): mixed
+return new class () extends Migration {
+    public function up(): void
     {
-        return false;
+        DB::transaction(function (): void {
+            Schema::table('ai_assistants', function (Blueprint $table): void {
+                $table->dropColumn('application');
+            });
+
+            Schema::table('ai_thread_folders', function (Blueprint $table): void {
+                $table->dropColumn('application');
+            });
+        });
     }
-}
+
+    public function down(): void
+    {
+        DB::transaction(function (): void {
+            Schema::table('ai_assistants', function (Blueprint $table): void {
+                $table->string('application')->nullable();
+            });
+
+            Schema::table('ai_thread_folders', function (Blueprint $table): void {
+                $table->string('application')->nullable();
+            });
+        });
+    }
+};

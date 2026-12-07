@@ -40,7 +40,6 @@ use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\Task\Histories\TaskHistory;
 use AdvisingApp\Task\Models\Task;
 use AdvisingApp\Timeline\Models\Timeline;
-use App\Features\TaskArchivingFeature;
 use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
@@ -77,16 +76,4 @@ it('does not show the history of archived tasks', function () use ($getTaskTimel
     $archivedTask->archive();
 
     expect($getTaskTimelineSubjects($student))->toBe([$task->getKey()]);
-});
-
-it('shows the history of archived tasks when task archiving is inactive', function () use ($getTaskTimelineSubjects): void {
-    asSuperAdmin();
-
-    $student = Student::factory()->create();
-
-    $archivedTask = Task::factory()->concerningStudent($student)->create(['is_confidential' => false, 'archived_at' => now()]);
-
-    TaskArchivingFeature::deactivate();
-
-    expect($getTaskTimelineSubjects($student))->toBe([$archivedTask->getKey()]);
 });

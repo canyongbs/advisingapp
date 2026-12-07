@@ -45,7 +45,6 @@ use AdvisingApp\Organization\Filament\Resources\Organizations\Schemas\Organizati
 use AdvisingApp\Organization\Filament\Resources\Organizations\Tables\OrganizationsTable;
 use AdvisingApp\Organization\Models\Organization;
 use App\Enums\NavigationGroup;
-use App\Features\OrganizationFeature;
 use Filament\Resources\Pages\Page;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -62,7 +61,7 @@ class OrganizationResource extends Resource
 
     protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Crm;
 
-    protected static ?int $navigationSort = 140;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -72,11 +71,6 @@ class OrganizationResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->withoutArchived();
-    }
-
-    public static function canAccess(): bool
-    {
-        return OrganizationFeature::active() && parent::canAccess();
     }
 
     public static function form(Schema $schema): Schema

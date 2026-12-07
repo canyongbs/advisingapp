@@ -102,7 +102,23 @@ class DuplicateFormAction
             ->after(function (Form $replica, Form $record): void {
                 resolve(DuplicateForm::class, ['original' => $record, 'replica' => $replica])();
             })
-            ->successRedirectUrl(fn (Form $replica): string => FormResource::getUrl('view', ['record' => $replica, 'tab' => 'edit']));
+            ->successRedirectUrl(fn (Form $replica): ?string => self::getReplicaUrl($replica));
+    }
+
+    /**
+     * Duplicating only requires the create permission, so users who cannot open the copy stay on the list.
+     */
+    private static function getReplicaUrl(Form $replica): ?string
+    {
+        if (FormResource::canEdit($replica)) {
+            return FormResource::getUrl('view', ['record' => $replica, 'tab' => 'edit']);
+        }
+
+        if (FormResource::canView($replica)) {
+            return FormResource::getUrl('view', ['record' => $replica]);
+        }
+
+        return null;
     }
 
     private static function canGenerateProspects(): bool

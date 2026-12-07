@@ -79,6 +79,33 @@ it('the duplicate action is gated by the create permission', function () use ($l
         ->assertTableActionVisible('Duplicate', $application);
 });
 
+it('only opens the duplicated application when the user can access it', function (array $permissions, ?string $tab) use ($listApplicationsTestUser): void {
+    seed(ApplicationSubmissionStateSeeder::class);
+
+    $user = $listApplicationsTestUser();
+    $user->givePermissionTo('application.view-any', 'application.create', ...$permissions);
+
+    actingAs($user);
+
+    $application = Application::factory()->create();
+
+    $component = Livewire::test(ListApplications::class)
+        ->callAction(TestAction::make('Duplicate')->table($application))
+        ->assertHasNoFormErrors();
+
+    $duplicatedApplication = Application::query()->whereKeyNot($application->getKey())->firstOrFail();
+
+    match ($tab) {
+        null => $component->assertNoRedirect(),
+        '' => $component->assertRedirect(ApplicationResource::getUrl('view', ['record' => $duplicatedApplication])),
+        default => $component->assertRedirect(ApplicationResource::getUrl('view', ['record' => $duplicatedApplication, 'tab' => $tab])),
+    };
+})->with([
+    'without view or update permissions' => [[], null],
+    'with the view permission' => [['application.*.view'], ''],
+    'with the update permission' => [['application.*.update'], 'edit'],
+]);
+
 // TODO: Write ListApplications tests
 //test('The correct details are displayed on the ListApplications page', function () {});
 
@@ -426,5 +453,74 @@ describe('duplication', function (): void {
             ->and(json_encode($emailAutoReply->body))->toContain($image->uuid);
 
         Storage::disk('s3-public')->assertExists($duplicatedImage->getPathRelativeToRoot());
+    });
+
+    it('fills the settings from the original application', function (): void {
+        $application = Application::factory()->create(['should_generate_prospects' => true, 'allow_view_past_submissions' => true]);
+
+        Livewire::test(ListApplications::class)
+            ->mountAction(TestAction::make('Duplicate')->table($application))
+            ->assertSchemaStateSet([
+                'name' => "Copy - {$application->name}",
+                'should_generate_prospects' => true,
+                'allow_view_past_submissions' => true,
+            ]);
+    });
+
+    it('gives the duplicated application the chosen settings', function (): void {
+        $application = Application::factory()->create(['should_generate_prospects' => false, 'allow_view_past_submissions' => true]);
+
+        Livewire::test(ListApplications::class)
+            ->callAction(TestAction::make('Duplicate')->table($application), data: [
+                'should_generate_prospects' => true,
+                'allow_view_past_submissions' => false,
+            ])
+            ->assertHasNoFormErrors();
+
+        $duplicatedApplication = Application::query()->whereKeyNot($application->getKey())->firstOrFail();
+
+        expect($duplicatedApplication->should_generate_prospects)->toBeTrue()
+            ->and($duplicatedApplication->allow_view_past_submissions)->toBeFalse()
+            ->and($application->refresh()->should_generate_prospects)->toBeFalse()
+            ->and($application->allow_view_past_submissions)->toBeTrue();
+    });
+
+    it('does not let a user without the Recruitment CRM license generate prospects on the duplicated application', function (): void {
+        $settings = app(LicenseSettings::class);
+        $settings->data->addons->onlineAdmissions = true;
+        $settings->save();
+
+        $user = User::factory()->licensed([LicenseType::RetentionCrm])->create();
+        $user->givePermissionTo('application.view-any', 'application.create');
+
+        actingAs($user);
+
+        $application = Application::factory()->create(['should_generate_prospects' => true]);
+
+        Livewire::test(ListApplications::class)
+            ->mountAction(TestAction::make('Duplicate')->table($application))
+            ->assertSchemaStateSet(['should_generate_prospects' => false])
+            ->assertFormFieldDisabled('should_generate_prospects');
+
+        Livewire::test(ListApplications::class)
+            ->callAction(TestAction::make('Duplicate')->table($application), data: ['should_generate_prospects' => true])
+            ->assertHasNoFormErrors();
+
+        $duplicatedApplication = Application::query()->whereKeyNot($application->getKey())->firstOrFail();
+
+        expect($duplicatedApplication->should_generate_prospects)->toBeFalse();
+    });
+
+    it('opens the edit tab of the duplicated application', function (): void {
+        $application = Application::factory()->create();
+
+        $component = Livewire::test(ListApplications::class)
+            ->assertActionDoesNotExist(TestAction::make('view')->table($application))
+            ->assertActionDoesNotExist(TestAction::make('edit')->table($application))
+            ->callAction(TestAction::make('Duplicate')->table($application));
+
+        $duplicatedApplication = Application::query()->whereKeyNot($application->getKey())->firstOrFail();
+
+        $component->assertRedirect(ApplicationResource::getUrl('view', ['record' => $duplicatedApplication, 'tab' => 'edit']));
     });
 });

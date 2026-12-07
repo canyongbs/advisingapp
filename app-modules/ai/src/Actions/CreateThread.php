@@ -36,12 +36,10 @@
 
 namespace AdvisingApp\Ai\Actions;
 
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Enums\AiModel;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Models\AiThread;
 use AdvisingApp\Ai\Settings\AiSettings;
-use App\Features\RemoveAiAssistantApplicationFeature;
 use App\Settings\DisplaySettings;
 
 class CreateThread
@@ -93,12 +91,6 @@ class CreateThread
         $assistant->name = 'Institutional Advisor';
         $assistant->description = 'Using the most powerful models available, the primary Institutional Assistant has robust general intelligence, and is designed to serve your college or university.';
         $assistant->instructions = $settings->prompt_system_context;
-
-        if (! RemoveAiAssistantApplicationFeature::active()) {
-            // TODO: Cleanup Task (remove-ai-assistant-application): delete this branch after dropping the column.
-            $assistant->application = AiAssistantApplication::PersonalAssistant;
-        }
-
         $assistant->model = $settings->default_model ?? AiModel::OpenAiGpt4o;
         $assistant->is_default = true;
         $assistant->save();

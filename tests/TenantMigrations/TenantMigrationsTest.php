@@ -36,7 +36,6 @@
 
 use AdvisingApp\Alert\Actions\GenerateStudentAlertsView;
 use AdvisingApp\Alert\Configurations\LowEarnedCreditPercentageAlertConfiguration;
-use AdvisingApp\Alert\Configurations\NewStudentAlertConfiguration;
 use AdvisingApp\Alert\Models\AlertConfiguration;
 use AdvisingApp\Alert\Presets\AlertPreset;
 use AdvisingApp\Campaign\Models\CampaignAction;
@@ -52,8 +51,6 @@ use AdvisingApp\Prospect\Models\ProspectStatus;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Term;
 use App\Features\EnrollmentStatusFeature;
-use App\Features\MatchedTermFunctionFeature;
-use App\Features\RemoveAiAssistantApplicationFeature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
@@ -66,30 +63,6 @@ use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
 
 // Add tests for migration files here
-
-test('2026_11_26_113141_make_ai_assistant_application_columns_nullable_and_activate_flag makes application columns nullable and activates the feature', function () {
-    isolatedMigration(
-        '2026_11_26_113141_make_ai_assistant_application_columns_nullable_and_activate_flag',
-        function () {
-            expect(RemoveAiAssistantApplicationFeature::active())->toBeFalse();
-
-            $migrate = Artisan::call('migrate', ['--path' => 'app-modules/ai/database/migrations/2026_11_26_113141_make_ai_assistant_application_columns_nullable_and_activate_flag.php']);
-
-            expect($migrate)->toBe(Command::SUCCESS)
-                ->and(RemoveAiAssistantApplicationFeature::active())->toBeTrue()
-                ->and(DB::table('information_schema.columns')
-                    ->where('table_name', 'ai_assistants')
-                    ->where('column_name', 'application')
-                    ->value('is_nullable'))
-                ->toBe('YES')
-                ->and(DB::table('information_schema.columns')
-                    ->where('table_name', 'ai_thread_folders')
-                    ->where('column_name', 'application')
-                    ->value('is_nullable'))
-                ->toBe('YES');
-        }
-    );
-});
 
 // Example migration test, leave commented out for future use as a template/example
 //describe('2025_01_01_165527_tmp_data_do_a_thing', function () {
@@ -826,42 +799,6 @@ describe('2026_11_20_212842_create_matched_term_id_function', function () {
                 expect($rollback)->toBe(Command::SUCCESS)
                     ->and($matchedTerms())->toBe($matchedTermsBefore)
                     ->and(DB::scalar("select to_regprocedure('matched_term_id(varchar, varchar)')"))->toBeNull();
-            }
-        );
-    });
-});
-
-describe('2026_11_20_212844_tmp_activate_matched_term_function_feature', function () {
-    it('activates the feature and regenerates the `student_alerts` view of an enabled New Student alert', function () {
-        isolatedMigration(
-            '2026_11_20_212844_tmp_activate_matched_term_function_feature',
-            function () {
-                $newStudentAlertConfiguration = NewStudentAlertConfiguration::factory()->create(['number_of_semesters' => 1]);
-                AlertConfiguration::factory()
-                    ->state([
-                        'preset' => AlertPreset::NewStudent,
-                        'configuration_id' => $newStudentAlertConfiguration->getKey(),
-                        'configuration_type' => $newStudentAlertConfiguration->getMorphClass(),
-                    ])
-                    ->enabled()
-                    ->create();
-
-                app(GenerateStudentAlertsView::class)->execute();
-
-                expect(MatchedTermFunctionFeature::active())->toBeFalse()
-                    ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('matched_term_id');
-
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/student-data-model/database/migrations/2026_11_20_212844_tmp_activate_matched_term_function_feature.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS)
-                    ->and(MatchedTermFunctionFeature::active())->toBeTrue()
-                    ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->toContain('matched_term_id');
-
-                $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/student-data-model/database/migrations/2026_11_20_212844_tmp_activate_matched_term_function_feature.php']);
-
-                expect($rollback)->toBe(Command::SUCCESS)
-                    ->and(MatchedTermFunctionFeature::active())->toBeFalse()
-                    ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('matched_term_id');
             }
         );
     });

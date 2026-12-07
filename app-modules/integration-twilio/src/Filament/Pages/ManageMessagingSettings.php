@@ -42,6 +42,7 @@ use AdvisingApp\StudentDataModel\Contracts\PhoneNumberLookupService;
 use AdvisingApp\StudentDataModel\Jobs\QueuePhoneNumberLookups;
 use App\Filament\Clusters\ProductIntegrations;
 use App\Models\User;
+use CanyonGBS\Common\Filament\Forms\Components\PhoneInput\PhoneInput;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -49,7 +50,6 @@ use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use Ysfkaya\FilamentPhoneInput\Forms\PhoneInput;
 
 class ManageMessagingSettings extends SettingsPage
 {

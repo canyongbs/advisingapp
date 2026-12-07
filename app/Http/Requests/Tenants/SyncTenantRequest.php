@@ -70,9 +70,9 @@ class SyncTenantRequest extends FormRequest
             'addons.scheduleAndAppointments' => ['required', 'boolean'],
             'addons.earlyAlert' => ['required', 'boolean'],
             'addons.publicProfiles' => ['required', 'boolean'],
-            'addons.enterpriseAi' => ['sometimes', 'boolean'], // TODO: Cleanup Task (enterprise-ai): make this required
+            'addons.enterpriseAi' => ['required', 'boolean'],
             'addons.unifiedInbox' => ['required', 'boolean'],
-            'addons.organizationSupport' => ['sometimes', 'boolean'], // TODO: Cleanup Task (organization-support-addon): make this required
+            'addons.organizationSupport' => ['required', 'boolean'],
             'smartPrompts' => ['nullable', 'array'],
             'smartPrompts.*' => ['array'],
             'smartPrompts.*.title' => ['required', 'string', 'distinct:ignore_case'],

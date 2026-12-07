@@ -36,6 +36,7 @@
 
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\MeetingCenter\Enums\EmailAutoReplyDeliveryPreference;
+use AdvisingApp\MeetingCenter\Filament\Resources\Events\EventResource;
 use AdvisingApp\MeetingCenter\Filament\Resources\Events\Pages\ListEvents;
 use AdvisingApp\MeetingCenter\Models\Event;
 use AdvisingApp\MeetingCenter\Models\EventAttendee;
@@ -78,6 +79,31 @@ it('the duplicate action is gated by the create permission', function () use ($l
         ->removeTableFilter('pastEvents')
         ->assertTableActionVisible('Duplicate', $event);
 });
+
+it('only opens the duplicated event when the user can access it', function (array $permissions, ?string $tab) use ($listEventsTestUser): void {
+    $user = $listEventsTestUser();
+    $user->givePermissionTo('event.view-any', 'event.create', ...$permissions);
+
+    actingAs($user);
+
+    $event = Event::factory()->create(['starts_at' => now()->addWeek()]);
+
+    $component = Livewire::test(ListEvents::class)
+        ->callAction(TestAction::make('Duplicate')->table($event))
+        ->assertHasNoFormErrors();
+
+    $duplicatedEvent = Event::query()->whereKeyNot($event->getKey())->firstOrFail();
+
+    match ($tab) {
+        null => $component->assertNoRedirect(),
+        '' => $component->assertRedirect(EventResource::getUrl('view', ['record' => $duplicatedEvent])),
+        default => $component->assertRedirect(EventResource::getUrl('view', ['record' => $duplicatedEvent, 'tab' => $tab])),
+    };
+})->with([
+    'without view or update permissions' => [[], null],
+    'with the view permission' => [['event.*.view'], ''],
+    'with the update permission' => [['event.*.update'], 'details'],
+]);
 
 it('can duplicate a event its registration form its steps and its fields', function (): void {
     asSuperAdmin();
@@ -341,5 +367,18 @@ describe('duplication', function (): void {
             ->and(json_encode($emailAutoReply->body))->toContain($image->uuid);
 
         Storage::disk('s3-public')->assertExists($duplicatedImage->getPathRelativeToRoot());
+    });
+
+    it('opens the details tab of the duplicated event', function (): void {
+        $event = Event::factory()->create();
+
+        $component = Livewire::test(ListEvents::class)
+            ->removeTableFilter('pastEvents')
+            ->assertActionDoesNotExist(TestAction::make('view')->table($event))
+            ->callAction(TestAction::make('Duplicate')->table($event));
+
+        $duplicatedEvent = Event::query()->whereKeyNot($event->getKey())->firstOrFail();
+
+        $component->assertRedirect(EventResource::getUrl('view', ['record' => $duplicatedEvent, 'tab' => 'details']));
     });
 });

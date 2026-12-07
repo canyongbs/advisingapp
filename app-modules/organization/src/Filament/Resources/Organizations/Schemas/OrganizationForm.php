@@ -43,6 +43,7 @@ use AdvisingApp\Organization\Rules\OrganizationNameNotArchived;
 use AdvisingApp\Organization\Rules\UniqueOrganizationDomain;
 use App\DataTransferObjects\AutocompletedAddress;
 use App\Filament\Forms\Components\AddressInput;
+use CanyonGBS\Common\Filament\Forms\Components\PhoneInput\PhoneInput;
 use DefStudio\SearchableInput\DTO\SearchResult;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
@@ -57,7 +58,6 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 use Throwable;
-use Ysfkaya\FilamentPhoneInput\Forms\PhoneInput;
 
 class OrganizationForm
 {
