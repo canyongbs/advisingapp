@@ -36,24 +36,17 @@
 
 namespace AdvisingApp\MeetingCenter\Filament\Resources\Events\Pages;
 
-use AdvisingApp\MeetingCenter\Actions\DuplicateEvent;
+use AdvisingApp\MeetingCenter\Filament\Resources\Events\Actions\DuplicateEventAction;
 use AdvisingApp\MeetingCenter\Filament\Resources\Events\EventResource;
-use AdvisingApp\MeetingCenter\Models\Event;
 use App\Filament\Tables\Columns\IdColumn;
 use CanyonGBS\Common\Filament\Actions\ArchiveBulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
-use Filament\Actions\ReplicateAction;
-use Filament\Actions\ViewAction;
-use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\ListRecords;
-use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Validation\Rules\Unique;
 use Livewire\Attributes\Url;
 
 class ListEvents extends ListRecords
@@ -104,33 +97,7 @@ class ListEvents extends ListRecords
                     ->default(),
             ])
             ->recordActions([
-                ViewAction::make(),
-                ReplicateAction::make('Duplicate')
-                    ->modalHeading('Duplicate Event')
-                    ->mutateRecordDataUsing(function (array $data): array {
-                        $data['title'] = "Copy - {$data['title']}";
-
-                        return $data;
-                    })
-                    ->schema(function (Schema $schema): Schema {
-                        return $schema->components([
-                            TextInput::make('title')
-                                ->label('Title')
-                                ->required()
-                                ->maxLength(255)
-                                ->unique(
-                                    table: 'events',
-                                    column: 'title',
-                                    modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed(),
-                                ),
-                        ]);
-                    })
-                    ->beforeReplicaSaved(function (Model $replica, array $data): void {
-                        $replica->title = $data['title'];
-                    })
-                    ->after(function (Event $replica, Event $record): void {
-                        resolve(DuplicateEvent::class, ['original' => $record, 'replica' => $replica])();
-                    }),
+                DuplicateEventAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
