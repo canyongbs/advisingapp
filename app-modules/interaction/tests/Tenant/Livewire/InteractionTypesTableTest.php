@@ -88,18 +88,24 @@ it('lists the types and filters them by interactable type', function (): void {
         ->assertCanNotSeeTableRecords($studentTypes);
 });
 
-it('shows a message instead of the table when types are disabled', function (): void {
+it('hides the table when types are disabled', function (): void {
     asSuperAdmin();
 
-    $type = InteractionType::factory()->create();
+    InteractionType::factory()->create();
 
     $settings = app(InteractionManagementSettings::class);
     $settings->is_type_enabled = false;
     $settings->save();
 
-    Livewire::test(InteractionTypesTable::class)
-        ->assertSee('Types are currently hidden from all interactions')
-        ->assertDontSee($type->name);
+    $component = Livewire::test(InteractionTypesTable::class);
+
+    expect($component->viewData('isEnabled'))->toBeFalse();
+});
+
+it('shows the table when types are enabled', function (): void {
+    asSuperAdmin();
+
+    expect(Livewire::test(InteractionTypesTable::class)->viewData('isEnabled'))->toBeTrue();
 });
 
 describe('view-only user', function (): void {

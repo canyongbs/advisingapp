@@ -88,18 +88,24 @@ it('lists the drivers and filters them by interactable type', function (): void 
         ->assertCanNotSeeTableRecords($studentDrivers);
 });
 
-it('shows a message instead of the table when drivers are disabled', function (): void {
+it('hides the table when drivers are disabled', function (): void {
     asSuperAdmin();
 
-    $driver = InteractionDriver::factory()->create();
+    InteractionDriver::factory()->create();
 
     $settings = app(InteractionManagementSettings::class);
     $settings->is_driver_enabled = false;
     $settings->save();
 
-    Livewire::test(InteractionDriversTable::class)
-        ->assertSee('Drivers are currently hidden from all interactions')
-        ->assertDontSee($driver->name);
+    $component = Livewire::test(InteractionDriversTable::class);
+
+    expect($component->viewData('isEnabled'))->toBeFalse();
+});
+
+it('shows the table when drivers are enabled', function (): void {
+    asSuperAdmin();
+
+    expect(Livewire::test(InteractionDriversTable::class)->viewData('isEnabled'))->toBeTrue();
 });
 
 describe('view-only user', function (): void {

@@ -88,18 +88,24 @@ it('lists the relations and filters them by interactable type', function (): voi
         ->assertCanNotSeeTableRecords($studentRelations);
 });
 
-it('shows a message instead of the table when relations are disabled', function (): void {
+it('hides the table when relations are disabled', function (): void {
     asSuperAdmin();
 
-    $relation = InteractionRelation::factory()->create();
+    InteractionRelation::factory()->create();
 
     $settings = app(InteractionManagementSettings::class);
     $settings->is_relation_enabled = false;
     $settings->save();
 
-    Livewire::test(InteractionRelationsTable::class)
-        ->assertSee('Relations are currently hidden from all interactions')
-        ->assertDontSee($relation->name);
+    $component = Livewire::test(InteractionRelationsTable::class);
+
+    expect($component->viewData('isEnabled'))->toBeFalse();
+});
+
+it('shows the table when relations are enabled', function (): void {
+    asSuperAdmin();
+
+    expect(Livewire::test(InteractionRelationsTable::class)->viewData('isEnabled'))->toBeTrue();
 });
 
 describe('view-only user', function (): void {

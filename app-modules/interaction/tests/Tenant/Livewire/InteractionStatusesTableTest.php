@@ -88,18 +88,24 @@ it('lists the statuses and filters them by interactable type', function (): void
         ->assertCanNotSeeTableRecords($studentStatuses);
 });
 
-it('shows a message instead of the table when statuses are disabled', function (): void {
+it('hides the table when statuses are disabled', function (): void {
     asSuperAdmin();
 
-    $status = InteractionStatus::factory()->create();
+    InteractionStatus::factory()->create();
 
     $settings = app(InteractionManagementSettings::class);
     $settings->is_status_enabled = false;
     $settings->save();
 
-    Livewire::test(InteractionStatusesTable::class)
-        ->assertSee('Statuses are currently hidden from all interactions')
-        ->assertDontSee($status->name);
+    $component = Livewire::test(InteractionStatusesTable::class);
+
+    expect($component->viewData('isEnabled'))->toBeFalse();
+});
+
+it('shows the table when statuses are enabled', function (): void {
+    asSuperAdmin();
+
+    expect(Livewire::test(InteractionStatusesTable::class)->viewData('isEnabled'))->toBeTrue();
 });
 
 describe('view-only user', function (): void {

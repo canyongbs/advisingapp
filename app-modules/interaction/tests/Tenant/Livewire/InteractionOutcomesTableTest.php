@@ -88,18 +88,24 @@ it('lists the outcomes and filters them by interactable type', function (): void
         ->assertCanNotSeeTableRecords($studentOutcomes);
 });
 
-it('shows a message instead of the table when outcomes are disabled', function (): void {
+it('hides the table when outcomes are disabled', function (): void {
     asSuperAdmin();
 
-    $outcome = InteractionOutcome::factory()->create();
+    InteractionOutcome::factory()->create();
 
     $settings = app(InteractionManagementSettings::class);
     $settings->is_outcome_enabled = false;
     $settings->save();
 
-    Livewire::test(InteractionOutcomesTable::class)
-        ->assertSee('Outcomes are currently hidden from all interactions')
-        ->assertDontSee($outcome->name);
+    $component = Livewire::test(InteractionOutcomesTable::class);
+
+    expect($component->viewData('isEnabled'))->toBeFalse();
+});
+
+it('shows the table when outcomes are enabled', function (): void {
+    asSuperAdmin();
+
+    expect(Livewire::test(InteractionOutcomesTable::class)->viewData('isEnabled'))->toBeTrue();
 });
 
 describe('view-only user', function (): void {

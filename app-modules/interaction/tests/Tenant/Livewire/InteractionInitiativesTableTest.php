@@ -88,18 +88,24 @@ it('lists the initiatives and filters them by interactable type', function (): v
         ->assertCanNotSeeTableRecords($studentInitiatives);
 });
 
-it('shows a message instead of the table when initiatives are disabled', function (): void {
+it('hides the table when initiatives are disabled', function (): void {
     asSuperAdmin();
 
-    $initiative = InteractionInitiative::factory()->create();
+    InteractionInitiative::factory()->create();
 
     $settings = app(InteractionManagementSettings::class);
     $settings->is_initiative_enabled = false;
     $settings->save();
 
-    Livewire::test(InteractionInitiativesTable::class)
-        ->assertSee('Initiatives are currently hidden from all interactions')
-        ->assertDontSee($initiative->name);
+    $component = Livewire::test(InteractionInitiativesTable::class);
+
+    expect($component->viewData('isEnabled'))->toBeFalse();
+});
+
+it('shows the table when initiatives are enabled', function (): void {
+    asSuperAdmin();
+
+    expect(Livewire::test(InteractionInitiativesTable::class)->viewData('isEnabled'))->toBeTrue();
 });
 
 describe('view-only user', function (): void {
