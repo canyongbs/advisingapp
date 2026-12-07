@@ -49,6 +49,8 @@ use AdvisingApp\StudentDataModel\Models\Student;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Settings\NotificationSettings;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 it('getEmailType returns the engagement email_type value', function (): void {
     $engagement = Engagement::factory()
@@ -110,6 +112,42 @@ it('creates an EmailMessage with email_type transactional when engagement is tra
 
     expect($emailMessage)->not->toBeNull()
         ->and($emailMessage->email_type)->toBe(EmailType::Transactional);
+});
+
+it('attaches the engagement files under their uploaded names', function (): void {
+    Storage::fake('s3');
+
+    $engagement = Engagement::factory()
+        ->forProspect()
+        ->email()
+        ->create();
+
+    $engagement->addMedia(UploadedFile::fake()->createWithContent('Quarterly Report.txt', 'Quarterly report'))
+        ->usingFileName('a1b2c3.txt')
+        ->usingName('Quarterly Report')
+        ->toMediaCollection('attachments');
+
+    $engagement->addMedia(UploadedFile::fake()->createWithContent('Agenda.csv', "item,time\nintro,10"))
+        ->usingFileName('d4e5f6.csv')
+        ->usingName('Agenda')
+        ->toMediaCollection('attachments');
+
+    $mailMessage = (new EngagementNotification($engagement->refresh()))->toMail($engagement->recipient);
+
+    expect($mailMessage->rawAttachments)->toHaveCount(2)
+        ->and(array_column($mailMessage->rawAttachments, 'name'))->toBe(['Quarterly Report.txt', 'Agenda.csv'])
+        ->and(array_column($mailMessage->rawAttachments, 'data'))->toBe(['Quarterly report', "item,time\nintro,10"]);
+});
+
+it('does not attach files when the engagement has none', function (): void {
+    $engagement = Engagement::factory()
+        ->forProspect()
+        ->email()
+        ->create();
+
+    $mailMessage = (new EngagementNotification($engagement))->toMail($engagement->recipient);
+
+    expect($mailMessage->rawAttachments)->toBeEmpty();
 });
 
 it('uses the notification settings from name when dynamic engagements are disabled', function (): void {

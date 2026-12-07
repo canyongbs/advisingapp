@@ -117,7 +117,8 @@ class EngagementNotification extends Notification implements ShouldQueue, HasBef
             )
             ->subject((string) $this->engagement->getSubject())
             ->greeting("Hello {$this->engagement->recipient->display_name}!")
-            ->content($bodyContent);
+            ->content($bodyContent)
+            ->attachMany($this->engagement->getAttachments()->all());
     }
 
     public function toSms(object $notifiable): TwilioMessage

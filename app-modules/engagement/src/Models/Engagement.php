@@ -39,6 +39,7 @@ namespace AdvisingApp\Engagement\Models;
 use AdvisingApp\Audit\Models\Concerns\Auditable as AuditableTrait;
 use AdvisingApp\Engagement\Database\Factories\EngagementFactory;
 use AdvisingApp\Engagement\Models\Concerns\EngagementFileAttachmentProvider;
+use AdvisingApp\Engagement\Models\Concerns\HasEmailAttachments;
 use AdvisingApp\Engagement\Models\Contracts\HasDeliveryMethod;
 use AdvisingApp\Engagement\Observers\EngagementObserver;
 use AdvisingApp\Notification\Enums\EmailType;
@@ -83,6 +84,7 @@ use League\HTMLToMarkdown\HtmlConverter;
 use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Collections\MediaCollection;
 use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
 
 /**
@@ -100,6 +102,7 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
     use UsesTenantConnection;
     use AuditableTrait;
     use BelongsToEducatable;
+    use HasEmailAttachments;
 
     /** @use InteractsWithMedia<Media> */
     use InteractsWithMedia;
@@ -365,6 +368,19 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
     public function getDeliveryMethod(): NotificationChannel
     {
         return $this->channel;
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->registerEmailAttachmentsMediaCollection();
+    }
+
+    /**
+     * @return MediaCollection<int, Media>
+     */
+    public function getAttachments(): MediaCollection
+    {
+        return $this->getMedia('attachments');
     }
 
     public function setUpRichContent(): void

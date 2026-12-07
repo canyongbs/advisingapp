@@ -41,7 +41,12 @@ use AdvisingApp\StudentDataModel\Models\BouncedEmailAddress;
 use AdvisingApp\StudentDataModel\Models\BouncedPhoneNumber;
 use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\StudentDataModel\Models\StudentPhoneNumber;
+use App\Features\EmailAttachmentsFeature;
+use App\Models\Media;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
@@ -236,4 +241,74 @@ it('enables action when student has no valid email but valid sms', function (): 
         'record' => $student->getKey(),
     ])
         ->assertActionEnabled('engage');
+});
+
+describe('attachments', function (): void {
+    $sendEmail = function (Student $student, array $attachments): Testable {
+        $subject = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Subject']]]]];
+        $body = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Body']]]]];
+
+        return Livewire::test(ViewStudent::class, [
+            'record' => $student->getKey(),
+        ])
+            ->mountAction('engage')
+            ->fillForm([
+                'channel' => NotificationChannel::Email->value,
+                'recipient_route_id' => $student->primaryEmailAddress?->getKey(),
+                'subject' => $subject,
+                'body' => $body,
+                'attachments' => $attachments,
+            ])
+            ->callMountedAction();
+    };
+
+    beforeEach(function (): void {
+        Queue::fake();
+        Storage::fake('s3');
+
+        asSuperAdmin();
+    });
+
+    it('attaches the uploaded files to the email engagement', function () use ($sendEmail): void {
+        EmailAttachmentsFeature::activate();
+
+        $student = Student::factory()->create();
+
+        $sendEmail($student, [
+            UploadedFile::fake()->createWithContent('Quarterly Report.txt', 'Quarterly report'),
+            UploadedFile::fake()->createWithContent('Agenda.csv', "item,time\nintro,10"),
+        ])->assertHasNoFormErrors();
+
+        $engagement = $student->engagements()->first();
+
+        expect($engagement->getAttachments()->map(fn (Media $media): string => $media->getDownloadFilename())->all())
+            ->toEqualCanonicalizing(['Quarterly Report.txt', 'Agenda.csv'])
+            ->and($engagement->getAttachments()->pluck('disk')->unique()->all())->toBe(['s3']);
+    });
+
+    it('rejects attachments larger than 25 MB in total', function () use ($sendEmail): void {
+        EmailAttachmentsFeature::activate();
+
+        $student = Student::factory()->create();
+
+        $sendEmail($student, [
+            UploadedFile::fake()->create('First.pdf', 13 * 1024, 'application/pdf'),
+            UploadedFile::fake()->create('Second.pdf', 13 * 1024, 'application/pdf'),
+        ])->assertHasFormErrors(['attachments']);
+
+        expect($student->engagements()->count())->toBe(0);
+    });
+
+    it('does not attach files while the feature is inactive', function () use ($sendEmail): void {
+        EmailAttachmentsFeature::deactivate();
+
+        $student = Student::factory()->create();
+
+        $sendEmail($student, [
+            UploadedFile::fake()->createWithContent('Quarterly Report.txt', 'Quarterly report'),
+        ])->assertHasNoFormErrors();
+
+        expect($student->engagements()->count())->toBe(1)
+            ->and($student->engagements()->first()->getAttachments())->toBeEmpty();
+    });
 });
