@@ -44,7 +44,6 @@ use AdvisingApp\Form\Models\FormEmailAutoReply;
 use AdvisingApp\Form\Models\FormField;
 use AdvisingApp\Form\Models\FormSubmission;
 use AdvisingApp\Form\Models\SubmissibleField;
-use App\Features\FormDuplicationAccessSettingsFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Actions\Testing\TestAction;
@@ -144,6 +143,31 @@ it('the duplicate action is gated by the create permission', function () use ($l
     Livewire::test(ListForms::class)
         ->assertTableActionVisible('Duplicate', $form);
 });
+
+it('only opens the duplicated form when the user can access it', function (array $permissions, ?string $tab) use ($listFormsTestUser): void {
+    $user = $listFormsTestUser();
+    $user->givePermissionTo('form.view-any', 'form.create', ...$permissions);
+
+    actingAs($user);
+
+    $form = Form::factory()->create();
+
+    $component = Livewire::test(ListForms::class)
+        ->callAction(TestAction::make('Duplicate')->table($form))
+        ->assertHasNoFormErrors();
+
+    $duplicatedForm = Form::query()->whereKeyNot($form->getKey())->firstOrFail();
+
+    match ($tab) {
+        null => $component->assertNoRedirect(),
+        '' => $component->assertRedirect(FormResource::getUrl('view', ['record' => $duplicatedForm])),
+        default => $component->assertRedirect(FormResource::getUrl('view', ['record' => $duplicatedForm, 'tab' => $tab])),
+    };
+})->with([
+    'without view or update permissions' => [[], null],
+    'with the view permission' => [['form.*.view'], ''],
+    'with the update permission' => [['form.*.update'], 'edit'],
+]);
 
 it('can duplicate a form its steps and its fields', function (): void {
     asSuperAdmin();
@@ -621,21 +645,5 @@ describe('duplication access settings', function () use ($customBlock): void {
         $duplicatedForm = Form::query()->whereKeyNot($form->getKey())->firstOrFail();
 
         $component->assertRedirect(FormResource::getUrl('view', ['record' => $duplicatedForm, 'tab' => 'edit']));
-    });
-
-    // TODO: Cleanup Task (form-duplication-access-settings): delete this test along with `FormDuplicationAccessSettingsFeature`.
-    it('keeps the original access settings and actions while the feature is inactive', function () use ($duplicate): void {
-        FormDuplicationAccessSettingsFeature::deactivate();
-
-        $form = Form::factory()->create(['is_authenticated' => true, 'generate_prospects' => true]);
-
-        Livewire::test(ListForms::class)
-            ->assertActionVisible(TestAction::make('view')->table($form))
-            ->assertActionVisible(TestAction::make('edit')->table($form));
-
-        $duplicatedForm = $duplicate($form, ['is_authenticated' => false, 'generate_prospects' => false]);
-
-        expect($duplicatedForm->is_authenticated)->toBeTrue()
-            ->and($duplicatedForm->generate_prospects)->toBeTrue();
     });
 });

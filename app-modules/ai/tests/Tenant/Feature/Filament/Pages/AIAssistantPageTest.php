@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Enums\AiModel;
 use AdvisingApp\Ai\Enums\AiThreadShareTarget;
 use AdvisingApp\Ai\Jobs\Advisors\PrepareAiThreadCloning;
@@ -52,7 +51,6 @@ use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Consent\Enums\ConsentAgreementType;
 use AdvisingApp\Consent\Models\ConsentAgreement;
 use AdvisingApp\Team\Models\Department;
-use App\Features\RemoveAiAssistantApplicationFeature;
 use App\Filament\Pages\Dashboard;
 use App\Models\Authenticatable;
 use App\Models\User;
@@ -327,25 +325,6 @@ it('can create a folder', function () use ($setUp): void {
     assertDatabaseHas(AiThreadFolder::class, [
         'user_id' => $user->getKey(),
         'name' => $name,
-        'application' => null,
-    ]);
-});
-
-it('writes folder application when the feature flag is inactive', function () use ($setUp): void {
-    ['user' => $user] = $setUp();
-
-    RemoveAiAssistantApplicationFeature::deactivate();
-
-    Livewire::test(InstitutionalAdvisor::class)
-        ->callAction('newFolder', [
-            'name' => $name = AiThreadFolder::factory()->make()->name,
-        ])
-        ->assertHasNoActionErrors();
-
-    assertDatabaseHas(AiThreadFolder::class, [
-        'user_id' => $user->getKey(),
-        'name' => $name,
-        'application' => AiAssistantApplication::PersonalAssistant,
     ]);
 });
 

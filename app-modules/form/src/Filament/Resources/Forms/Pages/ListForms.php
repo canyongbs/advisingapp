@@ -36,27 +36,20 @@
 
 namespace AdvisingApp\Form\Filament\Resources\Forms\Pages;
 
-use AdvisingApp\Form\Actions\DuplicateForm;
 use AdvisingApp\Form\Filament\Resources\Forms\Actions\DuplicateFormAction;
 use AdvisingApp\Form\Filament\Resources\Forms\FormResource;
 use AdvisingApp\Form\Filament\Resources\Forms\Schemas\FormAccessSettingsForm;
 use AdvisingApp\Form\Models\Form;
 use AdvisingApp\Form\Models\FormSubmission;
-use App\Features\FormDuplicationAccessSettingsFeature;
 use App\Filament\Tables\Columns\IdColumn;
 use CanyonGBS\Common\Filament\Actions\ArchiveBulkAction;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\EditAction;
-use Filament\Actions\ReplicateAction;
-use Filament\Actions\ViewAction;
-use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Validation\Rules\Unique;
 
 class ListForms extends ListRecords
 {
@@ -86,41 +79,8 @@ class ListForms extends ListRecords
                     ->label('Submissions')
                     ->default(0),
             ])
-            ->recordActions(FormDuplicationAccessSettingsFeature::active() ? [
+            ->recordActions([
                 DuplicateFormAction::make(),
-            ] : [
-                ViewAction::make(),
-                EditAction::make()
-                    ->url(fn (Form $record): string => FormResource::getUrl('view', ['record' => $record, 'tab' => 'edit'])),
-                ReplicateAction::make('Duplicate')
-                    ->modalHeading('Duplicate Form')
-                    ->excludeAttributes(['submissions_count'])
-                    ->mutateRecordDataUsing(function (array $data): array {
-                        $data['name'] = "Copy - {$data['name']}";
-
-                        return $data;
-                    })
-                    ->schema(function (Schema $schema): Schema {
-                        return $schema->components([
-                            TextInput::make('name')
-                                ->label('Name')
-                                ->required()
-                                ->maxLength(255)
-                                ->unique(
-                                    table: 'forms',
-                                    column: 'name',
-                                    modifyRuleUsing: fn (Unique $rule): Unique => $rule->whereNull('archived_at'),
-                                ),
-                        ]);
-                    })
-                    ->beforeReplicaSaved(function (Form $replica, array $data): void {
-                        $replica->name = $data['name'];
-                        $replica->setAttribute('root_id', null);
-                        $replica->archived_at = null;
-                    })
-                    ->after(function (Form $replica, Form $record): void {
-                        resolve(DuplicateForm::class, ['original' => $record, 'replica' => $replica])();
-                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

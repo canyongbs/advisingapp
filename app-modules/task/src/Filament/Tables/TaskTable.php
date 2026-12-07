@@ -43,7 +43,6 @@ use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\Task\Enums\TaskStatus;
 use AdvisingApp\Task\Filament\Resources\Tasks\Components\TaskViewAction;
 use AdvisingApp\Task\Models\Task;
-use App\Features\TaskArchivingFeature;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Tables\Columns\IdColumn;
 use App\Models\Scopes\HasLicense;
@@ -107,13 +106,11 @@ class TaskTable
                     ->hidden(function (Table $table): bool {
                         $filter = $table->getFilter('withoutArchived');
 
-                        if ((! TaskArchivingFeature::active()) || (! $filter)) {
+                        if (! $filter) {
                             return true;
                         }
 
-                        // The column manager is initialized before the filter defaults are filled and query string values
-                        // are normalized on the first request, so resolve the visibility from the raw or default state.
-                        return filter_var($filter->getState()['isActive'] ?? $filter->getDefaultState(), FILTER_VALIDATE_BOOLEAN);
+                        return $filter->getState()['isActive'] ?? $filter->getDefaultState();
                     }),
             ])
             ->filters([
@@ -141,12 +138,10 @@ class TaskTable
                             TaskStatus::InProgress->value,
                         ]
                     ),
-                ...(TaskArchivingFeature::active() ? [
-                    Filter::make('withoutArchived')
-                        ->label('Without archived')
-                        ->query(fn (Builder $query) => $query->withoutArchived()) // @phpstan-ignore method.notFound
-                        ->default(),
-                ] : []),
+                Filter::make('withoutArchived')
+                    ->label('Without archived')
+                    ->query(fn (Builder $query) => $query->withoutArchived()) // @phpstan-ignore method.notFound
+                    ->default(),
             ])
             ->headerActions([
                 CreateAction::make()
@@ -188,10 +183,8 @@ class TaskTable
                     })
                     ->extraModalFooterActions([
                         ArchiveAction::make()
-                            ->visible(fn (): bool => TaskArchivingFeature::active())
                             ->cancelParentActions(),
                         UnarchiveAction::make()
-                            ->visible(fn (): bool => TaskArchivingFeature::active())
                             ->cancelParentActions(),
                     ])
                     ->extraAttributes(['class' => 'hidden']),
@@ -201,11 +194,9 @@ class TaskTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     ArchiveBulkAction::make()
-                        ->authorizeIndividualRecords('delete')
-                        ->visible(fn (): bool => TaskArchivingFeature::active()),
+                        ->authorizeIndividualRecords('delete'),
                     UnarchiveBulkAction::make()
-                        ->authorizeIndividualRecords('delete')
-                        ->visible(fn (): bool => TaskArchivingFeature::active()),
+                        ->authorizeIndividualRecords('delete'),
                 ]),
             ]);
     }

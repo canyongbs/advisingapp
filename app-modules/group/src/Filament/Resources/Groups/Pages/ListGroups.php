@@ -84,14 +84,7 @@ class ListGroups extends ListRecords
                 TextColumn::make('user.name')
                     ->label('Owner')
                     ->sortable()
-                    ->hidden(function (Table $table): bool {
-                        $filter = $table->getFilter('my_groups');
-
-                        // The column manager is initialized before the filter defaults are filled and query string values
-                        // are normalized on the first request. Resolving the same visibility from the raw state avoids the
-                        // column state changing on the next request, which would discard in-flight lazy-loaded state as stale.
-                        return filter_var($filter->getState()['isActive'] ?? $filter->getDefaultState(), FILTER_VALIDATE_BOOLEAN);
-                    }),
+                    ->hidden(fn (Table $table): bool => $table->getFilter('my_groups')->getState()['isActive'] ?? false),
             ])
             ->recordActions([
                 DeleteAction::make()

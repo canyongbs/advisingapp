@@ -42,7 +42,6 @@ use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\Task\Enums\TaskStatus;
 use AdvisingApp\Task\Models\Task;
 use AdvisingApp\Task\Notifications\TaskAssignedToUserNotification;
-use App\Features\TaskArchivingFeature;
 use App\Models\Authenticatable;
 use App\Models\User;
 use CanyonGBS\Common\Filament\Actions\ArchiveAction;
@@ -553,20 +552,6 @@ describe('archiving', function () use ($createTaskUser): void {
         expect($tasks->every(fn (Task $task): bool => ! $task->refresh()->isArchived()))->toBeTrue()
             ->and($deniedTask->refresh()->isArchived())->toBeTrue();
     });
-
-    it('hides the archive bulk actions when task archiving is inactive', function () use ($createTaskUser): void {
-        $user = $createTaskUser();
-
-        actingAs($user);
-
-        $student = Student::factory()->create();
-
-        TaskArchivingFeature::deactivate();
-
-        Livewire::test(ManageStudentTasks::class, ['record' => $student->getKey()])
-            ->assertActionHidden(TestAction::make(ArchiveBulkAction::class)->table()->bulk())
-            ->assertActionHidden(TestAction::make(UnarchiveBulkAction::class)->table()->bulk());
-    });
 });
 
 describe('filters', function () use ($createTaskUser): void {
@@ -589,22 +574,6 @@ describe('filters', function () use ($createTaskUser): void {
             ->assertTableColumnVisible('archived')
             ->assertTableColumnStateSet('archived', true, $archivedTask)
             ->assertTableColumnStateSet('archived', false, $task);
-    });
-
-    it('shows archived tasks without an archived column when task archiving is inactive', function () use ($createTaskUser): void {
-        $user = $createTaskUser();
-
-        actingAs($user);
-
-        $student = Student::factory()->create();
-
-        $archivedTask = Task::factory()->concerningStudent($student)->create(['status' => TaskStatus::Pending, 'is_confidential' => false, 'archived_at' => now()]);
-
-        TaskArchivingFeature::deactivate();
-
-        Livewire::test(ManageStudentTasks::class, ['record' => $student->getKey()])
-            ->assertCanSeeTableRecords([$archivedTask])
-            ->assertTableColumnHidden('archived');
     });
 });
 

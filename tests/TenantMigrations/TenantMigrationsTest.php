@@ -39,9 +39,7 @@ use AdvisingApp\Alert\Configurations\LowEarnedCreditPercentageAlertConfiguration
 use AdvisingApp\Alert\Models\AlertConfiguration;
 use AdvisingApp\Alert\Presets\AlertPreset;
 use AdvisingApp\Campaign\Models\CampaignAction;
-use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Engagement\Models\Engagement;
-use AdvisingApp\Engagement\Models\SmsTemplate;
 use AdvisingApp\Group\Enums\GroupModel;
 use AdvisingApp\Group\Enums\GroupType;
 use AdvisingApp\Group\Models\Group;
@@ -53,10 +51,8 @@ use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Term;
 use App\Features\EnrollmentStatusFeature;
 use App\Features\MatchedEnrolledTermsFeature;
-use App\Features\RemoveAiAssistantApplicationFeature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -66,30 +62,6 @@ use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
 
 // Add tests for migration files here
-
-test('2026_11_26_113141_make_ai_assistant_application_columns_nullable_and_activate_flag makes application columns nullable and activates the feature', function () {
-    isolatedMigration(
-        '2026_11_26_113141_make_ai_assistant_application_columns_nullable_and_activate_flag',
-        function () {
-            expect(RemoveAiAssistantApplicationFeature::active())->toBeFalse();
-
-            $migrate = Artisan::call('migrate', ['--path' => 'app-modules/ai/database/migrations/2026_11_26_113141_make_ai_assistant_application_columns_nullable_and_activate_flag.php']);
-
-            expect($migrate)->toBe(Command::SUCCESS)
-                ->and(RemoveAiAssistantApplicationFeature::active())->toBeTrue()
-                ->and(DB::table('information_schema.columns')
-                    ->where('table_name', 'ai_assistants')
-                    ->where('column_name', 'application')
-                    ->value('is_nullable'))
-                ->toBe('YES')
-                ->and(DB::table('information_schema.columns')
-                    ->where('table_name', 'ai_thread_folders')
-                    ->where('column_name', 'application')
-                    ->value('is_nullable'))
-                ->toBe('YES');
-        }
-    );
-});
 
 // Example migration test, leave commented out for future use as a template/example
 //describe('2025_01_01_165527_tmp_data_do_a_thing', function () {
@@ -299,152 +271,6 @@ test('2026_10_23_212020_remove_enrollment_semester_auto_import_settings removes 
             }
         }
     );
-});
-
-// TODO: Cleanup Task (template-name-citext) - Delete this describe and everything contained within
-describe('email templates name citext change', function (): void {
-    it('renames case-insensitive duplicate email template names', function (): void {
-        isolatedMigration(
-            '2026_10_28_130001_convert_email_templates_name_to_citext',
-            function (): void {
-                $template1 = EmailTemplate::factory()->create(['name' => 'Welcome Message', 'created_at' => now()->subMinutes(3)]);
-                $template2 = EmailTemplate::factory()->create(['name' => 'welcome message', 'created_at' => now()->subMinutes(2)]);
-                $template3 = EmailTemplate::factory()->create(['name' => 'WELCOME MESSAGE', 'created_at' => now()->subMinutes(1)]);
-
-                // A soft-deleted template is excluded from de-duplication and must be left untouched.
-                $deletedTemplate = EmailTemplate::factory()->create(['name' => 'Welcome message', 'created_at' => now()->subMinutes(4)]);
-                $deletedTemplate->delete();
-
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/engagement/database/migrations/2026_10_28_130001_convert_email_templates_name_to_citext.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                expect($template1->refresh()->name)->toBe('Welcome Message');
-                expect($template2->refresh()->name)->toBe('welcome message-2');
-                expect($template3->refresh()->name)->toBe('WELCOME MESSAGE-3');
-                expect($deletedTemplate->refresh()->name)->toBe('Welcome message');
-
-                expect(fn () => EmailTemplate::factory()->create(['name' => 'welcome MESSAGE']))
-                    ->toThrow(QueryException::class);
-            }
-        );
-    });
-
-    it('can be rolled back when a live email template reuses a soft-deleted template name', function (): void {
-        isolatedMigration(
-            '2026_10_28_130001_convert_email_templates_name_to_citext',
-            function (): void {
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/engagement/database/migrations/2026_10_28_130001_convert_email_templates_name_to_citext.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                // The partial unique index ignores soft-deleted rows, so down() must restore a
-                // partial (not all-row) index for this valid post-migration data.
-                EmailTemplate::factory()->create(['name' => 'Welcome Message'])->delete();
-                EmailTemplate::factory()->create(['name' => 'Welcome Message']);
-
-                $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/engagement/database/migrations/2026_10_28_130001_convert_email_templates_name_to_citext.php']);
-
-                expect($rollback)->toBe(Command::SUCCESS);
-            }
-        );
-    });
-
-    it('does not rename a case-variant duplicate onto an existing truncated name', function (): void {
-        isolatedMigration(
-            '2026_10_28_130001_convert_email_templates_name_to_citext',
-            function (): void {
-                $maxLengthUpper = str_repeat('A', 255);
-                $maxLengthLower = str_repeat('a', 255);
-                $truncatedCollision = str_repeat('a', 253) . '-2';
-
-                $template1 = EmailTemplate::factory()->create(['name' => $maxLengthUpper, 'created_at' => now()->subMinutes(2)]);
-                $template2 = EmailTemplate::factory()->create(['name' => $maxLengthLower, 'created_at' => now()->subMinutes(1)]);
-                $template3 = EmailTemplate::factory()->create(['name' => $truncatedCollision, 'created_at' => now()]);
-
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/engagement/database/migrations/2026_10_28_130001_convert_email_templates_name_to_citext.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                expect($template1->refresh()->name)->toBe($maxLengthUpper);
-                expect($template2->refresh()->name)->toBe(str_repeat('a', 253) . '-3');
-                expect($template3->refresh()->name)->toBe($truncatedCollision);
-            }
-        );
-    });
-});
-
-// TODO: Cleanup Task (template-name-citext) - Delete this describe and everything contained within
-describe('sms templates name citext change', function (): void {
-    it('renames case-insensitive duplicate sms template names', function (): void {
-        isolatedMigration(
-            '2026_10_28_130002_convert_sms_templates_name_to_citext',
-            function (): void {
-                $template1 = SmsTemplate::factory()->create(['name' => 'Welcome Message', 'created_at' => now()->subMinutes(3)]);
-                $template2 = SmsTemplate::factory()->create(['name' => 'welcome message', 'created_at' => now()->subMinutes(2)]);
-                $template3 = SmsTemplate::factory()->create(['name' => 'WELCOME MESSAGE', 'created_at' => now()->subMinutes(1)]);
-
-                // A soft-deleted template is excluded from de-duplication and must be left untouched.
-                $deletedTemplate = SmsTemplate::factory()->create(['name' => 'Welcome message', 'created_at' => now()->subMinutes(4)]);
-                $deletedTemplate->delete();
-
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/engagement/database/migrations/2026_10_28_130002_convert_sms_templates_name_to_citext.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                expect($template1->refresh()->name)->toBe('Welcome Message');
-                expect($template2->refresh()->name)->toBe('welcome message-2');
-                expect($template3->refresh()->name)->toBe('WELCOME MESSAGE-3');
-                expect($deletedTemplate->refresh()->name)->toBe('Welcome message');
-
-                expect(fn () => SmsTemplate::factory()->create(['name' => 'welcome MESSAGE']))
-                    ->toThrow(QueryException::class);
-            }
-        );
-    });
-
-    it('can be rolled back when a live sms template reuses a soft-deleted template name', function (): void {
-        isolatedMigration(
-            '2026_10_28_130002_convert_sms_templates_name_to_citext',
-            function (): void {
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/engagement/database/migrations/2026_10_28_130002_convert_sms_templates_name_to_citext.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                // The partial unique index ignores soft-deleted rows, so down() must restore a
-                // partial (not all-row) index for this valid post-migration data.
-                SmsTemplate::factory()->create(['name' => 'Welcome Message'])->delete();
-                SmsTemplate::factory()->create(['name' => 'Welcome Message']);
-
-                $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/engagement/database/migrations/2026_10_28_130002_convert_sms_templates_name_to_citext.php']);
-
-                expect($rollback)->toBe(Command::SUCCESS);
-            }
-        );
-    });
-
-    it('does not rename a case-variant duplicate onto an existing truncated name', function (): void {
-        isolatedMigration(
-            '2026_10_28_130002_convert_sms_templates_name_to_citext',
-            function (): void {
-                $maxLengthUpper = str_repeat('A', 255);
-                $maxLengthLower = str_repeat('a', 255);
-                $truncatedCollision = str_repeat('a', 253) . '-2';
-
-                $template1 = SmsTemplate::factory()->create(['name' => $maxLengthUpper, 'created_at' => now()->subMinutes(2)]);
-                $template2 = SmsTemplate::factory()->create(['name' => $maxLengthLower, 'created_at' => now()->subMinutes(1)]);
-                $template3 = SmsTemplate::factory()->create(['name' => $truncatedCollision, 'created_at' => now()]);
-
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/engagement/database/migrations/2026_10_28_130002_convert_sms_templates_name_to_citext.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                expect($template1->refresh()->name)->toBe($maxLengthUpper);
-                expect($template2->refresh()->name)->toBe(str_repeat('a', 253) . '-3');
-                expect($template3->refresh()->name)->toBe($truncatedCollision);
-            }
-        );
-    });
 });
 
 test('2026_10_29_215004_increase_occurred_at_precision_on_message_events_tables keeps fractional seconds on message event occurred_at', function () {

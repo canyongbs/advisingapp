@@ -36,8 +36,6 @@
 
 use AdvisingApp\Engagement\Filament\Resources\SmsTemplates\Pages\EditSmsTemplate;
 use AdvisingApp\Engagement\Models\SmsTemplate;
-use App\Features\TemplateNameCitextFeature;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
@@ -75,20 +73,4 @@ it('allows renaming a sms template to a name freed up by a soft-deleted template
         ->assertHasNoFormErrors();
 
     expect($template->refresh()->name)->toBe('welcome message');
-});
-
-it('allows editing a sms template that has an exact duplicate name before the citext migration activates', function (): void {
-    TemplateNameCitextFeature::deactivate();
-
-    DB::statement('DROP INDEX IF EXISTS sms_templates_name_unique');
-
-    SmsTemplate::factory()->create(['name' => 'Welcome Message']);
-    $template = SmsTemplate::factory()->create(['name' => 'Welcome Message']);
-
-    Livewire::test(EditSmsTemplate::class, ['record' => $template->getRouteKey()])
-        ->fillForm(['description' => 'Updated description'])
-        ->call('save')
-        ->assertHasNoFormErrors();
-
-    expect($template->refresh()->description)->toBe('Updated description');
 });
