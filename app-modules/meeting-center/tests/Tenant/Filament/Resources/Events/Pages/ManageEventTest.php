@@ -601,6 +601,59 @@ describe('registration form tab', function () use ($getNewRegistrationFormVersio
             ->and($newVersion->fields()->pluck('label')->all())->toBe(['Saved field']);
     });
 
+    it('carries the saved single-step fields onto the new version once the form has submissions', function () use ($getNewRegistrationFormVersion): void {
+        asSuperAdmin();
+
+        $event = Event::factory()->create();
+        $form = $event->eventRegistrationForm;
+        $form->steps()->delete();
+        $form->fields()->delete();
+        $form->is_wizard = false;
+
+        $field = EventRegistrationFormField::factory()->create([
+            'form_id' => $form->getKey(),
+            'step_id' => null,
+            'label' => 'Saved field',
+            'is_required' => true,
+        ]);
+        $form->content = [
+            'type' => 'doc',
+            'content' => [[
+                'type' => 'customBlock',
+                'attrs' => ['id' => $field->type, 'config' => [
+                    'fieldId' => $field->getKey(),
+                    'label' => $field->label,
+                    'isRequired' => $field->is_required,
+                ]],
+            ]],
+        ];
+        $form->save();
+
+        EventRegistrationFormSubmission::factory()->create(['form_id' => $form->getKey()]);
+
+        // The field builder is disabled, so this can only arrive in a crafted request.
+        Livewire::test(ManageEvent::class, ['record' => $event->getRouteKey()])
+            ->set('registrationFormData.eventRegistrationForm.content', [
+                'type' => 'doc',
+                'content' => [[
+                    'type' => 'customBlock',
+                    'attrs' => ['id' => $field->type, 'config' => ['label' => 'Tampered field', 'isRequired' => false]],
+                ]],
+            ])
+            ->call('saveRegistrationForm')
+            ->assertHasNoErrors();
+
+        $newVersion = $getNewRegistrationFormVersion($form);
+        $newField = $newVersion->fields()->sole();
+
+        expect($newField->label)->toBe('Saved field')
+            ->and($newField->is_required)->toBeTrue()
+            ->and($newField->getKey())->not->toBe($field->getKey())
+            ->and(data_get($newVersion->content, 'content.0.attrs.config.fieldId'))->toBe($newField->getKey())
+            ->and(data_get($newVersion->content, 'content.0.attrs.config.label'))->toBe('Saved field')
+            ->and($field->fresh()->form_id)->toBe($form->getKey());
+    });
+
     it('saves a newly added wizard step and its fields to the new version', function () use ($getNewRegistrationFormVersion, $makeWizard): void {
         asSuperAdmin();
 

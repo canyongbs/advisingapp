@@ -136,6 +136,13 @@ trait HasEventRegistrationForm
                                     }
 
                                     $this->wizardStepVersionMap = $wizardStepVersionMap;
+                                } elseif ($record->submissions()->exists() && is_array($record->content) && (! empty($record->content))) {
+                                    // Once the form has submissions its fields cannot be edited, so carry them over as saved.
+                                    // Filament does not save the disabled field builder onto the new version.
+                                    $content = $record->content;
+                                    $content['content'] = $this->saveFieldsFromComponents($newVersion, $content['content'] ?? [], null);
+                                    $newVersion->content = $content;
+                                    $newVersion->save();
                                 }
 
                                 $component->cachedExistingRecord($newVersion);
