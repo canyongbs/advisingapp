@@ -175,6 +175,31 @@ describe('email header', function (): void {
             );
     });
 
+    it('dates the email by when it was sent, falling back to when it is scheduled', function (?string $dispatchedAt, ?string $scheduledAt, ?string $expectedDate): void {
+        EmailAttachmentsFeature::activate();
+
+        $engagement = Engagement::factory()
+            ->email()
+            ->create([
+                'dispatched_at' => $dispatchedAt,
+                'scheduled_at' => $scheduledAt,
+            ]);
+
+        Livewire::test(ViewEngagement::class, [
+            'record' => $engagement,
+        ])
+            ->assertSchemaComponentExists(
+                'header.date',
+                'infolist',
+                fn (TextEntry $entry): bool => ($entry->getState()?->toDateTimeString() === $expectedDate)
+                    && (filled($expectedDate) || ($entry->getPlaceholder() === 'Not sent')),
+            );
+    })->with([
+        'sent after being scheduled' => ['2026-03-14 10:15:00', '2026-03-13 09:00:00', '2026-03-14 10:15:00'],
+        'scheduled and not sent yet' => [null, '2026-03-20 09:00:00', '2026-03-20 09:00:00'],
+        'neither sent nor scheduled' => [null, null, null],
+    ]);
+
     it('shows the sender the email would be sent from when none was recorded', function (bool $areDynamicEngagementsEnabled, string $expectedName): void {
         EmailAttachmentsFeature::activate();
 
