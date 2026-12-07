@@ -364,12 +364,17 @@ class ManageApplication extends EditRecord
             $oldAttachments = $this->componentFileAttachments['data']['steps'] ?? [];
             $this->data['steps'] = [];
             $this->componentFileAttachments['data']['steps'] = [];
+            $stepKeys = [];
 
             foreach ($newVersion->steps->sortBy('sort')->values() as $index => $step) {
                 assert($step instanceof ApplicationStep);
                 $newKey = "record-{$step->getKey()}";
                 $this->data['steps'][$newKey] = $step->attributesToArray();
                 $oldKey = $oldStepKeys[$index] ?? null;
+
+                if ($oldKey !== null) {
+                    $stepKeys[$oldKey] = $newKey;
+                }
 
                 if ($oldKey !== null && isset($oldAttachments[$oldKey])) {
                     $this->componentFileAttachments['data']['steps'][$newKey] = $oldAttachments[$oldKey];
@@ -382,15 +387,16 @@ class ManageApplication extends EditRecord
                 withHidden: true,
             );
             assert($repeater instanceof Repeater);
-            $repeater->clearCachedExistingRecords();
         }
 
         $this->form->model($newVersion);
 
         // Filament decides which repeater items may save relationships when the form is validated, keyed by the
-        // previous version's items. Decide again for the new version's items, or their attachments are not saved.
-        if (isset($repeater)) {
-            $repeater->cacheRelationshipSaveEligibility();
+        // previous version's items. Move those decisions to the new version's items, which were created in the
+        // same order as the submitted steps.
+        if (isset($repeater, $stepKeys)) {
+            $repeater->clearCachedExistingRecords();
+            $repeater->moveRelationshipSavingToKeys($stepKeys);
         }
 
         $this->form->saveRelationships();
