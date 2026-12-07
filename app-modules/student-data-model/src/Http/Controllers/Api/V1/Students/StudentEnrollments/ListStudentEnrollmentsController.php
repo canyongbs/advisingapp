@@ -39,7 +39,6 @@ namespace AdvisingApp\StudentDataModel\Http\Controllers\Api\V1\Students\StudentE
 use AdvisingApp\StudentDataModel\Http\Resources\Api\V1\StudentEnrollmentResource;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\EnrollmentStatusFeature;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -126,7 +125,7 @@ class ListStudentEnrollmentsController
                 AllowedFilter::exact('sis_term_id'),
                 AllowedFilter::operator('start_date', FilterOperator::DYNAMIC),
                 AllowedFilter::operator('end_date', FilterOperator::DYNAMIC),
-                ...(EnrollmentStatusFeature::active() ? [AllowedFilter::partial('status')] : []),
+                AllowedFilter::partial('status'),
             ])
             ->allowedSorts([
                 AllowedSort::field('division'),
@@ -145,7 +144,7 @@ class ListStudentEnrollmentsController
                 AllowedSort::field('sis_term_id'),
                 AllowedSort::field('start_date'),
                 AllowedSort::field('end_date'),
-                ...(EnrollmentStatusFeature::active() ? [AllowedSort::field('status')] : []),
+                AllowedSort::field('status'),
             ])
             ->defaultSort(AllowedSort::field('sisid'))
             ->jsonPaginate()

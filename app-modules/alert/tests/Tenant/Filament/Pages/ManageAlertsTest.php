@@ -47,7 +47,6 @@ use AdvisingApp\Group\Enums\GroupModel;
 use AdvisingApp\Group\Enums\GroupType;
 use AdvisingApp\Group\Models\Group;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
-use App\Features\EnrollmentStatusFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use DOMDocument;
@@ -470,8 +469,6 @@ describe('enrollment statuses', function (): void {
     };
 
     it('loads the excluded enrollment statuses into the form', function () use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         $alertConfig = $createLowEarnedCreditPercentageAlert(['Dropped', 'TransferOrNonCourse']);
 
         Livewire::test(ManageAlerts::class)
@@ -479,8 +476,6 @@ describe('enrollment statuses', function (): void {
     });
 
     it('offers the distinct statuses of the enrollments and those already selected as the enrollment status options', function () use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         Enrollment::factory()->create(['status' => 'Dropped']);
         Enrollment::factory()->create(['status' => 'Dropped']);
         Enrollment::factory()->create(['status' => 'dropped']);
@@ -507,8 +502,6 @@ describe('enrollment statuses', function (): void {
     });
 
     it('saves the excluded enrollment statuses', function () use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         Enrollment::factory()->create(['status' => 'Dropped']);
         Enrollment::factory()->create(['status' => 'Withdrawn']);
         Enrollment::factory()->create(['status' => '1']);
@@ -529,8 +522,6 @@ describe('enrollment statuses', function (): void {
     });
 
     it('saves clearing the excluded enrollment statuses', function () use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         $alertConfig = $createLowEarnedCreditPercentageAlert(['Dropped']);
 
         Livewire::test(ManageAlerts::class)
@@ -547,8 +538,6 @@ describe('enrollment statuses', function (): void {
     });
 
     it('requires a selected status that is no longer on any enrollment to be removed before saving', function () use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         Enrollment::factory()->create(['status' => 'Dropped']);
 
         $alertConfig = $createLowEarnedCreditPercentageAlert(['Dropped', 'No Longer Used']);
@@ -578,8 +567,6 @@ describe('enrollment statuses', function (): void {
     });
 
     it('does not save an excluded enrollment status that is not on any enrollment', function (string $status) use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         Enrollment::factory()->create(['status' => 'Dropped']);
 
         $alertConfig = $createLowEarnedCreditPercentageAlert([]);
@@ -622,14 +609,5 @@ describe('enrollment statuses', function (): void {
             ->assertHasNoFormErrors();
 
         expect($configuration->refresh()->withdrawal_enrollment_statuses)->toBe(['Withdrawn']);
-    });
-
-    it('hides the enrollment statuses when `EnrollmentStatusFeature` is inactive', function () use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::deactivate();
-
-        $alertConfig = $createLowEarnedCreditPercentageAlert([]);
-
-        Livewire::test(ManageAlerts::class)
-            ->assertFormFieldHidden("{$alertConfig->getKey()}.excluded_enrollment_statuses");
     });
 });
