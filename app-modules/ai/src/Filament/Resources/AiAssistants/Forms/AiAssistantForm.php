@@ -36,13 +36,11 @@
 
 namespace AdvisingApp\Ai\Filament\Resources\AiAssistants\Forms;
 
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Enums\AiModel;
 use AdvisingApp\Ai\Enums\AiModelApplicabilityFeature;
 use AdvisingApp\Ai\Enums\EmployeeAdvisorResourceHubArticleAccess;
 use AdvisingApp\Ai\Settings\AiEmployeeAdvisorSettings;
 use AdvisingApp\Authorization\Models\UserGroup;
-use App\Features\RemoveAiAssistantApplicationFeature;
 use App\Features\UserGroupsFeature;
 use App\Filament\Forms\Components\AvatarUploadOrAiGenerator;
 use App\Filament\Forms\Components\UserSelect;
@@ -76,18 +74,6 @@ class AiAssistantForm
                     ->maxLength(255)
                     ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed())
                     ->columnSpanFull(),
-                Select::make('application')
-                    ->options([
-                        AiAssistantApplication::PersonalAssistant->value => 'Employee Advisor',
-                    ])
-                    ->dehydrated(fn (): bool => ! RemoveAiAssistantApplicationFeature::active())
-                    ->dehydratedWhenHidden(fn (): bool => ! RemoveAiAssistantApplicationFeature::active())
-                    ->default(AiAssistantApplication::getDefault())
-                    ->required(fn (): bool => ! RemoveAiAssistantApplicationFeature::active())
-                    ->enum(AiAssistantApplication::class)
-                    ->columnStart(1)
-                    ->visible(fn (): bool => auth()->user()->isSuperAdmin() && ! RemoveAiAssistantApplicationFeature::active())
-                    ->disabledOn('edit'),
                 Select::make('model')
                     ->reactive()
                     ->options(fn (AiModel|string|null $state): array => array_unique([
