@@ -44,7 +44,6 @@ use AdvisingApp\Form\Models\FormEmailAutoReply;
 use AdvisingApp\Form\Models\FormField;
 use AdvisingApp\Form\Models\FormSubmission;
 use AdvisingApp\Form\Models\SubmissibleField;
-use App\Features\FormDuplicationAccessSettingsFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Actions\Testing\TestAction;
@@ -621,21 +620,5 @@ describe('duplication access settings', function () use ($customBlock): void {
         $duplicatedForm = Form::query()->whereKeyNot($form->getKey())->firstOrFail();
 
         $component->assertRedirect(FormResource::getUrl('view', ['record' => $duplicatedForm, 'tab' => 'edit']));
-    });
-
-    // TODO: Cleanup Task (form-duplication-access-settings): delete this test along with `FormDuplicationAccessSettingsFeature`.
-    it('keeps the original access settings and actions while the feature is inactive', function () use ($duplicate): void {
-        FormDuplicationAccessSettingsFeature::deactivate();
-
-        $form = Form::factory()->create(['is_authenticated' => true, 'generate_prospects' => true]);
-
-        Livewire::test(ListForms::class)
-            ->assertActionVisible(TestAction::make('view')->table($form))
-            ->assertActionVisible(TestAction::make('edit')->table($form));
-
-        $duplicatedForm = $duplicate($form, ['is_authenticated' => false, 'generate_prospects' => false]);
-
-        expect($duplicatedForm->is_authenticated)->toBeTrue()
-            ->and($duplicatedForm->generate_prospects)->toBeTrue();
     });
 });
