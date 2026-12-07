@@ -4,9 +4,9 @@
 
 ### Technical Description
 
-> Replace this block. Describe your changes in detail. This should include technical/architectural decisions and reasoning, if applicable.
+> Replace this block. Describe only what this pull request changes, even when it is one slice of a larger stack, so a reviewer can understand it without reading the rest of the stack: what the product does after it merges, what a reviewer should pay attention to, and how you tested it, in your own words. Do not copy content from the ticket.
 >
-> Please ensure that at least one correct change type label is added to the PR. For example, if you are adding a new feature, please add the `Change Type | New Feature` label.
+> If the size comment marks this pull request as large, say why it is not split. See [Reviewable Slices](https://github.com/canyongbs/common/blob/main/docs/explanations/reviewable-slices.md).
 
 ### Any deployment steps required?
 
@@ -17,9 +17,9 @@
 
 ### Cleanup Tasks
 
-> If this PR adds Feature Flags, temporary data migrations, or other work that requires post-deployment cleanup, ensure a [cleanup task file](docs/how-tos/common/manage-cleanup-tasks.md) has been created or updated.
+> If this PR adds Feature Flags, temporary data migrations, or other work that requires post-deployment cleanup, ensure a [cleanup task file](https://github.com/canyongbs/common/blob/main/.ai/skills/managing-cleanup-tasks/SKILL.md) has been created or updated, and list it here. The `make:ff` and `make:tmp-migration` commands will prompt you to create one automatically; you can also create one directly with `make:cleanup`.
 >
-> The `make:ff` and `make:tmp-migration` commands will prompt you to create one automatically. You can also create one directly with `make:cleanup`.
+> For each cleanup task, say whether it is marked `ready: true` (nothing still depends on what it removes) or `ready: false` (a later pull request still does).
 >
 > If not applicable, replace this block with "N/A".
 

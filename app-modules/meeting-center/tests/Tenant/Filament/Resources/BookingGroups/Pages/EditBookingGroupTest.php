@@ -40,7 +40,6 @@ use AdvisingApp\MeetingCenter\Models\BookingGroup;
 use AdvisingApp\MeetingCenter\Models\Calendar;
 use AdvisingApp\MeetingCenter\Tests\Tenant\Filament\Resources\BookingGroups\Pages\RequestFactory\EditBookingGroupRequestFactory;
 use AdvisingApp\Team\Models\Department;
-use App\Features\BookingGroupNameCitextFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Authenticatable;
 use App\Models\User;
@@ -329,22 +328,4 @@ test('allows updating a booking group to a name freed up by a soft-deleted booki
         ->call('save')
         ->assertHasNoFormErrors();
     expect($bookingGroup->refresh()->name)->toBe('advising team');
-});
-
-test('rejects updating a booking group to a soft-deleted name before the citext migration activates', function (): void {
-    BookingGroupNameCitextFeature::deactivate();
-
-    asSuperAdmin();
-
-    $deletedBookingGroup = BookingGroup::factory()->create(['name' => 'Advising Team']);
-    DB::table('booking_groups')->where('id', $deletedBookingGroup->getKey())->update(['deleted_at' => now()]);
-
-    $bookingGroup = BookingGroup::factory()->create(['name' => 'Enrollment Team']);
-
-    Livewire::test(EditBookingGroup::class, ['record' => $bookingGroup->getRouteKey()])
-        ->fillForm(['name' => 'advising team'])
-        ->call('save')
-        ->assertHasFormErrors(['name' => 'unique']);
-
-    expect($bookingGroup->refresh()->name)->toBe('Enrollment Team');
 });

@@ -41,7 +41,6 @@ use AdvisingApp\StudentDataModel\Models\Scopes\JoinMatchedTerm;
 use AdvisingApp\StudentDataModel\Models\Scopes\OrderByFirstTerm;
 use AdvisingApp\StudentDataModel\Models\Scopes\OrderByMostRecentTerm;
 use AdvisingApp\StudentDataModel\Models\Term;
-use App\Features\MatchedTermFunctionFeature;
 use Filament\Tables\Filters\QueryBuilder\Constraints\SelectConstraint;
 use Filament\Tables\Filters\QueryBuilder\Constraints\SelectConstraint\Operators\IsOperator;
 use Illuminate\Database\Eloquent\Builder;
@@ -106,21 +105,6 @@ class EnrolledTermConstraint
      */
     private static function getStudentsWithEnrolledTermQuery(OrderByFirstTerm|OrderByMostRecentTerm $orderTerms, array $termNames, bool $isInverse): QueryBuilder
     {
-        if (! MatchedTermFunctionFeature::active()) {
-            $enrolledTerms = Enrollment::query()
-                ->tap(new JoinMatchedTerm())
-                ->distinct('enrollments.sisid')
-                ->select(['enrollments.sisid', 'terms.name'])
-                ->orderBy('enrollments.sisid')
-                ->tap($orderTerms);
-
-            // `terms.name` is `citext`, so the names are compared ignoring case.
-            return DB::query()
-                ->fromSub($enrolledTerms, 'enrolled_terms')
-                ->select('enrolled_terms.sisid')
-                ->{$isInverse ? 'whereNotIn' : 'whereIn'}('enrolled_terms.name', $termNames);
-        }
-
         // Each student's enrolled term is the one with the lowest rank, so it is found by grouping rather than by sorting every enrollment.
         $termRanks = self::getTermRanksQuery($orderTerms);
 

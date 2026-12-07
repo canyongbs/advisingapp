@@ -72,7 +72,9 @@ $syncTenantControllerRequest = function (array $addons = [], array $omittedAddon
             'scheduleAndAppointments' => false,
             'earlyAlert' => false,
             'publicProfiles' => false,
+            'enterpriseAi' => false,
             'unifiedInbox' => false,
+            'organizationSupport' => false,
         ], $addons), array_flip($omittedAddons)),
         'subscription' => [
             'clientName' => 'Updated Client',
@@ -146,7 +148,6 @@ describe('enterprise ai', function () use ($syncTenantControllerRequest): void {
             fn (UpdateTenantLicenseData $job): bool => $job->data->addons->enterpriseAi === $isEnterpriseAiEnabled,
         );
     })->with([
-        'omitted by a legacy payload' => [[], true],
         'explicitly disabled' => [['enterpriseAi' => false], false],
         'explicitly enabled' => [['enterpriseAi' => true], true],
     ]);
@@ -156,6 +157,19 @@ describe('enterprise ai', function () use ($syncTenantControllerRequest): void {
 
         try {
             $syncTenantControllerRequest(['enterpriseAi' => null]);
+        } catch (ValidationException $exception) {
+            $thrownException = $exception;
+        }
+
+        expect($thrownException)->toBeInstanceOf(ValidationException::class)
+            ->and($thrownException?->errors())->toHaveKey('addons.enterpriseAi');
+    });
+
+    it('rejects a missing `enterpriseAi` addon', function () use ($syncTenantControllerRequest): void {
+        $thrownException = null;
+
+        try {
+            $syncTenantControllerRequest(omittedAddons: ['enterpriseAi']);
         } catch (ValidationException $exception) {
             $thrownException = $exception;
         }
@@ -219,5 +233,20 @@ describe('unified inbox', function () use ($syncTenantControllerRequest): void {
 
         expect($thrownException)->toBeInstanceOf(ValidationException::class)
             ->and($thrownException?->errors())->toHaveKey('addons.unifiedInbox');
+    });
+});
+
+describe('organization support addon', function () use ($syncTenantControllerRequest): void {
+    it('rejects a missing `organizationSupport` addon', function () use ($syncTenantControllerRequest): void {
+        $thrownException = null;
+
+        try {
+            $syncTenantControllerRequest(omittedAddons: ['organizationSupport']);
+        } catch (ValidationException $exception) {
+            $thrownException = $exception;
+        }
+
+        expect($thrownException)->toBeInstanceOf(ValidationException::class)
+            ->and($thrownException?->errors())->toHaveKey('addons.organizationSupport');
     });
 });

@@ -42,6 +42,7 @@ use AdvisingApp\StudentDataModel\Models\SmsOptOutPhoneNumber;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\DataTransferObjects\AutocompletedAddress;
 use App\Filament\Forms\Components\AddressInput;
+use CanyonGBS\Common\Filament\Forms\Components\PhoneInput\PhoneInput;
 use DefStudio\SearchableInput\DTO\SearchResult;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -61,7 +62,6 @@ use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\Size;
 use Illuminate\Support\Arr;
 use Throwable;
-use Ysfkaya\FilamentPhoneInput\Forms\PhoneInput;
 
 class EditStudent extends EditRecord
 {
