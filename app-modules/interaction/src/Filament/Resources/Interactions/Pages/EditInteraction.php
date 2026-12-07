@@ -80,9 +80,9 @@ class EditInteraction extends EditRecord
                             Type::make(Prospect::class)
                                 ->titleAttribute(Prospect::displayNameKey())
                                 ->modifyOptionsQueryUsing(
-                                    fn (Builder $query, $record) => $query
+                                    fn (Builder $query, $record) => $query->where(fn (Builder $query) => $query
                                         ->tap(new ExcludeConvertedProspects())
-                                        ->orWhere('id', '=', $record->interactable_id)
+                                        ->orWhere('id', '=', $record->interactable_id))
                                 ),
                         ] : []),
                     ])
