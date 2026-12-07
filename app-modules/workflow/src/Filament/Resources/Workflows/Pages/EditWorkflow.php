@@ -39,33 +39,11 @@ namespace AdvisingApp\Workflow\Filament\Resources\Workflows\Pages;
 use AdvisingApp\Workflow\Filament\Resources\Workflows\WorkflowResource;
 use AdvisingApp\Workflow\Models\Workflow;
 use Filament\Resources\Pages\EditRecord;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class EditWorkflow extends EditRecord
 {
     protected static string $resource = WorkflowResource::class;
-
-    /**
-     * Filament's `resolveRecord()`, except that it does not attach the parent record. Since Filament 5.12.1 it builds
-     * the inverse relationship to check that it is a `BelongsTo`, and throws because workflows nested under an
-     * application or a form have no relationship back to it.
-     * Remove this override once that is fixed upstream: docs/explanations/oss-todo/filament-nested-resource-through-inverse.md
-     */
-    protected function resolveRecord(int | string $key): Model
-    {
-        $this->mountParentRecord();
-
-        $parentRecord = $this->getParentRecord();
-
-        return static::getResource()::resolveRecordRouteBinding(
-            $key,
-            fn (Builder $query): Builder => $parentRecord
-                ? static::getResource()::scopeEloquentQueryToParent($query->useWritePdo(), $parentRecord)
-                : $query->useWritePdo(),
-        ) ?? throw (new ModelNotFoundException())->setModel(static::getResource()::getModel(), [$key]);
-    }
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
