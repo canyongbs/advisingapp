@@ -67,8 +67,9 @@ class EngagementInfolist
                     ->key('header')
                     ->schema([
                         EngagementFromEntry::make(),
-                        TextEntry::make('user.name')
+                        TextEntry::make('created_by')
                             ->label('Created By')
+                            ->state(fn (Engagement $record): ?string => $record->user?->name)
                             ->placeholder('N/A')
                             ->inlineLabel(),
                         TextEntry::make('date')

@@ -164,7 +164,7 @@ describe('email header', function (): void {
             'record' => $engagement,
         ])
             ->assertSchemaComponentStateSet('header.from', 'Advising Office <advising@mail.advising.app>', 'infolist')
-            ->assertSchemaComponentStateSet('header.user.name', 'Case Manager', 'infolist')
+            ->assertSchemaComponentStateSet('header.created_by', 'Case Manager', 'infolist')
             ->assertSchemaComponentStateSet('header.to', "{$student->display_name} <student@example.com> (Student)", 'infolist')
             ->assertSchemaComponentStateSet('header.subject', 'Welcome to campus', 'infolist')
             ->assertSchemaComponentExists('header', 'infolist', fn (Section $section): bool => $section->getHeading() === 'Email Header')

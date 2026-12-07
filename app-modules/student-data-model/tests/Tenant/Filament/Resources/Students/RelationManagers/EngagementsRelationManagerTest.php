@@ -282,6 +282,7 @@ it('displays the email header in the message slide-over', function (string $owne
     ])
         ->mountAction(TestAction::make(ViewAction::class)->table($engagement->timelineRecord))
         ->assertSchemaComponentStateSet('header.from', 'Advising Office <advising@mail.advising.app>', 'mountedActionSchema0')
+        ->assertSchemaComponentStateSet('header.created_by', $engagement->user->name, 'mountedActionSchema0')
         ->assertSchemaComponentStateSet('header.to', "{$owner->display_name} <recipient@example.com> ({$label})", 'mountedActionSchema0')
         ->assertSchemaComponentStateSet('header.attachments', $engagement->getAttachments()->all(), 'mountedActionSchema0')
         ->assertSchemaComponentVisible('header.subject', 'mountedActionSchema0');
