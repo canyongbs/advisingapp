@@ -36,7 +36,6 @@
 
 namespace AdvisingApp\StudentDataModel\Models\Scopes;
 
-use App\Features\MatchedTermFunctionFeature;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -68,22 +67,14 @@ class JoinMatchedTerm
     {
         $type = $this->includeUnmatched ? 'left' : 'inner';
 
-        if (MatchedTermFunctionFeature::active()) {
-            $grammar = $query->getQuery()->getGrammar();
-
-            $query
-                ->joinLateral(
-                    "select matched_terms.term_id from matched_term_id({$grammar->wrap("{$this->enrollmentsTable}.sis_term_id")}, {$grammar->wrap("{$this->enrollmentsTable}.semester_name")}) as matched_terms",
-                    'matched_terms',
-                    $type,
-                )
-                ->join('terms', 'terms.id', '=', 'matched_terms.term_id', $type);
-
-            return;
-        }
+        $grammar = $query->getQuery()->getGrammar();
 
         $query
-            ->join('enrollment_terms', 'enrollment_terms.enrollment_id', '=', "{$this->enrollmentsTable}.id", $type)
-            ->join('terms', 'terms.id', '=', 'enrollment_terms.term_id', $type);
+            ->joinLateral(
+                "select matched_terms.term_id from matched_term_id({$grammar->wrap("{$this->enrollmentsTable}.sis_term_id")}, {$grammar->wrap("{$this->enrollmentsTable}.semester_name")}) as matched_terms",
+                'matched_terms',
+                $type,
+            )
+            ->join('terms', 'terms.id', '=', 'matched_terms.term_id', $type);
     }
 }

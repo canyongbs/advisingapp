@@ -36,7 +36,6 @@
 
 use AdvisingApp\Alert\Actions\GenerateStudentAlertsView;
 use AdvisingApp\Alert\Configurations\LowEarnedCreditPercentageAlertConfiguration;
-use AdvisingApp\Alert\Configurations\NewStudentAlertConfiguration;
 use AdvisingApp\Alert\Models\AlertConfiguration;
 use AdvisingApp\Alert\Presets\AlertPreset;
 use AdvisingApp\Campaign\Models\CampaignAction;
@@ -57,7 +56,6 @@ use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Term;
 use App\Features\EnrollmentStatusFeature;
 use App\Features\MatchedEnrolledTermsFeature;
-use App\Features\MatchedTermFunctionFeature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
@@ -194,21 +192,6 @@ test('2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms ren
             $deleted->delete();
             $static = $createGroup($legacyRules, GroupType::Static);
 
-            $newStudentAlertConfiguration = NewStudentAlertConfiguration::factory()->create(['number_of_semesters' => 1]);
-            AlertConfiguration::factory()
-                ->state([
-                    'preset' => AlertPreset::NewStudent,
-                    'configuration_id' => $newStudentAlertConfiguration->getKey(),
-                    'configuration_type' => $newStudentAlertConfiguration->getMorphClass(),
-                ])
-                ->enabled()
-                ->create();
-
-            app(GenerateStudentAlertsView::class)->execute();
-
-            expect(MatchedEnrolledTermsFeature::active())->toBeFalse()
-                ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('enrollment_terms');
-
             $migrate = Artisan::call('migrate', ['--path' => 'app-modules/group/database/migrations/2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms.php']);
 
             $migratedRules = [
@@ -222,8 +205,7 @@ test('2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms ren
                 ->and($dynamic->refresh()->filters['queryBuilder']['rules'])->toBe($migratedRules)
                 ->and(Group::withTrashed()->findOrFail($deleted->getKey())->filters['queryBuilder']['rules'])->toBe($migratedRules)
                 ->and($static->refresh()->filters['queryBuilder']['rules'])->toBe($legacyRules)
-                ->and(MatchedEnrolledTermsFeature::active())->toBeTrue()
-                ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->toContain('enrollment_terms');
+                ->and(MatchedEnrolledTermsFeature::active())->toBeTrue();
 
             $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/group/database/migrations/2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms.php']);
 
@@ -234,8 +216,7 @@ test('2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms ren
                         ['c' => $rule('mostRecentEnrollmentTerm.semester_name', 'is.inverse', ['sp-21', 'fa-20']), 'd' => $holdsRule],
                     ),
                 ])
-                ->and(MatchedEnrolledTermsFeature::active())->toBeFalse()
-                ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('enrollment_terms');
+                ->and(MatchedEnrolledTermsFeature::active())->toBeFalse();
         }
     );
 });
@@ -889,42 +870,6 @@ describe('2026_11_20_212842_create_matched_term_id_function', function () {
                 expect($rollback)->toBe(Command::SUCCESS)
                     ->and($matchedTerms())->toBe($matchedTermsBefore)
                     ->and(DB::scalar("select to_regprocedure('matched_term_id(varchar, varchar)')"))->toBeNull();
-            }
-        );
-    });
-});
-
-describe('2026_11_20_212844_tmp_activate_matched_term_function_feature', function () {
-    it('activates the feature and regenerates the `student_alerts` view of an enabled New Student alert', function () {
-        isolatedMigration(
-            '2026_11_20_212844_tmp_activate_matched_term_function_feature',
-            function () {
-                $newStudentAlertConfiguration = NewStudentAlertConfiguration::factory()->create(['number_of_semesters' => 1]);
-                AlertConfiguration::factory()
-                    ->state([
-                        'preset' => AlertPreset::NewStudent,
-                        'configuration_id' => $newStudentAlertConfiguration->getKey(),
-                        'configuration_type' => $newStudentAlertConfiguration->getMorphClass(),
-                    ])
-                    ->enabled()
-                    ->create();
-
-                app(GenerateStudentAlertsView::class)->execute();
-
-                expect(MatchedTermFunctionFeature::active())->toBeFalse()
-                    ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('matched_term_id');
-
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/student-data-model/database/migrations/2026_11_20_212844_tmp_activate_matched_term_function_feature.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS)
-                    ->and(MatchedTermFunctionFeature::active())->toBeTrue()
-                    ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->toContain('matched_term_id');
-
-                $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/student-data-model/database/migrations/2026_11_20_212844_tmp_activate_matched_term_function_feature.php']);
-
-                expect($rollback)->toBe(Command::SUCCESS)
-                    ->and(MatchedTermFunctionFeature::active())->toBeFalse()
-                    ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('matched_term_id');
             }
         );
     });
