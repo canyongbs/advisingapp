@@ -150,6 +150,30 @@ it('does not attach files when the engagement has none', function (): void {
     expect($mailMessage->rawAttachments)->toBeEmpty();
 });
 
+it('records the engagement user as the sender name when dynamic engagements are enabled', function (): void {
+    $engagementSettings = app(EngagementSettings::class);
+    $engagementSettings->are_dynamic_engagements_enabled = true;
+    $engagementSettings->save();
+
+    $prospect = Prospect::factory()->create();
+
+    $engagement = Engagement::factory()
+        ->forProspect()
+        ->email()
+        ->for(User::factory()->state(['name' => 'Case Manager']))
+        ->create([
+            'recipient_id' => $prospect->getKey(),
+            'recipient_type' => $prospect->getMorphClass(),
+        ]);
+
+    $prospect->notify(new EngagementNotification($engagement));
+
+    expect(EmailMessage::sole()->content['from'])->toEqual([
+        'address' => config('mail.from.address'),
+        'name' => 'Case Manager',
+    ]);
+});
+
 it('uses the notification settings from name when dynamic engagements are disabled', function (): void {
     $settings = app(NotificationSettings::class);
     $settings->from_name = 'Advising Team';
