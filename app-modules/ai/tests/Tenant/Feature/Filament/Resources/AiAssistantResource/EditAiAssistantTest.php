@@ -212,6 +212,10 @@ it('validates the inputs', function (EditAiAssistantRequestFactory $data, array 
             EditAiAssistantRequestFactory::new()->state(['name' => null]),
             ['name' => 'required'],
         ],
+        'name string' => [
+            EditAiAssistantRequestFactory::new()->state(['name' => 1]),
+            ['name' => 'string'],
+        ],
         'name max' => [
             EditAiAssistantRequestFactory::new()->state(['name' => str()->random(256)]),
             ['name' => 'max'],

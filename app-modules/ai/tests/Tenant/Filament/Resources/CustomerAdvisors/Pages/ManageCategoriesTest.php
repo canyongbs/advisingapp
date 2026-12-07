@@ -256,6 +256,10 @@ test('Create Customer Advisor Category validates the inputs', function (Customer
             CustomerAdvisorCategoryRequestFactory::new()->without('name'),
             ['name' => 'required'],
         ],
+        'name string' => [
+            CustomerAdvisorCategoryRequestFactory::new()->state(['name' => 1]),
+            ['name' => 'string'],
+        ],
         'name max' => [
             CustomerAdvisorCategoryRequestFactory::new()->state(['name' => str()->random(257)]),
             ['name' => 'max'],
@@ -332,6 +336,10 @@ test('Edit Customer Advisor Category validates the inputs', function (CustomerAd
             'name required' => [
                 CustomerAdvisorCategoryRequestFactory::new()->state(['name' => null]),
                 ['name' => 'required'],
+            ],
+            'name string' => [
+                CustomerAdvisorCategoryRequestFactory::new()->state(['name' => 1]),
+                ['name' => 'string'],
             ],
             'name unique' => [
                 CustomerAdvisorCategoryRequestFactory::new()->state(['name' => 'Education']),

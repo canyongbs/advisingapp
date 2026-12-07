@@ -138,6 +138,7 @@ test('EditProspectCareTeamRole requires valid data', function (EditCareTeamRoleR
 })->with(
     [
         'name missing' => [EditCareTeamRoleRequestFactory::new()->state(['name' => null, 'type' => CareTeamRoleType::Prospect]), ['name' => 'required']],
+        'name not a string' => [EditCareTeamRoleRequestFactory::new()->state(['name' => 1, 'type' => CareTeamRoleType::Prospect]), ['name' => 'string']],
         'is_default not a boolean' => [EditCareTeamRoleRequestFactory::new()->state(['is_default' => 'a', 'type' => CareTeamRoleType::Prospect]), ['is_default' => 'boolean']],
     ]
 );

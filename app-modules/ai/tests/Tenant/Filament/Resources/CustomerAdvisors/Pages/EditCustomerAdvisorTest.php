@@ -158,6 +158,10 @@ test('Edit Customer Advisor validates the inputs', function (CustomerAdvisorRequ
             CustomerAdvisorRequestFactory::new()->state(['name' => null]),
             ['name' => 'required'],
         ],
+        'name string' => [
+            CustomerAdvisorRequestFactory::new()->state(['name' => 1]),
+            ['name' => 'string'],
+        ],
         'name max' => [
             CustomerAdvisorRequestFactory::new()->state(['name' => str()->random(258)]),
             ['name' => 'max'],

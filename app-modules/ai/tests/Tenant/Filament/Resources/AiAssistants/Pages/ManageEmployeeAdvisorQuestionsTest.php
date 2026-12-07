@@ -196,6 +196,10 @@ test('creating an employee advisor question validates the inputs', function (Emp
             EmployeeAdvisorQuestionRequestFactory::new()->state(['question' => null]),
             ['question' => 'required'],
         ],
+        'question string' => [
+            EmployeeAdvisorQuestionRequestFactory::new()->state(['question' => 1]),
+            ['question' => 'string'],
+        ],
         'question max' => [
             EmployeeAdvisorQuestionRequestFactory::new()->state(['question' => str()->random(257)]),
             ['question' => 'max'],
@@ -276,6 +280,10 @@ test('editing an employee advisor question validates the inputs', function (Empl
             'question required' => [
                 EmployeeAdvisorQuestionRequestFactory::new()->state(['question' => null]),
                 ['question' => 'required'],
+            ],
+            'question string' => [
+                EmployeeAdvisorQuestionRequestFactory::new()->state(['question' => 1]),
+                ['question' => 'string'],
             ],
             'question max' => [
                 EmployeeAdvisorQuestionRequestFactory::new()->state(['question' => str()->random(257)]),

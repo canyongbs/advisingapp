@@ -156,6 +156,10 @@ test('Create Customer Advisor validates the inputs', function (CustomerAdvisorRe
             CustomerAdvisorRequestFactory::new()->without('name'),
             ['name' => 'required'],
         ],
+        'name string' => [
+            CustomerAdvisorRequestFactory::new()->state(['name' => 1]),
+            ['name' => 'string'],
+        ],
         'name max' => [
             CustomerAdvisorRequestFactory::new()->state(['name' => str()->random(257)]),
             ['name' => 'max'],

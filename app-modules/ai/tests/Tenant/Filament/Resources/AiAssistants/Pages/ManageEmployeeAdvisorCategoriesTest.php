@@ -216,6 +216,10 @@ test('creating an employee advisor category validates the inputs', function (Emp
             EmployeeAdvisorCategoryRequestFactory::new()->without('name'),
             ['name' => 'required'],
         ],
+        'name string' => [
+            EmployeeAdvisorCategoryRequestFactory::new()->state(['name' => 1]),
+            ['name' => 'string'],
+        ],
         'name max' => [
             EmployeeAdvisorCategoryRequestFactory::new()->state(['name' => str()->random(257)]),
             ['name' => 'max'],
@@ -292,6 +296,10 @@ test('editing an employee advisor category validates the inputs', function (Empl
             'name required' => [
                 EmployeeAdvisorCategoryRequestFactory::new()->state(['name' => null]),
                 ['name' => 'required'],
+            ],
+            'name string' => [
+                EmployeeAdvisorCategoryRequestFactory::new()->state(['name' => 1]),
+                ['name' => 'string'],
             ],
             'name unique' => [
                 EmployeeAdvisorCategoryRequestFactory::new()->state(['name' => 'Education']),
