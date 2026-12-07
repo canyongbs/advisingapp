@@ -45,7 +45,6 @@ use AdvisingApp\Report\Models\ReportUserAccess;
 use AdvisingApp\Report\Models\ReportUserGroupAccess;
 use AdvisingApp\Team\Models\Department;
 use App\Enums\NavigationGroup;
-use App\Features\UserGroupsFeature;
 use App\Models\Scopes\WithoutAnyAdmin;
 use App\Models\User;
 use Filament\Actions\Action;
@@ -198,13 +197,10 @@ class Reporting extends Page implements HasActions, HasForms, HasTable
                     ->where('report_key', $record['report_key'])
                     ->pluck('team_id')
                     ->all(),
-                // TODO: Cleanup Task (user-groups-feature): once the flag is removed, always load group report access.
-                'groups' => UserGroupsFeature::active()
-                    ? ReportUserGroupAccess::query()
-                        ->where('report_key', $record['report_key'])
-                        ->pluck('user_group_id')
-                        ->all()
-                    : [],
+                'groups' => ReportUserGroupAccess::query()
+                    ->where('report_key', $record['report_key'])
+                    ->pluck('user_group_id')
+                    ->all(),
             ])
             ->schema([
                 Select::make('users')
@@ -275,9 +271,7 @@ class Reporting extends Page implements HasActions, HasForms, HasTable
                             ->whereKey($values)
                             ->pluck('name', 'id')
                             ->all(),
-                    )
-                    // TODO: Cleanup Task (user-groups-feature): remove feature-flag gating once group report assignment is permanent.
-                    ->visible(fn (): bool => UserGroupsFeature::active()),
+                    ),
             ])
             ->action(function (array $record, array $data, AssignReportUserGroups $assignReportUserGroups): void {
                 try {

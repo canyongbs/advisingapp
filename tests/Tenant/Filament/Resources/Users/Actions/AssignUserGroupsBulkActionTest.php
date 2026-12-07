@@ -35,7 +35,6 @@
 */
 
 use AdvisingApp\Authorization\Models\UserGroup;
-use App\Features\UserGroupsFeature;
 use App\Filament\Resources\Users\Actions\AssignUserGroupsBulkAction;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\User;
@@ -147,14 +146,5 @@ describe('authorization', function (): void {
 
         Livewire::test(ListUsers::class)
             ->assertActionVisible(TestAction::make(AssignUserGroupsBulkAction::class)->table()->bulk());
-    });
-
-    it('hides the action when the `UserGroupsFeature` is inactive', function (): void {
-        UserGroupsFeature::deactivate();
-
-        asSuperAdmin();
-
-        Livewire::test(ListUsers::class)
-            ->assertActionHidden(TestAction::make(AssignUserGroupsBulkAction::class)->table()->bulk());
     });
 });

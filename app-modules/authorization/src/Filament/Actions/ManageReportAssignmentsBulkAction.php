@@ -41,7 +41,6 @@ use AdvisingApp\Report\Actions\AssignReportUserGroups;
 use AdvisingApp\Report\Models\ReportDepartmentAccess;
 use AdvisingApp\Report\Models\ReportUserAccess;
 use AdvisingApp\Team\Models\Department;
-use App\Features\UserGroupsFeature;
 use App\Models\Scopes\WithoutAnyAdmin;
 use App\Models\User;
 use Filament\Actions\BulkAction;
@@ -144,9 +143,7 @@ class ManageReportAssignmentsBulkAction
                             ->whereKey($values)
                             ->pluck('name', 'id')
                             ->all(),
-                    )
-                    // TODO: Cleanup Task (user-groups-feature): remove feature-flag gating once group report assignment is permanent.
-                    ->visible(fn (): bool => UserGroupsFeature::active()),
+                    ),
                 Toggle::make('sync')
                     ->label('Replace existing assignments?')
                     ->default(false)

@@ -41,7 +41,6 @@ use AdvisingApp\Ai\Enums\AiModelApplicabilityFeature;
 use AdvisingApp\Ai\Enums\EmployeeAdvisorResourceHubArticleAccess;
 use AdvisingApp\Ai\Settings\AiEmployeeAdvisorSettings;
 use AdvisingApp\Authorization\Models\UserGroup;
-use App\Features\UserGroupsFeature;
 use App\Filament\Forms\Components\AvatarUploadOrAiGenerator;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\User;
@@ -164,13 +163,7 @@ class AiAssistantForm
                             ->label('Groups')
                             ->multiple()
                             ->exists((new UserGroup())->getTable(), 'id')
-                            // TODO: Cleanup Task (user-groups-feature): once the flag is removed, always show and hydrate group confidentiality selection when confidential.
-                            ->visible(fn (Get $get): mixed => UserGroupsFeature::active() && $get('is_confidential'))
-                            ->loadStateFromRelationshipsUsing(function (Select $component): void {
-                                if (UserGroupsFeature::active()) {
-                                    $component->fillStateFromRelationship();
-                                }
-                            }),
+                            ->visible(fn (Get $get): mixed => $get('is_confidential')),
                     ]),
             ]);
     }
