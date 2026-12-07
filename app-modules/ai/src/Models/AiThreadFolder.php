@@ -37,7 +37,6 @@
 namespace AdvisingApp\Ai\Models;
 
 use AdvisingApp\Ai\Database\Factories\AiThreadFolderFactory;
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Models\Concerns\CanAddAssistantLicenseGlobalScope;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
@@ -63,12 +62,7 @@ class AiThreadFolder extends Model
 
     protected $fillable = [
         'name',
-        'application',
         'user_id',
-    ];
-
-    protected $casts = [
-        'application' => AiAssistantApplication::class,
     ];
 
     /**

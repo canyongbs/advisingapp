@@ -35,13 +35,11 @@
 */
 
 use AdvisingApp\Ai\Actions\CreateThread;
-use AdvisingApp\Ai\Enums\AiAssistantApplication;
 use AdvisingApp\Ai\Enums\AiModel;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Models\AiMessage;
 use AdvisingApp\Ai\Models\AiThread;
 use AdvisingApp\Ai\Settings\AiSettings;
-use App\Features\RemoveAiAssistantApplicationFeature;
 use App\Models\User;
 
 use function Pest\Laravel\travelBack;
@@ -289,19 +287,4 @@ it('creates a new assistant if no default assistant exists', function (): void {
         ->model->toBe(AiModel::Test)
         ->is_default->toBeTrue()
         ->wasRecentlyCreated->toBeTrue();
-});
-
-it('writes the assistant application when the feature flag is inactive', function (): void {
-    asSuperAdmin();
-
-    RemoveAiAssistantApplicationFeature::deactivate();
-
-    $settings = app(AiSettings::class);
-    $settings->default_model = AiModel::Test;
-    $settings->save();
-
-    $thread = app(CreateThread::class)();
-
-    expect($thread->assistant)
-        ->application->toBe(AiAssistantApplication::PersonalAssistant);
 });
