@@ -397,4 +397,31 @@ describe('attachments', function (): void {
 
         expect($student->engagements()->sole()->getAttachments())->toBeEmpty();
     });
+
+    it('does not copy an email template attachment into the body as an image', function (): void {
+        EmailAttachmentsFeature::activate();
+        Storage::fake('s3-public');
+
+        $student = Student::factory()->create();
+
+        $templateAttachment = EmailTemplate::factory()->create()
+            ->addMedia(UploadedFile::fake()->image('Campus Map.png'))
+            ->toMediaCollection('attachments');
+
+        Livewire::test(ViewStudent::class, [
+            'record' => $student->getKey(),
+        ])
+            ->mountAction('engage')
+            ->fillForm([
+                'channel' => NotificationChannel::Email->value,
+                'recipient_route_id' => $student->primaryEmailAddress?->getKey(),
+                'subject' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Subject']]]]],
+                'body' => ['type' => 'doc', 'content' => [['type' => 'image', 'attrs' => ['id' => $templateAttachment->uuid]]]],
+            ])
+            ->callMountedAction()
+            ->assertHasNoFormErrors();
+
+        expect($student->engagements()->sole()->getMedia('body'))->toBeEmpty()
+            ->and(Storage::disk('s3-public')->allFiles())->toBeEmpty();
+    });
 });
