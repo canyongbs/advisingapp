@@ -37,6 +37,7 @@
 namespace AdvisingApp\Engagement\Models;
 
 use AdvisingApp\Audit\Models\Concerns\Auditable as AuditableTrait;
+use AdvisingApp\Campaign\Models\CampaignAction;
 use AdvisingApp\Engagement\Database\Factories\EngagementFactory;
 use AdvisingApp\Engagement\Models\Concerns\EngagementFileAttachmentProvider;
 use AdvisingApp\Engagement\Models\Concerns\HasEmailAttachments;
@@ -376,7 +377,8 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
     }
 
     /**
-     * Engagements sent as part of a batch share the batch's single copy of the attachments.
+     * Engagements sent as part of a batch or a campaign step share that batch's or step's single copy of the
+     * attachments. The step is looked up even when it has since been deleted, so sent emails keep showing what was sent.
      *
      * @return MediaCollection<int, Media>
      */
@@ -384,6 +386,12 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
     {
         if ($this->batch) {
             return $this->batch->getMedia('attachments');
+        }
+
+        $source = filled($this->source_type) ? $this->source()->withTrashed()->first() : null;
+
+        if ($source instanceof CampaignAction) {
+            return $source->getMedia('attachments');
         }
 
         return $this->getMedia('attachments');

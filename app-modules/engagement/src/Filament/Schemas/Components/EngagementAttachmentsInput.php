@@ -83,6 +83,17 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
         $this->previewable(false);
         $this->visible(fn (): bool => EmailAttachmentsFeature::active());
         $this->columnSpanFull();
+
+        // Campaign and workflow steps save their relationships twice when they are created. Keying the saved files
+        // by media UUID, as when existing media is loaded, stops the second save deleting them as abandoned.
+        $this->saveRelationshipsUsing(static function (EngagementAttachmentsInput $component): void {
+            $component->deleteAbandonedFiles();
+            $component->saveUploadedFiles();
+
+            $uuids = array_filter(Arr::wrap($component->getRawState()), is_string(...));
+
+            $component->rawState(array_combine($uuids, $uuids));
+        });
     }
 
     public static function getDefaultName(): ?string
