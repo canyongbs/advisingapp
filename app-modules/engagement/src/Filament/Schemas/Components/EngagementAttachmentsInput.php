@@ -42,6 +42,7 @@ use Closure;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use LogicException;
 use Spatie\MediaLibrary\HasMedia;
@@ -111,7 +112,7 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
     {
         $record = $this->getRecord();
 
-        if (! $record instanceof Model) {
+        if ((! $record instanceof Model) || (! Str::isUuid($uuid))) {
             return null;
         }
 
