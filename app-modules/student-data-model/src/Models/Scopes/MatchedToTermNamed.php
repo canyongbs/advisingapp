@@ -37,7 +37,6 @@
 namespace AdvisingApp\StudentDataModel\Models\Scopes;
 
 use AdvisingApp\StudentDataModel\Models\Term;
-use App\Features\MatchedTermFunctionFeature;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -62,21 +61,6 @@ class MatchedToTermNamed
      */
     public function __invoke(Builder $query): void
     {
-        if (! MatchedTermFunctionFeature::active()) {
-            $query
-                ->where(fn (Builder $query) => $query
-                    ->whereIn(
-                        'enrollments.sis_term_id',
-                        Term::query()
-                            ->whereIn('name', $this->names)
-                            ->select('sis_term_id'),
-                    )
-                    ->orWhereIn(DB::raw('enrollments.semester_name::citext'), $this->names))
-                ->whereHas('term', fn (Builder $query) => $query->whereIn('terms.name', $this->names));
-
-            return;
-        }
-
         $query->where(fn (Builder $query) => $query
             ->whereIn(
                 'enrollments.sis_term_id',

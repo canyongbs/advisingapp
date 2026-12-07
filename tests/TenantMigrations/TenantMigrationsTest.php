@@ -36,25 +36,15 @@
 
 use AdvisingApp\Alert\Actions\GenerateStudentAlertsView;
 use AdvisingApp\Alert\Configurations\LowEarnedCreditPercentageAlertConfiguration;
-use AdvisingApp\Alert\Configurations\NewStudentAlertConfiguration;
 use AdvisingApp\Alert\Models\AlertConfiguration;
 use AdvisingApp\Alert\Presets\AlertPreset;
 use AdvisingApp\Campaign\Models\CampaignAction;
-use AdvisingApp\Consent\Models\ConsentAgreement;
 use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Engagement\Models\SmsTemplate;
 use AdvisingApp\Group\Enums\GroupModel;
 use AdvisingApp\Group\Enums\GroupType;
 use AdvisingApp\Group\Models\Group;
-use AdvisingApp\Interaction\Enums\InteractableType;
-use AdvisingApp\Interaction\Models\InteractionDriver;
-use AdvisingApp\Interaction\Models\InteractionInitiative;
-use AdvisingApp\Interaction\Models\InteractionOutcome;
-use AdvisingApp\Interaction\Models\InteractionRelation;
-use AdvisingApp\Interaction\Models\InteractionStatus;
-use AdvisingApp\Interaction\Models\InteractionType;
-use AdvisingApp\MeetingCenter\Models\BookingGroup;
 use AdvisingApp\Notification\Models\EmailMessage;
 use AdvisingApp\Notification\Models\EmailMessageEvent;
 use AdvisingApp\Notification\Models\SmsMessage;
@@ -63,7 +53,6 @@ use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Term;
 use App\Features\EnrollmentStatusFeature;
 use App\Features\MatchedEnrolledTermsFeature;
-use App\Features\MatchedTermFunctionFeature;
 use App\Features\RemoveAiAssistantApplicationFeature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
@@ -225,21 +214,6 @@ test('2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms ren
             $deleted->delete();
             $static = $createGroup($legacyRules, GroupType::Static);
 
-            $newStudentAlertConfiguration = NewStudentAlertConfiguration::factory()->create(['number_of_semesters' => 1]);
-            AlertConfiguration::factory()
-                ->state([
-                    'preset' => AlertPreset::NewStudent,
-                    'configuration_id' => $newStudentAlertConfiguration->getKey(),
-                    'configuration_type' => $newStudentAlertConfiguration->getMorphClass(),
-                ])
-                ->enabled()
-                ->create();
-
-            app(GenerateStudentAlertsView::class)->execute();
-
-            expect(MatchedEnrolledTermsFeature::active())->toBeFalse()
-                ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('enrollment_terms');
-
             $migrate = Artisan::call('migrate', ['--path' => 'app-modules/group/database/migrations/2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms.php']);
 
             $migratedRules = [
@@ -253,8 +227,7 @@ test('2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms ren
                 ->and($dynamic->refresh()->filters['queryBuilder']['rules'])->toBe($migratedRules)
                 ->and(Group::withTrashed()->findOrFail($deleted->getKey())->filters['queryBuilder']['rules'])->toBe($migratedRules)
                 ->and($static->refresh()->filters['queryBuilder']['rules'])->toBe($legacyRules)
-                ->and(MatchedEnrolledTermsFeature::active())->toBeTrue()
-                ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->toContain('enrollment_terms');
+                ->and(MatchedEnrolledTermsFeature::active())->toBeTrue();
 
             $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/group/database/migrations/2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms.php']);
 
@@ -265,8 +238,7 @@ test('2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms ren
                         ['c' => $rule('mostRecentEnrollmentTerm.semester_name', 'is.inverse', ['sp-21', 'fa-20']), 'd' => $holdsRule],
                     ),
                 ])
-                ->and(MatchedEnrolledTermsFeature::active())->toBeFalse()
-                ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('enrollment_terms');
+                ->and(MatchedEnrolledTermsFeature::active())->toBeFalse();
         }
     );
 });
@@ -327,92 +299,6 @@ test('2026_10_23_212020_remove_enrollment_semester_auto_import_settings removes 
             }
         }
     );
-});
-
-// TODO: Cleanup Task (booking-group-name-citext) - Delete this describe and everything contained within
-describe('booking groups name citext change', function () {
-    it('renames case-insensitive duplicate booking group names', function () {
-        isolatedMigration(
-            '2026_10_28_120000_convert_booking_groups_name_to_citext',
-            function () {
-                // Setup data before migration
-                $bookingGroup1 = BookingGroup::factory()->create(['name' => 'Advising Team', 'created_at' => now()->subMinutes(3)]);
-                $bookingGroup2 = BookingGroup::factory()->create(['name' => 'advising team', 'created_at' => now()->subMinutes(2)]);
-                $bookingGroup3 = BookingGroup::factory()->create(['name' => 'ADVISING TEAM', 'created_at' => now()->subMinutes(1)]);
-
-                // A soft-deleted booking group sharing a name with the live duplicate group must be
-                // ignored by de-duplication: it should neither affect the live renumbering nor get
-                // renamed itself.
-                $deletedBookingGroup = BookingGroup::factory()->create(['name' => 'Advising team', 'created_at' => now()->subMinutes(4)]);
-                DB::table('booking_groups')->where('id', $deletedBookingGroup->getKey())->update(['deleted_at' => now()]);
-
-                // Run the migration
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/meeting-center/database/migrations/2026_10_28_120000_convert_booking_groups_name_to_citext.php']);
-
-                // Confirm migration ran successfully
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                // The oldest live record keeps its name, the rest are renumbered by their own original value
-                expect($bookingGroup1->refresh()->name)->toBe('Advising Team');
-                expect($bookingGroup2->refresh()->name)->toBe('advising team-2');
-                expect($bookingGroup3->refresh()->name)->toBe('ADVISING TEAM-3');
-                // Untouched: excluded from the live dedup group entirely, despite the name collision
-                expect($deletedBookingGroup->refresh()->name)->toBe('Advising team');
-            }
-        );
-    });
-
-    it('can be rolled back when a live booking group reuses a soft-deleted booking group name', function () {
-        isolatedMigration(
-            '2026_10_28_120000_convert_booking_groups_name_to_citext',
-            function () {
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/meeting-center/database/migrations/2026_10_28_120000_convert_booking_groups_name_to_citext.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                // Valid post-migration data: the partial unique index ignores soft-deleted rows,
-                // so a live record may reuse the exact name of a soft-deleted one. down() must
-                // restore a partial (not all-row) index so this data does not break the rollback.
-                $deletedBookingGroup = BookingGroup::factory()->create(['name' => 'Advising Team']);
-                DB::table('booking_groups')->where('id', $deletedBookingGroup->getKey())->update(['deleted_at' => now()]);
-                BookingGroup::factory()->create(['name' => 'Advising Team']);
-
-                $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/meeting-center/database/migrations/2026_10_28_120000_convert_booking_groups_name_to_citext.php']);
-
-                expect($rollback)->toBe(Command::SUCCESS);
-            }
-        );
-    });
-
-    it('does not rename a case-variant duplicate booking group onto an existing truncated name', function () {
-        isolatedMigration(
-            '2026_10_28_120000_convert_booking_groups_name_to_citext',
-            function () {
-                // Regression: a 255-char duplicate renamed with a "-2" suffix is truncated to 253
-                // chars + "-2", which can land on an unrelated live row that already holds that exact
-                // truncated value. The de-duplicator must detect the live collision and pick the next
-                // free suffix instead of producing a name that breaks the new unique index.
-                $maxLengthUpper = str_repeat('A', 255);
-                $maxLengthLower = str_repeat('a', 255);
-                $truncatedCollision = str_repeat('a', 253) . '-2';
-
-                $bookingGroup1 = BookingGroup::factory()->create(['name' => $maxLengthUpper, 'created_at' => now()->subMinutes(2)]);
-                $bookingGroup2 = BookingGroup::factory()->create(['name' => $maxLengthLower, 'created_at' => now()->subMinutes(1)]);
-                $bookingGroup3 = BookingGroup::factory()->create(['name' => $truncatedCollision, 'created_at' => now()]);
-
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/meeting-center/database/migrations/2026_10_28_120000_convert_booking_groups_name_to_citext.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                // The oldest live record keeps its name.
-                expect($bookingGroup1->refresh()->name)->toBe($maxLengthUpper);
-                // "-2" would collide with the pre-existing truncated row, so the next suffix is used.
-                expect($bookingGroup2->refresh()->name)->toBe(str_repeat('a', 253) . '-3');
-                // The pre-existing truncated row is in its own group and is left untouched.
-                expect($bookingGroup3->refresh()->name)->toBe($truncatedCollision);
-            }
-        );
-    });
 });
 
 // TODO: Cleanup Task (template-name-citext) - Delete this describe and everything contained within
@@ -561,61 +447,6 @@ describe('sms templates name citext change', function (): void {
     });
 });
 
-// TODO: Cleanup Task (consent-agreement-title-citext) - Delete this describe and everything contained within
-describe('consent agreements title citext change', function () {
-    it('renames case-insensitive duplicate consent agreement titles', function () {
-        isolatedMigration(
-            '2026_11_03_145546_convert_consent_agreements_title_to_citext',
-            function () {
-                // Setup data before migration
-                $consentAgreement1 = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement', 'created_at' => now()->subMinutes(3)]);
-                $consentAgreement2 = ConsentAgreement::factory()->create(['title' => 'ai usage agreement', 'created_at' => now()->subMinutes(2)]);
-                $consentAgreement3 = ConsentAgreement::factory()->create(['title' => 'AI USAGE AGREEMENT', 'created_at' => now()->subMinutes(1)]);
-
-                // A soft-deleted consent agreement sharing a title with the live duplicate group must be
-                // ignored by de-duplication: it should neither affect the live renumbering
-                // nor get renamed itself.
-                $deletedConsentAgreement = ConsentAgreement::factory()->create(['title' => 'AI usage agreement', 'created_at' => now()->subMinutes(4)]);
-                DB::table('consent_agreements')->where('id', $deletedConsentAgreement->getKey())->update(['deleted_at' => now()]);
-
-                // Run the migration
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/consent/database/migrations/2026_11_03_145546_convert_consent_agreements_title_to_citext.php']);
-
-                // Confirm migration ran successfully
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                // The oldest live record keeps its title, the rest are renumbered by their own original value
-                expect($consentAgreement1->refresh()->title)->toBe('AI Usage Agreement');
-                expect($consentAgreement2->refresh()->title)->toBe('ai usage agreement-2');
-                expect($consentAgreement3->refresh()->title)->toBe('AI USAGE AGREEMENT-3');
-                // Untouched: excluded from the live dedup group entirely, despite the title collision
-                expect($deletedConsentAgreement->refresh()->title)->toBe('AI usage agreement');
-            }
-        );
-    });
-
-    it('can be rolled back when a live consent agreement reuses a soft-deleted consent agreement title', function () {
-        isolatedMigration(
-            '2026_11_03_145546_convert_consent_agreements_title_to_citext',
-            function () {
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/consent/database/migrations/2026_11_03_145546_convert_consent_agreements_title_to_citext.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                // Valid post-migration data: the partial unique index ignores soft-deleted rows,
-                // so a live record may reuse the exact title of a soft-deleted one.
-                $deletedConsentAgreement = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
-                DB::table('consent_agreements')->where('id', $deletedConsentAgreement->getKey())->update(['deleted_at' => now()]);
-                ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
-
-                $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/consent/database/migrations/2026_11_03_145546_convert_consent_agreements_title_to_citext.php']);
-
-                expect($rollback)->toBe(Command::SUCCESS);
-            }
-        );
-    });
-});
-
 test('2026_10_29_215004_increase_occurred_at_precision_on_message_events_tables keeps fractional seconds on message event occurred_at', function () {
     isolatedMigration(
         '2026_10_29_215004_increase_occurred_at_precision_on_message_events_tables',
@@ -643,77 +474,6 @@ test('2026_10_29_215004_increase_occurred_at_precision_on_message_events_tables 
         }
     );
 });
-
-// TODO: Cleanup Task (interaction-setting-name-citext) - Delete this describe and everything contained within
-describe('interaction settings name citext change', function () {
-    it('renames case-insensitive duplicate names within the same interactable type', function (string $migrationName, string $model) {
-        isolatedMigration(
-            $migrationName,
-            function () use ($migrationName, $model) {
-                // Setup data before migration
-                $record1 = $model::factory()->create(['name' => 'Phone', 'interactable_type' => InteractableType::Student, 'created_at' => now()->subMinutes(3)]);
-                $record2 = $model::factory()->create(['name' => 'phone', 'interactable_type' => InteractableType::Student, 'created_at' => now()->subMinutes(2)]);
-                $record3 = $model::factory()->create(['name' => 'PHONE', 'interactable_type' => InteractableType::Student, 'created_at' => now()->subMinutes(1)]);
-
-                // The same name under another interactable type is a separate uniqueness scope,
-                // so it must not be counted in, or renamed by, the student duplicate group.
-                $prospectRecord = $model::factory()->create(['name' => 'phone', 'interactable_type' => InteractableType::Prospect, 'created_at' => now()->subMinutes(5)]);
-
-                // A soft-deleted record sharing a name with the live duplicate group must be
-                // ignored by de-duplication: it should neither affect the live renumbering
-                // nor get renamed itself.
-                $deletedRecord = $model::factory()->create(['name' => 'PHone', 'interactable_type' => InteractableType::Student, 'created_at' => now()->subMinutes(4)]);
-                $deletedRecord->delete();
-
-                // Run the migration
-                $migrate = Artisan::call('migrate', ['--path' => "app-modules/interaction/database/migrations/{$migrationName}.php"]);
-
-                // Confirm migration ran successfully
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                // The oldest live record keeps its name, the rest are renumbered by their own original value
-                expect($record1->refresh()->name)->toBe('Phone')
-                    ->and($record2->refresh()->name)->toBe('phone-2')
-                    ->and($record3->refresh()->name)->toBe('PHONE-3')
-                    // Untouched: the only record with this name in its own interactable type
-                    ->and($prospectRecord->refresh()->name)->toBe('phone')
-                    // Untouched: excluded from the live dedup group entirely, despite the name collision
-                    ->and($deletedRecord->refresh()->name)->toBe('PHone');
-            }
-        );
-    })->with('interaction setting citext migrations');
-
-    it('can be rolled back when a live record reuses a soft-deleted record name', function (string $migrationName, string $model) {
-        isolatedMigration(
-            $migrationName,
-            function () use ($migrationName, $model) {
-                $migrate = Artisan::call('migrate', ['--path' => "app-modules/interaction/database/migrations/{$migrationName}.php"]);
-
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                // Valid post-migration data: the partial unique index ignores soft-deleted rows,
-                // so a live record may reuse the exact name of a soft-deleted one.
-                $deletedRecord = $model::factory()->create(['name' => 'Phone', 'interactable_type' => InteractableType::Student]);
-                $deletedRecord->delete();
-                $model::factory()->create(['name' => 'Phone', 'interactable_type' => InteractableType::Student]);
-
-                $rollback = Artisan::call('migrate:rollback', ['--path' => "app-modules/interaction/database/migrations/{$migrationName}.php"]);
-
-                expect($rollback)->toBe(Command::SUCCESS);
-            }
-        );
-    })->with('interaction setting citext migrations');
-});
-
-// TODO: Cleanup Task (interaction-setting-name-citext) - Delete this dataset
-dataset('interaction setting citext migrations', [
-    'interaction types' => ['2026_11_03_105100_convert_interaction_types_name_to_citext', InteractionType::class],
-    'interaction statuses' => ['2026_11_03_105103_convert_interaction_statuses_name_to_citext', InteractionStatus::class],
-    'interaction drivers' => ['2026_11_03_105107_convert_interaction_drivers_name_to_citext', InteractionDriver::class],
-    'interaction outcomes' => ['2026_11_03_105111_convert_interaction_outcomes_name_to_citext', InteractionOutcome::class],
-    'interaction relations' => ['2026_11_03_105114_convert_interaction_relations_name_to_citext', InteractionRelation::class],
-    'interaction initiatives' => ['2026_11_03_105117_convert_interaction_initiatives_name_to_citext', InteractionInitiative::class],
-]);
 
 describe('2026_11_20_202309_add_active_sisid_index_to_enrollments_table', function () {
     it('indexes the active enrollments, including those of imports in progress', function () {
@@ -829,42 +589,6 @@ describe('2026_11_20_212842_create_matched_term_id_function', function () {
                 expect($rollback)->toBe(Command::SUCCESS)
                     ->and($matchedTerms())->toBe($matchedTermsBefore)
                     ->and(DB::scalar("select to_regprocedure('matched_term_id(varchar, varchar)')"))->toBeNull();
-            }
-        );
-    });
-});
-
-describe('2026_11_20_212844_tmp_activate_matched_term_function_feature', function () {
-    it('activates the feature and regenerates the `student_alerts` view of an enabled New Student alert', function () {
-        isolatedMigration(
-            '2026_11_20_212844_tmp_activate_matched_term_function_feature',
-            function () {
-                $newStudentAlertConfiguration = NewStudentAlertConfiguration::factory()->create(['number_of_semesters' => 1]);
-                AlertConfiguration::factory()
-                    ->state([
-                        'preset' => AlertPreset::NewStudent,
-                        'configuration_id' => $newStudentAlertConfiguration->getKey(),
-                        'configuration_type' => $newStudentAlertConfiguration->getMorphClass(),
-                    ])
-                    ->enabled()
-                    ->create();
-
-                app(GenerateStudentAlertsView::class)->execute();
-
-                expect(MatchedTermFunctionFeature::active())->toBeFalse()
-                    ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('matched_term_id');
-
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/student-data-model/database/migrations/2026_11_20_212844_tmp_activate_matched_term_function_feature.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS)
-                    ->and(MatchedTermFunctionFeature::active())->toBeTrue()
-                    ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->toContain('matched_term_id');
-
-                $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/student-data-model/database/migrations/2026_11_20_212844_tmp_activate_matched_term_function_feature.php']);
-
-                expect($rollback)->toBe(Command::SUCCESS)
-                    ->and(MatchedTermFunctionFeature::active())->toBeFalse()
-                    ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('matched_term_id');
             }
         );
     });

@@ -49,11 +49,13 @@ use AdvisingApp\Notification\Filament\Actions\SubscribeBulkAction;
 use AdvisingApp\Notification\Filament\Actions\SubscribeTableAction;
 use AdvisingApp\Prospect\Filament\Actions\ProspectTagsBulkAction;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\ProspectResource;
+use AdvisingApp\Prospect\Filament\Resources\Prospects\Schemas\EditProspectForm;
 use AdvisingApp\Prospect\Imports\ProspectImporter;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
 use App\Enums\CareTeamRoleType;
+use App\Enums\Feature;
 use App\Enums\TagType;
 use App\Filament\Tables\Columns\IdColumn;
 use App\Models\Tag;
@@ -71,6 +73,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
@@ -86,12 +89,18 @@ class ListProspects extends ListRecords
 
     public function table(Table $table): Table
     {
+        $isOrganizationSupportAvailable = Gate::check(Feature::OrganizationSupport->getGateName());
+
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->when($isOrganizationSupportAvailable, fn (Builder $query): Builder => $query->with('organization')))
             ->columns([
                 IdColumn::make(),
                 TextColumn::make(Prospect::displayNameKey())
                     ->label('Name')
-                    ->searchable()
+                    ->description(fn (Prospect $record): ?string => $isOrganizationSupportAvailable ? $record->organization?->name : null)
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query
+                        ->where(Prospect::displayNameKey(), 'ilike', "%{$search}%")
+                        ->when($isOrganizationSupportAvailable, fn (Builder $query): Builder => $query->orWhereHas('organization', fn (Builder $query): Builder => $query->where('name', 'ilike', "%{$search}%"))))
                     ->sortable(),
                 TextColumn::make('primaryEmailAddress.address')
                     ->label('Primary Email')
@@ -163,6 +172,13 @@ class ListProspects extends ListRecords
                     ->relationship('source', 'name')
                     ->multiple()
                     ->preload(),
+                SelectFilter::make('organization_id')
+                    ->label('Organization')
+                    ->relationship('organization', 'name')
+                    ->searchable()
+                    ->preload()
+                    ->multiple()
+                    ->visible($isOrganizationSupportAvailable),
 
                 SelectFilter::make('tags')
                     ->label('Tags')
@@ -185,7 +201,10 @@ class ListProspects extends ListRecords
             ], layout: FiltersLayout::BeforeContent)
             ->recordActions([
                 ViewAction::make(),
-                EditAction::make(),
+                EditAction::make()
+                    ->modal()
+                    ->slideOver()
+                    ->schema(fn (Schema $schema): Schema => EditProspectForm::configure($schema)),
                 SubscribeTableAction::make(),
             ])
             ->toolbarActions([

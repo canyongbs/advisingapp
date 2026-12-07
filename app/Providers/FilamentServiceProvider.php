@@ -41,6 +41,9 @@ use App\Models\FailedImportRow;
 use App\Models\Import;
 use App\Models\User;
 use App\Settings\DisplaySettings;
+use CanyonGBS\Common\Filament\Forms\Components\PhoneInput\PhoneInput;
+use CanyonGBS\Common\Filament\Forms\Components\PhoneInput\PhoneInputNumberType;
+use CanyonGBS\Common\Filament\Infolists\Components\PhoneInput\PhoneEntry;
 use Filament\Actions\AssociateAction;
 use Filament\Actions\AttachAction;
 use Filament\Actions\DetachAction;
@@ -82,9 +85,6 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Ysfkaya\FilamentPhoneInput\Forms\PhoneInput;
-use Ysfkaya\FilamentPhoneInput\Infolists\PhoneEntry;
-use Ysfkaya\FilamentPhoneInput\PhoneInputNumberType;
 
 class FilamentServiceProvider extends ServiceProvider
 {
@@ -340,7 +340,7 @@ class FilamentServiceProvider extends ServiceProvider
                 ->validateFor(
                     lenient: true,
                 )
-                ->performIpLookup(false);
+                ->disableLookup();
         });
 
         PhoneEntry::configureUsing(function (PhoneEntry $phoneEntry): void {

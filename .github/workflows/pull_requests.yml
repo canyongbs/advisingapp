@@ -52,7 +52,7 @@ jobs:
 
             - name: Setup cache environment
               id: extcache
-              uses: shivammathur/cache-extensions@695b1b465eba861efe67cbbc31252c27f5ed253d #1.15.11
+              uses: shivammathur/cache-extensions@0769e8b0c165c62888174c0fe66557ca1616ae45 #1.15.12
               with:
                   php-version: ${{ env.php-version }}
                   extensions: ${{ env.php-extensions }}
@@ -100,7 +100,7 @@ jobs:
             - run: npm install
 
             - name: Set up Ruby
-              uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+              uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
 
             - name: Run Ruby Script
               run: ruby ./copyright.rb
@@ -262,7 +262,7 @@ jobs:
         steps:
             - name: Setup cache environment
               id: extcache
-              uses: shivammathur/cache-extensions@695b1b465eba861efe67cbbc31252c27f5ed253d #1.15.11
+              uses: shivammathur/cache-extensions@0769e8b0c165c62888174c0fe66557ca1616ae45 #1.15.12
               with:
                   php-version: ${{ env.php-version }}
                   extensions: ${{ env.php-extensions }}
@@ -437,7 +437,7 @@ jobs:
 
             - name: Setup cache environment
               id: extcache
-              uses: shivammathur/cache-extensions@695b1b465eba861efe67cbbc31252c27f5ed253d #1.15.11
+              uses: shivammathur/cache-extensions@0769e8b0c165c62888174c0fe66557ca1616ae45 #1.15.12
               with:
                   php-version: ${{ env.php-version }}
                   extensions: ${{ env.php-extensions }}

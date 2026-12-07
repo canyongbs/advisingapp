@@ -37,8 +37,8 @@
 use App\DataTransferObjects\LicenseManagement\LicenseAddonsData;
 
 describe('enterprise ai', function (): void {
-    it('enables `enterpriseAi` when the addon is missing', function (): void {
-        expect(LicenseAddonsData::from(['onlineForms' => true])->enterpriseAi)->toBeTrue();
+    it('disables `enterpriseAi` when the addon is missing', function (): void {
+        expect(LicenseAddonsData::from(['onlineForms' => true])->enterpriseAi)->toBeFalse();
     });
 
     it('keeps `enterpriseAi` as provided', function (bool $isEnterpriseAiEnabled): void {
@@ -56,6 +56,19 @@ describe('unified inbox', function (): void {
 
     it('keeps `unifiedInbox` as provided', function (bool $isUnifiedInboxEnabled): void {
         expect(LicenseAddonsData::from(['unifiedInbox' => $isUnifiedInboxEnabled])->unifiedInbox)->toBe($isUnifiedInboxEnabled);
+    })->with([
+        'disabled' => [false],
+        'enabled' => [true],
+    ]);
+});
+
+describe('organization support', function (): void {
+    it('disables `organizationSupport` when the addon is missing', function (): void {
+        expect(LicenseAddonsData::from(['onlineForms' => true])->organizationSupport)->toBeFalse();
+    });
+
+    it('keeps `organizationSupport` as provided', function (bool $isOrganizationSupportEnabled): void {
+        expect(LicenseAddonsData::from(['organizationSupport' => $isOrganizationSupportEnabled])->organizationSupport)->toBe($isOrganizationSupportEnabled);
     })->with([
         'disabled' => [false],
         'enabled' => [true],
