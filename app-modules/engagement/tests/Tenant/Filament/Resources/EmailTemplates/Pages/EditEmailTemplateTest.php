@@ -36,8 +36,6 @@
 
 use AdvisingApp\Engagement\Filament\Resources\EmailTemplates\Pages\EditEmailTemplate;
 use AdvisingApp\Engagement\Models\EmailTemplate;
-use App\Features\TemplateNameCitextFeature;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
@@ -75,20 +73,4 @@ it('allows renaming an email template to a name freed up by a soft-deleted templ
         ->assertHasNoFormErrors();
 
     expect($template->refresh()->name)->toBe('welcome message');
-});
-
-it('allows editing an email template that has an exact duplicate name before the citext migration activates', function (): void {
-    TemplateNameCitextFeature::deactivate();
-
-    DB::statement('DROP INDEX IF EXISTS email_templates_name_unique');
-
-    EmailTemplate::factory()->create(['name' => 'Welcome Message']);
-    $template = EmailTemplate::factory()->create(['name' => 'Welcome Message']);
-
-    Livewire::test(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
-        ->fillForm(['description' => 'Updated description'])
-        ->call('save')
-        ->assertHasNoFormErrors();
-
-    expect($template->refresh()->description)->toBe('Updated description');
 });
