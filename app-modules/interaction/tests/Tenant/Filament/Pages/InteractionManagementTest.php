@@ -43,6 +43,12 @@ use AdvisingApp\Interaction\Livewire\InteractionOutcomesTable;
 use AdvisingApp\Interaction\Livewire\InteractionRelationsTable;
 use AdvisingApp\Interaction\Livewire\InteractionStatusesTable;
 use AdvisingApp\Interaction\Livewire\InteractionTypesTable;
+use AdvisingApp\Interaction\Models\InteractionDriver;
+use AdvisingApp\Interaction\Models\InteractionInitiative;
+use AdvisingApp\Interaction\Models\InteractionOutcome;
+use AdvisingApp\Interaction\Models\InteractionRelation;
+use AdvisingApp\Interaction\Models\InteractionStatus;
+use AdvisingApp\Interaction\Models\InteractionType;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
@@ -170,5 +176,73 @@ describe('authorization', function (): void {
 
         get(InteractionManagement::getUrl())
             ->assertSuccessful();
+    });
+});
+
+describe('old cluster URLs', function (): void {
+    $oldUrl = fn (string $segment): string => InteractionManagement::getUrl() . "/{$segment}";
+
+    $resources = [
+        'initiatives' => ['interaction-initiatives', InteractionManagementTab::Initiatives, InteractionInitiative::class],
+        'drivers' => ['interaction-drivers', InteractionManagementTab::Drivers, InteractionDriver::class],
+        'outcomes' => ['interaction-outcomes', InteractionManagementTab::Outcomes, InteractionOutcome::class],
+        'relations' => ['interaction-relations', InteractionManagementTab::Relations, InteractionRelation::class],
+        'statuses' => ['interaction-statuses', InteractionManagementTab::Statuses, InteractionStatus::class],
+        'types' => ['interaction-types', InteractionManagementTab::Types, InteractionType::class],
+    ];
+
+    it('redirects the old list URLs to their tab', function (string $segment, InteractionManagementTab $tab) use ($oldUrl): void {
+        asSuperAdmin();
+
+        get($oldUrl($segment))
+            ->assertRedirect(InteractionManagement::getUrl(['tab' => $tab->value]));
+    })->with(array_map(fn (array $resource): array => array_slice($resource, 0, 2), $resources));
+
+    it('preserves query parameters on old list URL redirects', function () use ($oldUrl): void {
+        asSuperAdmin();
+
+        $response = get($oldUrl('interaction-drivers') . '?search=abc')
+            ->assertRedirect();
+
+        parse_str(parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY) ?? '', $query);
+
+        expect($query)->toMatchArray(['tab' => InteractionManagementTab::Drivers->value, 'search' => 'abc']);
+    });
+
+    it('redirects the old create and edit URLs to the resource pages', function (string $segment, InteractionManagementTab $tab, string $model) use ($oldUrl): void {
+        asSuperAdmin();
+
+        $resource = $tab->getResource();
+        $record = $model::factory()->create();
+
+        get($oldUrl("{$segment}/create"))
+            ->assertRedirect($resource::getUrl('create'));
+
+        get($oldUrl("{$segment}/{$record->getRouteKey()}/edit"))
+            ->assertRedirect($resource::getUrl('edit', ['record' => $record]));
+    })->with($resources);
+
+    it('preserves query parameters on old create and edit URL redirects', function () use ($oldUrl): void {
+        asSuperAdmin();
+
+        $record = InteractionDriver::factory()->create();
+
+        foreach (['interaction-drivers/create', "interaction-drivers/{$record->getRouteKey()}/edit"] as $path) {
+            $response = get($oldUrl($path) . '?foo=bar')
+                ->assertRedirect();
+
+            parse_str(parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY) ?? '', $query);
+
+            expect($query)->toMatchArray(['foo' => 'bar']);
+        }
+    });
+
+    it('does not redirect an old view URL', function () use ($oldUrl): void {
+        asSuperAdmin();
+
+        $record = InteractionDriver::factory()->create();
+
+        get($oldUrl("interaction-drivers/{$record->getRouteKey()}"))
+            ->assertNotFound();
     });
 });
