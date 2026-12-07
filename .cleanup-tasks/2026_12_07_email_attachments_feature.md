@@ -1,7 +1,7 @@
 ---
 title: Email Attachments Feature
 created: 2026-12-07
-ready: false
+ready: true
 ---
 
 ## Feature Flags
@@ -9,6 +9,8 @@ ready: false
 - App\Features\EmailAttachmentsFeature
 
 ## Temporary Migrations
+
+- app-modules/engagement/database/migrations/2026_12_07_225225_tmp_activate_email_attachments_feature.php
 
 ## Additional Cleanup
 
