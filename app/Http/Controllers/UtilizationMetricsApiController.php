@@ -172,7 +172,7 @@ class UtilizationMetricsApiController extends Controller
                     'prospect_records' => Prospect::count(),
                     'campaigns' => Campaign::count(),
                     'journey_steps_executed' => CampaignAction::whereNotNull('execution_finished_at')->count(),
-                    'tasks' => Task::query()->withoutArchived()->count(), // @phpstan-ignore method.notFound
+                    'tasks' => Task::query()->withoutArchived()->count(),
                     'concerns' => Concern::count(),
                     'interactions' => Interaction::count(),
                     'groups' => Group::count(),
