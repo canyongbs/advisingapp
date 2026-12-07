@@ -137,6 +137,48 @@ it('adds attachments to an email journey step when it is edited', function () us
         ->toBe(['Orientation Guide.pdf']);
 });
 
+it('counts the saved attachments of an email journey step towards the 25 MB total when it is edited', function () use ($tiptapDoc): void {
+    EmailAttachmentsFeature::activate();
+
+    $campaign = Campaign::factory()
+        ->for(User::factory()->licensed(LicenseType::cases()), 'createdBy')
+        ->create();
+
+    $action = CampaignAction::factory()
+        ->for($campaign, 'campaign')
+        ->create([
+            'type' => CampaignActionType::BulkEngagementEmail,
+            'execute_at' => now()->addDay(),
+            'data' => [
+                'channel' => NotificationChannel::Email->value,
+                'email_type' => 'transactional',
+                'subject' => $tiptapDoc('Welcome'),
+                'body' => $tiptapDoc('See the attached guide.'),
+            ],
+        ]);
+
+    $savedAttachment = $action->addMedia(UploadedFile::fake()->createWithContent('First.txt', 'first'))
+        ->toMediaCollection('attachments');
+
+    $savedAttachment->update(['size' => 13 * 1024 * 1024]);
+
+    Livewire::test(CampaignActionsRelationManager::class, [
+        'ownerRecord' => $campaign,
+        'pageClass' => ViewCampaign::class,
+    ])
+        ->mountAction(TestAction::make('edit')->table($action))
+        ->fillForm([
+            'data.attachments' => [
+                $savedAttachment->uuid => $savedAttachment->uuid,
+                UploadedFile::fake()->create('Second.pdf', 13 * 1024, 'application/pdf'),
+            ],
+        ])
+        ->callMountedAction()
+        ->assertHasFormErrors(['data.attachments']);
+
+    expect($action->refresh()->getMedia('attachments')->pluck('uuid')->all())->toBe([$savedAttachment->uuid]);
+});
+
 it('hides the attachments on an email journey step while the feature is inactive', function () use ($tiptapDoc): void {
     EmailAttachmentsFeature::deactivate();
 

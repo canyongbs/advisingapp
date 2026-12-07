@@ -37,8 +37,10 @@
 namespace AdvisingApp\Engagement\Filament\Schemas\Components;
 
 use App\Features\EmailAttachmentsFeature;
+use App\Models\Media;
 use Closure;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use LogicException;
@@ -102,6 +104,26 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
     }
 
     /**
+     * A file the form already holds is one of the record's own attachments. Nothing else can be referenced, whatever
+     * UUID is submitted.
+     */
+    public function findAttachment(string $uuid): ?Media
+    {
+        $record = $this->getRecord();
+
+        if (! $record instanceof Model) {
+            return null;
+        }
+
+        return Media::query()
+            ->where('uuid', $uuid)
+            ->where('collection_name', $this->getCollection())
+            ->where('model_type', $record->getMorphClass())
+            ->where('model_id', $record->getKey())
+            ->first();
+    }
+
+    /**
      * Filament applies custom rules to each file, so the combined size is checked against the whole list here.
      *
      * @return array<mixed>
@@ -112,7 +134,11 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
             ...parent::getValidationRules(),
             function (string $attribute, mixed $value, Closure $fail): void {
                 $totalSize = collect(Arr::wrap($value))
-                    ->sum(fn (mixed $file): int => ($file instanceof TemporaryUploadedFile) ? (int) $file->getSize() : 0);
+                    ->sum(fn (mixed $file): int => match (true) {
+                        $file instanceof TemporaryUploadedFile => (int) $file->getSize(),
+                        is_string($file) => (int) $this->findAttachment($file)?->size,
+                        default => 0,
+                    });
 
                 if ($totalSize <= (static::MAX_TOTAL_SIZE_IN_KILOBYTES * 1024)) {
                     return;
