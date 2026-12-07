@@ -34,7 +34,10 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Engagement\Actions\CreateEngagement;
+use AdvisingApp\Engagement\DataTransferObjects\EngagementCreationData;
 use AdvisingApp\Notification\Enums\NotificationChannel;
+use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\Workflow\Filament\Resources\Workflows\Pages\EditWorkflow;
 use AdvisingApp\Workflow\Filament\Resources\Workflows\RelationManagers\WorkflowStepsRelationManager;
 use AdvisingApp\Workflow\Models\Workflow;
@@ -42,8 +45,10 @@ use AdvisingApp\Workflow\Models\WorkflowEngagementEmailDetails;
 use AdvisingApp\Workflow\Models\WorkflowStep;
 use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
+use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -137,6 +142,49 @@ it('adds attachments to an email workflow step when it is edited', function () u
 
     expect($details->getMedia('attachments')->map(fn (Media $media): string => $media->getDownloadFilename())->all())
         ->toBe(['Orientation Guide.pdf']);
+});
+
+it('keeps the attachments of an email sent by a workflow step when the step attachments change', function () use ($createEmailStep, $tiptapDoc): void {
+    EmailAttachmentsFeature::activate();
+    Notification::fake();
+
+    $workflow = Workflow::factory()->create();
+
+    $step = $createEmailStep($workflow);
+
+    $details = $step->currentDetails;
+
+    assert($details instanceof WorkflowEngagementEmailDetails);
+
+    $sentAttachment = $details->addMedia(UploadedFile::fake()->createWithContent('Orientation Guide.pdf', 'guide'))
+        ->usingName('Orientation Guide')
+        ->toMediaCollection('attachments');
+
+    $engagement = app(CreateEngagement::class)->execute(new EngagementCreationData(
+        user: User::factory()->create(),
+        recipient: Student::factory()->create(),
+        channel: NotificationChannel::Email,
+        subject: $tiptapDoc('Welcome'),
+        body: $tiptapDoc('See the attached guide.'),
+        source: $details,
+    ));
+
+    Livewire::test(WorkflowStepsRelationManager::class, [
+        'ownerRecord' => $workflow,
+        'pageClass' => EditWorkflow::class,
+    ])
+        ->mountAction(TestAction::make('edit')->table($step))
+        ->fillForm([
+            'attachments' => [
+                UploadedFile::fake()->createWithContent('Campus Map.pdf', 'map'),
+            ],
+        ])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect($details->refresh()->getMedia('attachments')->map(fn (Media $media): string => $media->getDownloadFilename())->all())
+        ->toBe(['Campus Map.pdf'])
+        ->and($engagement->refresh()->getAttachments()->pluck('uuid')->all())->toBe([$sentAttachment->uuid]);
 });
 
 it('hides the attachments on an email workflow step while the feature is inactive', function () use ($createEmailStep): void {

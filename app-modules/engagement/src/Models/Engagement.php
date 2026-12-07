@@ -64,6 +64,7 @@ use AdvisingApp\Timeline\Models\Contracts\ProvidesATimeline;
 use AdvisingApp\Timeline\Models\Timeline;
 use AdvisingApp\Timeline\Timelines\EngagementTimeline;
 use AdvisingApp\Workflow\Models\WorkflowEngagementEmailDetails;
+use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use App\Models\User;
 use CanyonGBS\Common\Parser\Parser;
@@ -75,6 +76,7 @@ use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -269,6 +271,19 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
         return $this->engagementBatch();
     }
 
+    /**
+     * The shared files of a campaign or workflow step that this engagement was sent with.
+     *
+     * @return BelongsToMany<Media, $this, EngagementSentAttachment>
+     */
+    public function sentAttachments(): BelongsToMany
+    {
+        return $this->belongsToMany(Media::class, 'engagement_sent_attachments')
+            ->using(EngagementSentAttachment::class)
+            ->withTimestamps()
+            ->orderBy((new Media())->qualifyColumn('order_column'));
+    }
+
     public function scopeIsNotPartOfABatch(Builder $query): void
     {
         $query->whereNull('engagement_batch_id');
@@ -378,9 +393,9 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
     }
 
     /**
-     * Engagements sent as part of a batch, a campaign step or a workflow step share that batch's or step's single copy
-     * of the attachments. The step is looked up even when it has since been deleted, so sent emails keep showing what
-     * was sent.
+     * Engagements sent as part of a batch share that batch's single copy of the attachments. Campaign and workflow
+     * steps can be edited while they keep sending, so their engagements read the step files recorded when each was
+     * sent instead of the step's current files.
      *
      * @return MediaCollection<int, Media>
      */
@@ -390,10 +405,10 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
             return $this->batch->getMedia('attachments');
         }
 
-        $source = filled($this->source_type) ? $this->source()->withTrashed()->first() : null;
-
-        if (($source instanceof CampaignAction) || ($source instanceof WorkflowEngagementEmailDetails)) {
-            return $source->getMedia('attachments');
+        if (in_array($this->source_type, [(new CampaignAction())->getMorphClass(), (new WorkflowEngagementEmailDetails())->getMorphClass()], strict: true)) {
+            return EmailAttachmentsFeature::active()
+                ? new MediaCollection($this->sentAttachments->all())
+                : new MediaCollection();
         }
 
         return $this->getMedia('attachments');

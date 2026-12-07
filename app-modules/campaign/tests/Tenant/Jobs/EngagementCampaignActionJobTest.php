@@ -51,6 +51,7 @@ use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Contracts\Educatable;
 use AdvisingApp\StudentDataModel\Models\Student;
+use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -348,6 +349,7 @@ it('defaults engagement email_type to transactional when email_type is absent fr
 });
 
 it('sends the journey step attachments with each email, including after the step is deleted', function (): void {
+    EmailAttachmentsFeature::activate();
     Notification::fake();
     Storage::fake('s3');
 
@@ -394,4 +396,56 @@ it('sends the journey step attachments with each email, including after the step
 
     expect($engagement->refresh()->getAttachments()->map(fn (Media $media): string => $media->getDownloadFilename())->all())
         ->toBe(['Orientation Guide.pdf']);
+});
+
+it('sends each email with the journey step attachments the step had when the email was sent', function (): void {
+    EmailAttachmentsFeature::activate();
+    Notification::fake();
+    Storage::fake('s3');
+
+    $campaign = Campaign::factory()
+        ->for(Group::factory()->create(['type' => GroupType::Static, 'model' => GroupModel::Prospect]), 'group')
+        ->for(User::factory()->licensed(LicenseType::cases()), 'createdBy')
+        ->create();
+
+    $action = CampaignAction::factory()
+        ->for($campaign, 'campaign')
+        ->create([
+            'type' => CampaignActionType::BulkEngagementEmail,
+            'data' => [
+                'channel' => NotificationChannel::Email->value,
+                'subject' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Welcome']]]]],
+                'body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'See the attached guide.']]]]],
+            ],
+        ]);
+
+    $action->addMedia(UploadedFile::fake()->createWithContent('Orientation Guide.pdf', 'guide'))
+        ->usingName('Orientation Guide')
+        ->toMediaCollection('attachments');
+
+    $sendTo = function (Prospect $prospect) use ($action): Engagement {
+        $campaignActionEducatable = CampaignActionEducatable::factory()
+            ->for($action, 'campaignAction')
+            ->for($prospect, 'educatable')
+            ->create();
+
+        [$job] = (new EngagementCampaignActionJob($campaignActionEducatable))->withFakeBatch();
+
+        $job->handle();
+
+        return $prospect->engagements()->sole();
+    };
+
+    $firstEngagement = $sendTo(Prospect::factory()->create());
+
+    $action->addMedia(UploadedFile::fake()->createWithContent('Campus Map.pdf', 'map'))
+        ->usingName('Campus Map')
+        ->toMediaCollection('attachments');
+
+    $secondEngagement = $sendTo(Prospect::factory()->create());
+
+    expect($firstEngagement->refresh()->getAttachments()->map(fn (Media $media): string => $media->getDownloadFilename())->all())
+        ->toBe(['Orientation Guide.pdf'])
+        ->and($secondEngagement->refresh()->getAttachments()->map(fn (Media $media): string => $media->getDownloadFilename())->all())
+        ->toBe(['Orientation Guide.pdf', 'Campus Map.pdf']);
 });

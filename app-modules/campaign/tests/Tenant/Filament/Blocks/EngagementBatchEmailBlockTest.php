@@ -41,15 +41,19 @@ use AdvisingApp\Campaign\Filament\Resources\Campaigns\Pages\ViewCampaign;
 use AdvisingApp\Campaign\Filament\Resources\Campaigns\RelationManagers\CampaignActionsRelationManager;
 use AdvisingApp\Campaign\Models\Campaign;
 use AdvisingApp\Campaign\Models\CampaignAction;
+use AdvisingApp\Engagement\Actions\CreateEngagement;
+use AdvisingApp\Engagement\DataTransferObjects\EngagementCreationData;
 use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
 use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Group\Models\Group;
 use AdvisingApp\Notification\Enums\NotificationChannel;
+use AdvisingApp\StudentDataModel\Models\Student;
 use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -294,6 +298,98 @@ it('ignores a submitted attachment that is not a valid UUID when an email journe
         ->assertHasNoFormErrors();
 
     expect($action->refresh()->getMedia('attachments'))->toBeEmpty();
+});
+
+it('keeps a file removed from an email journey step for the emails already sent with it', function () use ($tiptapDoc): void {
+    EmailAttachmentsFeature::activate();
+    Notification::fake();
+
+    $user = User::factory()->licensed(LicenseType::cases())->create();
+
+    $campaign = Campaign::factory()
+        ->for($user, 'createdBy')
+        ->create();
+
+    $action = CampaignAction::factory()
+        ->for($campaign, 'campaign')
+        ->create([
+            'type' => CampaignActionType::BulkEngagementEmail,
+            'execute_at' => now()->addDay(),
+            'data' => [
+                'channel' => NotificationChannel::Email->value,
+                'email_type' => 'transactional',
+                'subject' => $tiptapDoc('Welcome'),
+                'body' => $tiptapDoc('See the attached guide.'),
+            ],
+        ]);
+
+    $sentAttachment = $action->addMedia(UploadedFile::fake()->createWithContent('Orientation Guide.pdf', 'guide'))
+        ->usingName('Orientation Guide')
+        ->toMediaCollection('attachments');
+
+    $engagement = app(CreateEngagement::class)->execute(new EngagementCreationData(
+        user: $user,
+        recipient: Student::factory()->create(),
+        channel: NotificationChannel::Email,
+        subject: $tiptapDoc('Welcome'),
+        body: $tiptapDoc('See the attached guide.'),
+        source: $action,
+    ));
+
+    Livewire::test(CampaignActionsRelationManager::class, [
+        'ownerRecord' => $campaign,
+        'pageClass' => ViewCampaign::class,
+    ])
+        ->mountAction(TestAction::make('edit')->table($action))
+        ->fillForm([
+            'data.attachments' => [
+                UploadedFile::fake()->createWithContent('Campus Map.pdf', 'map'),
+            ],
+        ])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect($action->refresh()->getMedia('attachments')->map(fn (Media $media): string => $media->getDownloadFilename())->all())
+        ->toBe(['Campus Map.pdf'])
+        ->and($engagement->refresh()->getAttachments()->pluck('uuid')->all())->toBe([$sentAttachment->uuid])
+        ->and($sentAttachment->refresh()->collection_name)->toBe('sent_attachments');
+});
+
+it('deletes a file removed from an email journey step when no email was sent with it', function () use ($tiptapDoc): void {
+    EmailAttachmentsFeature::activate();
+
+    $campaign = Campaign::factory()
+        ->for(User::factory()->licensed(LicenseType::cases()), 'createdBy')
+        ->create();
+
+    $action = CampaignAction::factory()
+        ->for($campaign, 'campaign')
+        ->create([
+            'type' => CampaignActionType::BulkEngagementEmail,
+            'execute_at' => now()->addDay(),
+            'data' => [
+                'channel' => NotificationChannel::Email->value,
+                'email_type' => 'transactional',
+                'subject' => $tiptapDoc('Welcome'),
+                'body' => $tiptapDoc('See the attached guide.'),
+            ],
+        ]);
+
+    $unsentAttachment = $action->addMedia(UploadedFile::fake()->createWithContent('Orientation Guide.pdf', 'guide'))
+        ->toMediaCollection('attachments');
+
+    Livewire::test(CampaignActionsRelationManager::class, [
+        'ownerRecord' => $campaign,
+        'pageClass' => ViewCampaign::class,
+    ])
+        ->mountAction(TestAction::make('edit')->table($action))
+        ->fillForm([
+            'data.attachments' => [],
+        ])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect(Media::query()->whereKey($unsentAttachment->getKey())->exists())->toBeFalse();
 });
 
 it('hides the attachments on an email journey step while the feature is inactive', function () use ($tiptapDoc): void {

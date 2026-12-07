@@ -37,6 +37,7 @@
 namespace AdvisingApp\Engagement\Filament\Schemas\Components;
 
 use AdvisingApp\Engagement\Models\EmailTemplate;
+use AdvisingApp\Engagement\Models\EngagementSentAttachment;
 use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use Closure;
@@ -52,6 +53,7 @@ use Livewire\Facades\GenerateSignedUploadUrlFacade;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use LogicException;
 use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media as SpatieMedia;
 use Throwable;
 
 class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
@@ -185,6 +187,32 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
         }
 
         return $uploadedFiles;
+    }
+
+    /**
+     * Campaign and workflow emails keep the step files they were sent with, so a removed file that an email has been
+     * sent with is moved out of the collection instead of being deleted.
+     */
+    public function deleteAbandonedFiles(): void
+    {
+        if (! $this->isDeletable()) {
+            return;
+        }
+
+        $uuids = array_map(Str::lower(...), array_keys(Arr::wrap($this->getRawState())));
+
+        $this->getScopedMedia()
+            ->reject(static fn (SpatieMedia $media): bool => in_array(Str::lower($media->uuid), $uuids, strict: true))
+            ->each(static function (SpatieMedia $media): void {
+                if (! EngagementSentAttachment::query()->whereBelongsTo($media)->exists()) {
+                    $media->delete();
+
+                    return;
+                }
+
+                $media->collection_name = 'sent_attachments';
+                $media->save();
+            });
     }
 
     /**
