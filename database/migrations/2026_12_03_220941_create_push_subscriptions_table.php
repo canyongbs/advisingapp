@@ -36,9 +36,9 @@
 
 use App\Features\DesktopNotificationFeature;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
+use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
 return new class () extends Migration {
     public function up(): void
@@ -48,12 +48,14 @@ return new class () extends Migration {
                 $table->uuid('id')->primary();
 
                 $table->uuidMorphs('subscribable', 'push_subscriptions_subscribable_morph_idx');
-                $table->string('endpoint', 500)->unique();
+                $table->string('endpoint', 500);
                 $table->string('public_key')->nullable();
                 $table->string('auth_token')->nullable();
                 $table->string('content_encoding')->nullable();
 
                 $table->timestamps();
+
+                $table->uniqueIndex('endpoint');
             });
 
             DesktopNotificationFeature::activate();
