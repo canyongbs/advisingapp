@@ -36,16 +36,19 @@
 
 namespace AdvisingApp\Engagement\Filament\Schemas\Components;
 
+use AdvisingApp\Engagement\Models\EmailTemplate;
 use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use Closure;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use LogicException;
 use Spatie\MediaLibrary\HasMedia;
+use Throwable;
 
 class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
 {
@@ -91,11 +94,33 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
         // by media UUID, as when existing media is loaded, stops the second save deleting them as abandoned.
         $this->saveRelationshipsUsing(static function (EngagementAttachmentsInput $component): void {
             $component->deleteAbandonedFiles();
+            $component->copyEmailTemplateAttachments();
             $component->saveUploadedFiles();
 
             $uuids = array_filter(Arr::wrap($component->getRawState()), is_string(...));
 
             $component->rawState(array_combine($uuids, $uuids));
+        });
+
+        $this->getUploadedFileUsing(static function (EngagementAttachmentsInput $component, string $file): ?array {
+            $media = $component->findAttachment($file);
+
+            if (! $media) {
+                return null;
+            }
+
+            try {
+                $url = $media->getTemporaryUrl(now()->addMinutes(30)->endOfHour());
+            } catch (Throwable) {
+                $url = null;
+            }
+
+            return [
+                'name' => $media->getDownloadFilename(),
+                'size' => $media->size,
+                'type' => $media->mime_type,
+                'url' => $url,
+            ];
         });
     }
 
@@ -105,22 +130,47 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
     }
 
     /**
-     * A file the form already holds is one of the record's own attachments. Nothing else can be referenced, whatever
-     * UUID is submitted.
+     * Adds an email template's attachments to the files, skipping any that are already there. They are copied to
+     * the record when it is saved, so later changes to the template do not affect it.
+     */
+    public function addEmailTemplateAttachments(EmailTemplate $emailTemplate): void
+    {
+        $files = Arr::wrap($this->getRawState());
+
+        foreach ($emailTemplate->getMedia('attachments') as $attachment) {
+            if (in_array($attachment->uuid, $files, strict: true)) {
+                continue;
+            }
+
+            $files[$attachment->uuid] = $attachment->uuid;
+        }
+
+        $this->rawState($files);
+    }
+
+    /**
+     * A file the form already holds is either one of the record's own attachments or, once a template has been
+     * loaded, one of an email template's attachments. Nothing else can be referenced, whatever UUID is submitted.
      */
     public function findAttachment(string $uuid): ?Media
     {
         $record = $this->getRecord();
 
-        if ((! $record instanceof Model) || (! Str::isUuid($uuid))) {
+        if (! Str::isUuid($uuid)) {
             return null;
         }
 
         return Media::query()
             ->where('uuid', $uuid)
             ->where('collection_name', $this->getCollection())
-            ->where('model_type', $record->getMorphClass())
-            ->where('model_id', $record->getKey())
+            ->where(fn (Builder $query) => $query
+                ->where('model_type', (new EmailTemplate())->getMorphClass())
+                ->when(
+                    $record instanceof Model,
+                    fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query
+                        ->where('model_type', $record->getMorphClass())
+                        ->where('model_id', $record->getKey())),
+                ))
             ->first();
     }
 
@@ -167,5 +217,37 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
                 $fail('The file attachments must not be larger than ' . (static::MAX_TOTAL_SIZE_IN_KILOBYTES / 1024) . ' MB in total.');
             },
         ];
+    }
+
+    protected function copyEmailTemplateAttachments(): void
+    {
+        $record = $this->getRecord();
+
+        if (! $record instanceof HasMedia) {
+            return;
+        }
+
+        $emailTemplateMorphClass = (new EmailTemplate())->getMorphClass();
+
+        $files = [];
+
+        foreach (Arr::wrap($this->getRawState()) as $key => $file) {
+            $attachment = is_string($file) ? $this->findAttachment($file) : null;
+
+            $isAnotherEmailTemplatesAttachment = ($attachment?->model_type === $emailTemplateMorphClass)
+                && (! (($record instanceof EmailTemplate) && ($attachment->model_id === $record->getKey())));
+
+            if (! $isAnotherEmailTemplatesAttachment) {
+                $files[$key] = $file;
+
+                continue;
+            }
+
+            $copy = $attachment->copy($record, $this->getCollection(), $this->getDiskName());
+
+            $files[$copy->uuid] = $copy->uuid;
+        }
+
+        $this->rawState($files);
     }
 }

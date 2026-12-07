@@ -38,6 +38,7 @@ namespace AdvisingApp\Engagement\Filament\Resources\EmailTemplates\Pages;
 
 use AdvisingApp\Engagement\Filament\Resources\Actions\DraftTemplateWithAiAction;
 use AdvisingApp\Engagement\Filament\Resources\EmailTemplates\EmailTemplateResource;
+use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\StockMedia\Enums\StockMediaProvider;
@@ -94,6 +95,7 @@ class EditEmailTemplate extends EditRecord
                         ->channel(NotificationChannel::Email)
                         ->mergeTags(Engagement::getMergeTags()),
                 ]),
+                EngagementAttachmentsInput::make(),
             ]);
     }
 
