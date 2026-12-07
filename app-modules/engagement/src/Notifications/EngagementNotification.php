@@ -108,17 +108,25 @@ class EngagementNotification extends Notification implements ShouldQueue, HasBef
             $bodyContent,
         );
 
-        return MailMessage::make()
+        return $this->makeMailMessage()
             ->to($this->engagement->recipient_route)
             ->hideFooter()
-            ->when(
-                app(EngagementSettings::class)->are_dynamic_engagements_enabled && $this->engagement->user,
-                fn (MailMessage $message): MailMessage => $message->from(name: $this->engagement->user->name),
-            )
             ->subject((string) $this->engagement->getSubject())
             ->greeting("Hello {$this->engagement->recipient->display_name}!")
             ->content($bodyContent)
             ->attachMany($this->engagement->getAttachments()->all());
+    }
+
+    /**
+     * A mail message carrying the sender this engagement is sent from, so it can also be worked out before sending.
+     */
+    public function makeMailMessage(): MailMessage
+    {
+        return MailMessage::make()
+            ->when(
+                app(EngagementSettings::class)->are_dynamic_engagements_enabled && $this->engagement->user,
+                fn (MailMessage $message): MailMessage => $message->from(name: $this->engagement->user->name),
+            );
     }
 
     public function toSms(object $notifiable): TwilioMessage

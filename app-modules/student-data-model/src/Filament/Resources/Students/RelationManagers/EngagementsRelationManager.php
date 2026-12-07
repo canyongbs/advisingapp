@@ -42,6 +42,7 @@ use AdvisingApp\Engagement\Enums\EngagementResponseType;
 use AdvisingApp\Engagement\Filament\Actions\EngagementResponseMarkAsActionedAction;
 use AdvisingApp\Engagement\Filament\Actions\RelationManagerDraftWithAiAction;
 use AdvisingApp\Engagement\Filament\Actions\SendEngagementAction;
+use AdvisingApp\Engagement\Filament\Schemas\EngagementInfolist;
 use AdvisingApp\Engagement\Models\Contracts\HasDeliveryMethod;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Engagement\Models\EngagementResponse;
@@ -51,6 +52,7 @@ use AdvisingApp\Notification\Models\SmsMessageEvent;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\Timeline\Models\Timeline;
+use App\Features\EmailAttachmentsFeature;
 use App\Infolists\Components\EngagementBody;
 use Carbon\Carbon;
 use Exception;
@@ -62,6 +64,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -89,7 +92,12 @@ class EngagementsRelationManager extends RelationManager
     public function infolist(Schema $schema): Schema
     {
         return $schema->components(fn (Timeline $record): array => match ($record->timelineable::class) {
-            Engagement::class => [
+            Engagement::class => EmailAttachmentsFeature::active() ? [
+                Group::make()
+                    ->model($record->timelineable)
+                    ->schema(fn (Schema $schema): Schema => EngagementInfolist::configure($schema))
+                    ->columnSpanFull(),
+            ] : [
                 Tabs::make()
                     ->columnSpanFull()
                     ->tabs([
