@@ -94,10 +94,15 @@ trait HasEventRegistrationForm
                                         ->first(fn ($component): bool => $component instanceof Repeater && $component->getName() === 'steps')
                                         ?->getRawState();
 
-                                    $steps = ! empty($repeaterState)
+                                    // Once the form has submissions its steps cannot be edited, so carry them over as saved and ignore any submitted step state.
+                                    $steps = (! $record->submissions()->exists()) && (! empty($repeaterState))
                                         ? $repeaterState
                                         : $record->steps()->orderBy('sort')->get()
-                                            ->mapWithKeys(fn (EventRegistrationFormStep $step): array => [$step->id => ['label' => $step->label, 'description' => $step->description]])
+                                            ->mapWithKeys(fn (EventRegistrationFormStep $step): array => ["record-{$step->id}" => [
+                                                'label' => $step->label,
+                                                'description' => $step->description,
+                                                'content' => $step->content,
+                                            ]])
                                             ->all();
 
                                     foreach ($steps as $key => $stepData) {
@@ -107,25 +112,37 @@ trait HasEventRegistrationForm
                                             'sort' => $sort++,
                                         ]);
 
-                                        $mapKey = str_starts_with((string) $key, 'record-') ? substr((string) $key, 7) : (string) $key;
+                                        $isExistingStep = str_starts_with((string) $key, 'record-');
+                                        $mapKey = $isExistingStep ? substr((string) $key, 7) : (string) $key;
                                         $wizardStepVersionMap[$mapKey] = $newStep;
 
-                                        if (! str_starts_with((string) $key, 'record-')) {
-                                            $stepContent = $stepData['content'] ?? null;
+                                        // Save each step's fields here rather than from its field builder, which Filament
+                                        // no longer saves once the registration form is replaced by its new version.
+                                        $stepContent = $stepData['content'] ?? null;
 
-                                            if (is_string($stepContent)) {
-                                                $stepContent = json_decode($stepContent, true);
-                                            }
+                                        if (is_string($stepContent)) {
+                                            $stepContent = json_decode($stepContent, true);
+                                        }
 
-                                            if (is_array($stepContent) && ! empty($stepContent)) {
-                                                $stepContent['content'] = $this->saveFieldsFromComponents($newVersion, $stepContent['content'] ?? [], $newStep);
-                                                $newStep->content = $stepContent;
-                                                $newStep->save();
-                                            }
+                                        if ($isExistingStep && ((! is_array($stepContent)) || empty($stepContent))) {
+                                            $stepContent = $record->steps()->find($mapKey)?->content;
+                                        }
+
+                                        if (is_array($stepContent) && ! empty($stepContent)) {
+                                            $stepContent['content'] = $this->saveFieldsFromComponents($newVersion, $stepContent['content'] ?? [], $newStep);
+                                            $newStep->content = $stepContent;
+                                            $newStep->save();
                                         }
                                     }
 
                                     $this->wizardStepVersionMap = $wizardStepVersionMap;
+                                } elseif ($record->submissions()->exists() && is_array($record->content) && (! empty($record->content))) {
+                                    // Once the form has submissions its fields cannot be edited, so carry them over as saved.
+                                    // Filament does not save the disabled field builder onto the new version.
+                                    $content = $record->content;
+                                    $content['content'] = $this->saveFieldsFromComponents($newVersion, $content['content'] ?? [], null);
+                                    $newVersion->content = $content;
+                                    $newVersion->save();
                                 }
 
                                 $component->cachedExistingRecord($newVersion);
