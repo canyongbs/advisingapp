@@ -111,9 +111,7 @@ class TaskTable
                             return true;
                         }
 
-                        // The column manager is initialized before the filter defaults are filled and query string values
-                        // are normalized on the first request, so resolve the visibility from the raw or default state.
-                        return filter_var($filter->getState()['isActive'] ?? $filter->getDefaultState(), FILTER_VALIDATE_BOOLEAN);
+                        return $filter->getState()['isActive'] ?? $filter->getDefaultState();
                     }),
             ])
             ->filters([
