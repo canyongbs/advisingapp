@@ -35,6 +35,7 @@
 */
 
 use AdvisingApp\Engagement\Models\Engagement;
+use AdvisingApp\Engagement\Models\EngagementBatch;
 use App\Features\EmailAttachmentsFeature;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -85,6 +86,24 @@ it('redirects to a short-lived temporary url that downloads the file under its u
 
     expect($captured['disposition'])->toBe('attachment; filename="Quarterly Report.pdf"')
         ->and($captured['expiration']->getTimestamp())->toBe(now()->addMinute()->getTimestamp());
+});
+
+it('downloads an attachment shared from the engagement batch', function (): void {
+    EmailAttachmentsFeature::activate();
+
+    Storage::disk('s3')->buildTemporaryUrlsUsing(fn (string $path): string => "https://s3.test/{$path}");
+
+    asSuperAdmin();
+
+    $engagementBatch = EngagementBatch::factory()->create();
+
+    $attachment = $engagementBatch->addMedia(UploadedFile::fake()->createWithContent('upload.pdf', 'report'))
+        ->toMediaCollection('attachments');
+
+    $engagement = Engagement::factory()->email()->forStudent()->for($engagementBatch)->create();
+
+    get(route('engagement-attachment-download', ['engagement' => $engagement, 'media' => $attachment]))
+        ->assertRedirect("https://s3.test/{$attachment->getPathRelativeToRoot()}");
 });
 
 it('does not download a file that is not one of the engagement attachments', function () use ($createEngagementWithAttachment): void {
