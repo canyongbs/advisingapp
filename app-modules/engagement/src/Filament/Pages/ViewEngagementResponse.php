@@ -45,6 +45,7 @@ use AdvisingApp\Engagement\Filament\Actions\DraftWithAiAction;
 use AdvisingApp\Engagement\Filament\Actions\EngagementResponseMarkAsActionedAction;
 use AdvisingApp\Engagement\Filament\Actions\SendEngagementAction;
 use AdvisingApp\Engagement\Filament\Forms\Components\EngagementSmsBodyInput;
+use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Engagement\Models\EngagementResponse;
 use AdvisingApp\Notification\Enums\NotificationChannel;
@@ -240,6 +241,8 @@ class ViewEngagementResponse extends Page
                         })
                         ->subject(false),
                 ]),
+                EngagementAttachmentsInput::make()
+                    ->hidden($this->record->type === EngagementResponseType::Sms),
                 Fieldset::make('Send your message')
                     ->schema([
                         Toggle::make('send_later')
