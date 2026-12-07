@@ -37,6 +37,7 @@
 use AdvisingApp\Engagement\Filament\Pages\ViewEngagement;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Engagement\Settings\EngagementSettings;
+use AdvisingApp\IntegrationTwilio\Settings\TwilioSettings;
 use AdvisingApp\Notification\Enums\EmailMessageEventType;
 use AdvisingApp\Notification\Enums\SmsMessageEventType;
 use AdvisingApp\Notification\Models\EmailMessage;
@@ -240,6 +241,31 @@ describe('email header', function (): void {
                 fn (TextEntry $entry): bool => blank($entry->getState()) && ($entry->getPlaceholder() === 'None'),
             );
     });
+
+    it('shows the configured Twilio number for a text message with no recorded sender', function (?array $smsMessageContent): void {
+        EmailAttachmentsFeature::activate();
+
+        $twilioSettings = app(TwilioSettings::class);
+        $twilioSettings->from_number = '+15555550199';
+        $twilioSettings->save();
+
+        $engagement = Engagement::factory()->sms()->create();
+
+        if (! is_null($smsMessageContent)) {
+            SmsMessage::factory()->for($engagement, 'related')->create([
+                'content' => $smsMessageContent,
+            ]);
+        }
+
+        Livewire::test(ViewEngagement::class, [
+            'record' => $engagement,
+        ])
+            ->assertSchemaComponentStateSet('header.from', '+15555550199', 'infolist');
+    })->with([
+        'not sent yet' => [null],
+        'sent without a recorded sender' => [['content' => 'Hello']],
+        'sent with a blank recorded sender' => [['from' => '']],
+    ]);
 
     it('displays a text message header without a subject or attachments', function (): void {
         EmailAttachmentsFeature::activate();
