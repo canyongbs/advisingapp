@@ -84,10 +84,7 @@
 
     $bodyContent = $resolvePendingImages($bodyContent, $this->componentFileAttachments['data']['actions'][$actionIndex]['data']['body'] ?? []);
 
-    $attachmentsInput = $this->getSchema('form')?->getComponent(
-        fn (Component $component): bool => $component instanceof EngagementAttachmentsInput && $component->getStatePath() === "data.actions.{$actionIndex}.data.attachments",
-        withActions: false,
-    );
+    $attachmentsInput = $this->getSchema('form')?->getComponent(fn (Component $component): bool => $component instanceof EngagementAttachmentsInput && $component->getStatePath() === "data.actions.{$actionIndex}.data.attachments", withActions: false);
 
     $attachmentNames = $attachmentsInput instanceof EngagementAttachmentsInput ? $attachmentsInput->getFileNames() : [];
 @endphp
