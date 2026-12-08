@@ -97,11 +97,29 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
         $this->columnSpanFull();
 
         // Filament's uploader does not reload its files while it holds an upload that has not been saved, so files
-        // added on the server, such as a loaded template's, are reloaded when this event names the field. `getFiles()`
-        // and `pond` belong to Filament's `fileUploadFormComponent` Alpine component.
-        $this->extraAlpineAttributes(fn (EngagementAttachmentsInput $component): array => [
-            'x-on:' . static::FILES_ADDED_EVENT . '.window' => 'if ($event.detail.statePath === ' . Js::from($component->getStatePath()) . ') { getFiles().then((files) => { if (pond) { pond.files = files } }) }',
-        ]);
+        // added on the server, such as a loaded template's, are reloaded when this event names the field. The reload
+        // waits while a file is uploading, as Filament does, so the list is not replaced before that file is in the
+        // state. `getFiles()`, `pond`, `shouldUpdateState` and `isProcessingFiles` belong to Filament's
+        // `fileUploadFormComponent` Alpine component.
+        $this->extraAlpineAttributes(function (EngagementAttachmentsInput $component): array {
+            $statePath = Js::from($component->getStatePath());
+
+            return [
+                'x-on:' . static::FILES_ADDED_EVENT . '.window' => <<<JS
+                    if (\$event.detail.statePath !== {$statePath}) { return }
+                    const isUploading = () => (! shouldUpdateState) || isProcessingFiles
+                    const reload = async () => {
+                        if (! pond) { return }
+                        if (isUploading()) { setTimeout(reload, 250); return }
+                        const files = await getFiles()
+                        if (! pond) { return }
+                        if (isUploading()) { setTimeout(reload, 250); return }
+                        pond.files = files
+                    }
+                    reload()
+                    JS,
+            ];
+        });
 
         // Campaign and workflow steps save their relationships twice when they are created. Keying the saved files
         // by media UUID, as when existing media is loaded, stops the second save deleting them as abandoned.
