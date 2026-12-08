@@ -68,4 +68,4 @@ Renaming a constraint, or changing what its stored values mean, breaks existing 
 
 Values are stored as the option keys the constraint offered when the Group was saved, so a new constraint should keep the same format (e.g. lowercased names) where it can, and the migration should map each old value to its new equivalent rather than dropping it.
 
-For a real-world example, see the migration `2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms.php` in `app-modules/group/database/migrations/` (ADVAPP-3066), which renames the First / Most Recent Enrolled Term constraints and replaces their saved semester names with the names of the matched terms.
+For a real-world example, see the `2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms.php` migration in [PR #3026](https://github.com/canyongbs/advisingapp/pull/3026), which renames the First / Most Recent Enrolled Term constraints and replaces their saved semester names with the names of the matched terms.
