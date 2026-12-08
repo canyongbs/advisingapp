@@ -45,7 +45,6 @@ use AdvisingApp\Authorization\Filament\Resources\UserGroups\RelationManagers\Use
 use AdvisingApp\Authorization\Filament\Resources\UserGroups\Schemas\UserGroupForm;
 use AdvisingApp\Authorization\Models\UserGroup;
 use App\Enums\NavigationGroup;
-use App\Features\UserGroupsFeature;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use UnitEnum;
@@ -63,12 +62,6 @@ class UserGroupResource extends Resource
     protected static ?string $modelLabel = 'Group';
 
     protected static ?string $slug = 'user-groups';
-
-    public static function canAccess(): bool
-    {
-        // TODO: Cleanup Task (user-groups-feature): remove feature-flag gating once User Groups is permanent.
-        return UserGroupsFeature::active() && parent::canAccess();
-    }
 
     public static function form(Schema $schema): Schema
     {

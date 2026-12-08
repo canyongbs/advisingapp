@@ -37,7 +37,6 @@
 namespace AdvisingApp\Report\Actions;
 
 use AdvisingApp\Report\Models\ReportUserGroupAccess;
-use App\Features\UserGroupsFeature;
 
 class AssignReportUserGroups
 {
@@ -46,11 +45,6 @@ class AssignReportUserGroups
      */
     public function __invoke(string $reportKey, array $userGroupIds, bool $removeUnlisted): void
     {
-        // TODO: Cleanup Task (user-groups-feature): remove the early return once User Groups is permanent.
-        if (! UserGroupsFeature::active()) {
-            return;
-        }
-
         if ($removeUnlisted) {
             ReportUserGroupAccess::query()
                 ->where('report_key', $reportKey)

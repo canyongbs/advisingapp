@@ -38,7 +38,6 @@ use AdvisingApp\Authorization\Filament\Resources\UserGroups\Pages\CreateUserGrou
 use AdvisingApp\Authorization\Filament\Resources\UserGroups\UserGroupResource;
 use AdvisingApp\Authorization\Models\UserGroup;
 use AdvisingApp\Authorization\Tests\Tenant\Filament\Resources\UserGroups\RequestFactories\UserGroupRequestFactory;
-use App\Features\UserGroupsFeature;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -128,13 +127,5 @@ describe('authorization', function (): void {
         actingAs(User::factory()->create()->givePermissionTo('user_group.view-any', 'user_group.create'));
 
         get(UserGroupResource::getUrl('create'))->assertSuccessful();
-    });
-
-    it('denies access to the create user group page when the `UserGroupsFeature` is inactive', function (): void {
-        UserGroupsFeature::deactivate();
-
-        asSuperAdmin();
-
-        get(UserGroupResource::getUrl('create'))->assertForbidden();
     });
 });

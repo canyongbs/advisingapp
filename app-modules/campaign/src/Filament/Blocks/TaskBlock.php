@@ -40,7 +40,6 @@ use AdvisingApp\Authorization\Models\UserGroup;
 use AdvisingApp\Campaign\Filament\Forms\Components\CampaignDateTimeInput;
 use AdvisingApp\Task\Models\Task;
 use AdvisingApp\Team\Models\Department;
-use App\Features\UserGroupsFeature;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Scopes\WithoutAnyAdmin;
 use App\Models\User;
@@ -178,8 +177,7 @@ class TaskBlock extends CampaignActionBlock
                                 ->multiple()
                                 ->dehydrated(true)
                                 ->exists((new UserGroup())->getTable(), 'id')
-                                // TODO: Cleanup Task (user-groups-feature): once the flag is removed, always show group confidentiality selection when confidential.
-                                ->visible(fn (Get $get): mixed => UserGroupsFeature::active() && $get('is_confidential')),
+                                ->visible(fn (Get $get): mixed => $get('is_confidential')),
                         ]),
                     TextInput::make('title')
                         ->required()

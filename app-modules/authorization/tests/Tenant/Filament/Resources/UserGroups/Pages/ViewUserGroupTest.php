@@ -37,7 +37,6 @@
 use AdvisingApp\Authorization\Filament\Resources\UserGroups\Pages\ViewUserGroup;
 use AdvisingApp\Authorization\Filament\Resources\UserGroups\UserGroupResource;
 use AdvisingApp\Authorization\Models\UserGroup;
-use App\Features\UserGroupsFeature;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -80,15 +79,5 @@ describe('authorization', function (): void {
         $userGroup = UserGroup::factory()->create();
 
         get(UserGroupResource::getUrl('view', ['record' => $userGroup]))->assertSuccessful();
-    });
-
-    it('denies access to the view user group page when the `UserGroupsFeature` is inactive', function (): void {
-        UserGroupsFeature::deactivate();
-
-        asSuperAdmin();
-
-        $userGroup = UserGroup::factory()->create();
-
-        get(UserGroupResource::getUrl('view', ['record' => $userGroup]))->assertForbidden();
     });
 });

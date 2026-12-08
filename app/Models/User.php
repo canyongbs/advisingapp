@@ -73,7 +73,6 @@ use AdvisingApp\Task\Models\Task;
 use AdvisingApp\Team\Models\Department;
 use AdvisingApp\Timeline\Models\Contracts\HasFilamentResource;
 use App\Enums\RetentionCrmRestriction;
-use App\Features\UserGroupsFeature;
 use App\Filament\Resources\Users\UserResource;
 use App\Observers\UserObserver;
 use App\Settings\LicenseSettings;
@@ -440,14 +439,7 @@ class User extends Authenticatable implements HasLocalePreference, FilamentUser,
      */
     public function getEffectiveRoles(): EloquentCollection
     {
-        $this->loadMissing('roles');
-
-        // TODO: Cleanup Task (user-groups-feature): remove the feature-flag fallback and keep the effective role merge path.
-        if (! UserGroupsFeature::active()) {
-            return $this->roles;
-        }
-
-        $this->loadMissing('userGroups.roles');
+        $this->loadMissing('roles', 'userGroups.roles');
 
         return $this->roles->merge($this->userGroups->flatMap(fn (UserGroup $userGroup) => $userGroup->roles));
     }
@@ -504,11 +496,6 @@ class User extends Authenticatable implements HasLocalePreference, FilamentUser,
      */
     public function scopeRole(Builder $query, $roles, $guard = null, $without = false): Builder // @phpstan-ignore Common.noLocalModelScope
     {
-        // TODO: Cleanup Task (user-groups-feature): remove the parent scope fallback and keep role matching through groups.
-        if (! UserGroupsFeature::active()) {
-            return parent::scopeRole($query, $roles, $guard, $without);
-        }
-
         if ($without) {
             return $query->whereNot(fn (Builder $query): Builder => $this->scopeRole($query, $roles, $guard));
         }
@@ -529,11 +516,6 @@ class User extends Authenticatable implements HasLocalePreference, FilamentUser,
      */
     public function scopePermission(Builder $query, $permissions, $without = false): Builder // @phpstan-ignore Common.noLocalModelScope
     {
-        // TODO: Cleanup Task (user-groups-feature): remove the parent scope fallback and keep permission matching through groups.
-        if (! UserGroupsFeature::active()) {
-            return parent::scopePermission($query, $permissions, $without);
-        }
-
         if ($without) {
             return $query->whereNot(fn (Builder $query): Builder => $this->scopePermission($query, $permissions));
         }
