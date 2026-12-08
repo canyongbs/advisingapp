@@ -99,10 +99,6 @@ trait HasPopulationFilter
 
         $liveFilters = $this->getSelectedLiveFilters();
 
-        if (! $this->hasLiveFilters($liveFilters)) {
-            return;
-        }
-
         $availableTypes = array_map(
             fn (Constraint $constraint): string => $constraint->getName(),
             $this->getPopulationGroupModel()->queryBuilderConstraints(),
@@ -116,11 +112,7 @@ trait HasPopulationFilter
                 ->body('This report\'s live filter uses filters that are no longer available, so it has been removed. Please build the live filter again.')
                 ->warning()
                 ->send();
-
-            return;
         }
-
-        $this->population['liveFilters'] = $liveFilters;
     }
 
     /**
