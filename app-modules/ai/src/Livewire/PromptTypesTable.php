@@ -34,18 +34,21 @@
 </COPYRIGHT>
 */
 
-namespace AdvisingApp\Consent\Filament\Resources\ConsentAgreements\Pages;
+namespace AdvisingApp\Ai\Livewire;
 
-use AdvisingApp\Consent\Filament\Resources\ConsentAgreements\ConsentAgreementResource;
-use Filament\Resources\Pages\EditRecord;
-use Illuminate\Contracts\Support\Htmlable;
+use AdvisingApp\Ai\Filament\Resources\PromptTypes\PromptTypeResource;
+use AdvisingApp\Ai\Filament\Resources\PromptTypes\Tables\PromptTypesTable as PromptTypesTableConfiguration;
+use Filament\Tables\Table;
 
-class EditConsentAgreement extends EditRecord
+class PromptTypesTable extends BaseArtificialIntelligenceTable
 {
-    protected static string $resource = ConsentAgreementResource::class;
-
-    public function getTitle(): string | Htmlable
+    public function boot(): void
     {
-        return "Edit {$this->record->title}";
+        abort_unless(PromptTypeResource::canViewAny(), 403);
+    }
+
+    public function table(Table $table): Table
+    {
+        return PromptTypesTableConfiguration::configure($table);
     }
 }

@@ -34,29 +34,41 @@
 </COPYRIGHT>
 */
 
-namespace AdvisingApp\Consent\Filament\Resources\ConsentAgreements\Pages;
+namespace AdvisingApp\Consent\Filament\Tables;
 
 use AdvisingApp\Consent\Enums\ConsentAgreementType;
-use AdvisingApp\Consent\Filament\Resources\ConsentAgreements\ConsentAgreementResource;
+use AdvisingApp\Consent\Models\ConsentAgreement;
 use App\Filament\Tables\Columns\IdColumn;
-use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Validation\Rules\Unique;
 
-class ListConsentAgreements extends ListRecords
+class ConsentAgreementsTable
 {
-    protected static string $resource = ConsentAgreementResource::class;
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->query(ConsentAgreement::query())
+            ->columns([
+                IdColumn::make(),
+                TextColumn::make('type')
+                    ->formatStateUsing(fn (ConsentAgreementType $state): ?string => $state->getLabel()),
+                TextColumn::make('title'),
+            ])
+            ->recordActions([
+                EditAction::make('edit')
+                    ->authorize('update')
+                    ->schema(fn (Schema $schema): Schema => self::configureEditForm($schema)),
+            ])
+            ->toolbarActions([]);
+    }
 
-    protected static ?string $title = 'User Agreement';
-
-    public function form(Schema $schema): Schema
+    public static function configureEditForm(Schema $schema): Schema
     {
         return $schema
             ->components([
@@ -82,42 +94,5 @@ class ListConsentAgreements extends ListRecords
                             ->columnSpanFull(),
                     ]),
             ]);
-    }
-
-    public function table(Table $table): Table
-    {
-        return $table
-            ->columns([
-                IdColumn::make(),
-                TextColumn::make('type')
-                    ->formatStateUsing(fn (ConsentAgreementType $state): ?string => $state->getLabel()),
-                TextColumn::make('title'),
-            ])
-            ->recordActions([
-                EditAction::make('edit')
-                    ->modalSubmitAction(false)
-                    ->extraModalFooterActions(
-                        [
-                            Action::make('save_changes')
-                                ->requiresConfirmation()
-                                ->modalIconColor('warning')
-                                ->modalHeading(fn ($record): string => "Save Changes to {$record->title}?")
-                                ->modalDescription(fn ($record) => $record->type->getModalDescription())
-                                ->modalSubmitActionLabel('I understand, save changes')
-                                ->modalWidth('xl')
-                                ->action(function (): void {
-                                    $this->unmountTableAction();
-
-                                    $this->callMountedTableAction();
-                                }),
-                        ]
-                    ),
-            ])
-            ->toolbarActions([]);
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [];
     }
 }

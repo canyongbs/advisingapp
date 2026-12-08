@@ -34,11 +34,18 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Ai\Filament\Resources\PromptTypes\Pages\ListPromptTypes;
+use AdvisingApp\Ai\Enums\ArtificialIntelligenceTab;
+use AdvisingApp\Ai\Filament\Pages\ArtificialIntelligence;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\PromptTypeResource;
+use AdvisingApp\Ai\Livewire\PromptTypesTable;
 use AdvisingApp\Ai\Models\PromptType;
 use AdvisingApp\Authorization\Enums\LicenseType;
+use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\Testing\TestAction;
+use Filament\Actions\ViewAction;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -61,7 +68,7 @@ it('cannot render without a license', function () use ($permissions): void {
         permissions: $permissions
     ));
 
-    get(PromptTypeResource::getUrl())
+    get(ArtificialIntelligence::getUrl(['tab' => ArtificialIntelligenceTab::PromptTypes->value]))
         ->assertForbidden();
 });
 
@@ -70,7 +77,7 @@ it('cannot render without permissions', function () use ($licenses): void {
         licenses: $licenses,
     ));
 
-    get(PromptTypeResource::getUrl())
+    get(ArtificialIntelligence::getUrl(['tab' => ArtificialIntelligenceTab::PromptTypes->value]))
         ->assertForbidden();
 });
 
@@ -80,7 +87,7 @@ it('can render', function () use ($licenses, $permissions): void {
         permissions: $permissions
     ));
 
-    get(PromptTypeResource::getUrl())
+    get(ArtificialIntelligence::getUrl(['tab' => ArtificialIntelligenceTab::PromptTypes->value]))
         ->assertSuccessful();
 });
 
@@ -96,7 +103,7 @@ it('can list records', function () use ($licenses, $permissions): void {
 
     assertDatabaseCount(PromptType::class, $records->count());
 
-    Livewire::test(ListPromptTypes::class)
+    Livewire::test(PromptTypesTable::class)
         ->set('tableRecordsPerPage', 10)
         ->assertSuccessful()
         ->assertCountTableRecords($records->count())
@@ -111,7 +118,7 @@ it('hides the bulk delete action from a user without the delete permission', fun
 
     PromptType::factory()->count(2)->create();
 
-    Livewire::test(ListPromptTypes::class)
+    Livewire::test(PromptTypesTable::class)
         ->assertSuccessful()
         ->assertTableBulkActionHidden(DeleteBulkAction::class);
 });
@@ -124,7 +131,47 @@ it('shows the bulk delete action to a user with the delete permission', function
 
     PromptType::factory()->count(2)->create();
 
-    Livewire::test(ListPromptTypes::class)
+    Livewire::test(PromptTypesTable::class)
         ->assertSuccessful()
         ->assertTableBulkActionVisible(DeleteBulkAction::class);
+});
+
+it('hides create, edit, view, and delete actions from a view-only user', function () use ($licenses): void {
+    $viewOnlyPermissions = [
+        'settings.view-any',
+        'settings.*.view',
+    ];
+
+    actingAs(user(
+        licenses: $licenses,
+        permissions: $viewOnlyPermissions,
+    ));
+
+    $promptType = PromptType::factory()->create();
+
+    Livewire::test(PromptTypesTable::class)
+        ->assertActionHidden(TestAction::make(CreateAction::class)->table())
+        ->assertActionVisible(TestAction::make(ViewAction::class)->table($promptType))
+        ->assertActionHidden(TestAction::make(EditAction::class)->table($promptType))
+        ->assertActionHidden(TestAction::make(DeleteAction::class)->table($promptType));
+});
+
+it('rejects create and delete actions for a view-only user', function () use ($licenses): void {
+    $viewOnlyPermissions = [
+        'settings.view-any',
+        'settings.*.view',
+    ];
+
+    actingAs(user(
+        licenses: $licenses,
+        permissions: $viewOnlyPermissions,
+    ));
+
+    $promptType = PromptType::factory()->create();
+
+    get(PromptTypeResource::getUrl('create'))
+        ->assertForbidden();
+
+    Livewire::test(PromptTypesTable::class)
+        ->assertActionHidden(TestAction::make(DeleteAction::class)->table($promptType));
 });
