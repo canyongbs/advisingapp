@@ -33,10 +33,12 @@
 --}}
 @php
     use AdvisingApp\Campaign\Settings\CampaignSettings;
+    use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
     use AdvisingApp\Notification\Enums\NotificationChannel;
     use AdvisingApp\Engagement\Models\EngagementBatch;
     use Carbon\Carbon;
     use Filament\Forms\Components\RichEditor\RichContentRenderer;
+    use Filament\Schemas\Components\Component;
     use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
     // During campaign creation the body's images are pending uploads held on the Livewire
@@ -81,6 +83,13 @@
     }
 
     $bodyContent = $resolvePendingImages($bodyContent, $this->componentFileAttachments['data']['actions'][$actionIndex]['data']['body'] ?? []);
+
+    $attachmentsInput = $this->getSchema('form')?->getComponent(
+        fn (Component $component): bool => $component instanceof EngagementAttachmentsInput && $component->getStatePath() === "data.actions.{$actionIndex}.data.attachments",
+        withActions: false,
+    );
+
+    $attachmentNames = $attachmentsInput instanceof EngagementAttachmentsInput ? $attachmentsInput->getFileNames() : [];
 @endphp
 
 <x-filament::fieldset>
@@ -115,6 +124,19 @@
                 <dt class="mb-1 text-sm text-gray-500 dark:text-gray-400">Body</dt>
                 <dd class="fi-prose">
                     {!! EngagementBatch::renderWithMergeTags( RichContentRenderer::make($bodyContent)->fileAttachmentsDisk('s3-public')->fileAttachmentsVisibility('public')->toHtml(),) !!}
+                </dd>
+            </div>
+        @endif
+
+        @if (filled($attachmentNames))
+            <div class="flex flex-col pt-3">
+                <dt class="mb-1 text-sm text-gray-500 dark:text-gray-400">Attachments</dt>
+                <dd class="flex flex-wrap gap-2">
+                    @foreach ($attachmentNames as $attachmentName)
+                        <x-filament::badge color="gray">
+                            {{ $attachmentName }}
+                        </x-filament::badge>
+                    @endforeach
                 </dd>
             </div>
         @endif

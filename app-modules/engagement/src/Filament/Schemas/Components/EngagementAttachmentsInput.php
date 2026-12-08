@@ -125,6 +125,25 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
     }
 
     /**
+     * The names of the files the form holds, including uploads that have not been saved yet, which
+     * `getUploadedFiles()` does not describe.
+     *
+     * @return array<string>
+     */
+    public function getFileNames(): array
+    {
+        $uploadedFiles = $this->getUploadedFiles() ?? [];
+
+        return collect(Arr::wrap($this->getRawState()))
+            ->map(fn (mixed $file, int | string $key): ?string => ($file instanceof TemporaryUploadedFile)
+                ? $file->getClientOriginalName()
+                : ($uploadedFiles[$key]['name'] ?? null))
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /**
      * Filament applies custom rules to each file, so the combined size is checked against the whole list here.
      *
      * @return array<mixed>
