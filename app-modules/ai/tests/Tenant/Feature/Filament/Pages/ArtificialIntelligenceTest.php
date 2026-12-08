@@ -44,8 +44,6 @@ use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Consent\Models\ConsentAgreement;
 use App\Enums\NavigationGroup;
 use App\Models\User;
-use DOMDocument;
-use DOMXPath;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
