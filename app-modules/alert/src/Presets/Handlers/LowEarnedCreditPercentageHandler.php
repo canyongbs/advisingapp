@@ -41,8 +41,13 @@ use AdvisingApp\Alert\Contracts\AlertPresetConfiguration;
 use AdvisingApp\Alert\Filament\Forms\Components\EnrollmentStatusesSelect;
 use AdvisingApp\Alert\Presets\Handlers\Concerns\QueriesEnrollmentStatuses;
 use AdvisingApp\Alert\Presets\Handlers\Contracts\AlertPresetHandler;
+use AdvisingApp\StudentDataModel\Models\Enrollment;
+use AdvisingApp\StudentDataModel\Models\Scopes\JoinMatchedTerm;
 use App\Features\EnrollmentStatusFeature;
+use App\Features\ExcludeUnfinishedCourseEnrollmentsFeature;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -73,6 +78,12 @@ class LowEarnedCreditPercentageHandler implements AlertPresetHandler
             EnrollmentStatusesSelect::make('excluded_enrollment_statuses')
                 ->label('Exclude Enrollment Statuses')
                 ->helperText('Enrollments in these statuses are not counted towards credits taken or earned. Statuses are matched ignoring case, and enrollments without a status are always counted.'),
+            Toggle::make('exclude_unfinished_course_enrollments')
+                ->label('Exclude Unfinished Course Enrollments')
+                ->inline(false)
+                ->helperText('Enrollments that have not ended yet are not counted towards credits taken or earned. An enrollment ends on its own end date, otherwise its term\'s end date. Enrollments without an end date are always counted.')
+                ->visible(fn (): bool => ExcludeUnfinishedCourseEnrollmentsFeature::active())
+                ->columnSpanFull(),
         ];
     }
 
@@ -89,20 +100,34 @@ class LowEarnedCreditPercentageHandler implements AlertPresetHandler
             ? $this->toComparableEnrollmentStatuses($configuration->excluded_enrollment_statuses)
             : [];
 
-        return DB::table('enrollments')
-            ->select('sisid')
-            ->whereNull('deleted_at')
+        $excludeUnfinishedCourseEnrollments = ($configuration instanceof LowEarnedCreditPercentageAlertConfiguration)
+            && ExcludeUnfinishedCourseEnrollmentsFeature::active()
+            && $configuration->exclude_unfinished_course_enrollments;
+
+        return Enrollment::query()
+            ->select('enrollments.sisid')
             ->when(
                 filled($excludedEnrollmentStatuses),
-                fn (Builder $query): Builder => $query->where(fn (Builder $query): Builder => $query
-                    ->whereNull('status')
-                    ->orWhereNotIn(DB::raw('LOWER(status)'), $excludedEnrollmentStatuses)),
+                fn (EloquentBuilder $query): EloquentBuilder => $query->where(fn (EloquentBuilder $query): EloquentBuilder => $query
+                    ->whereNull('enrollments.status')
+                    ->orWhereNotIn(DB::raw('LOWER(enrollments.status)'), $excludedEnrollmentStatuses)),
             )
-            ->groupBy('sisid')
+            // An enrollment ends on its own end date, otherwise its matched term's. Today's date is read by the `student_alerts` view
+            // whenever it is queried, as `CURRENT_DATE`, rather than fixed when the view is generated.
+            ->when(
+                $excludeUnfinishedCourseEnrollments,
+                fn (EloquentBuilder $query): EloquentBuilder => $query
+                    ->tap(new JoinMatchedTerm(includeUnmatched: true))
+                    ->where(fn (EloquentBuilder $query): EloquentBuilder => $query
+                        ->whereRaw('COALESCE(enrollments.end_date::date, terms.end_date) IS NULL')
+                        ->orWhereRaw('COALESCE(enrollments.end_date::date, terms.end_date) < CURRENT_DATE')),
+            )
+            ->groupBy('enrollments.sisid')
             ->havingRaw(
-                'SUM(unt_taken) > 0
-     AND SUM(unt_earned) * 100 < ? * SUM(unt_taken)',
+                'SUM(enrollments.unt_taken) > 0
+     AND SUM(enrollments.unt_earned) * 100 < ? * SUM(enrollments.unt_taken)',
                 [$minimumEarnedCreditPercentage]
-            );
+            )
+            ->toBase();
     }
 }

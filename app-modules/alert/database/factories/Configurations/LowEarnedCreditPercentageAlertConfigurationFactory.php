@@ -58,4 +58,11 @@ class LowEarnedCreditPercentageAlertConfigurationFactory extends Factory
             'excluded_enrollment_statuses' => [],
         ];
     }
+
+    public function excludingUnfinishedCourseEnrollments(): static
+    {
+        return $this->state([
+            'exclude_unfinished_course_enrollments' => true,
+        ]);
+    }
 }

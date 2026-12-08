@@ -50,6 +50,7 @@ use AdvisingApp\Notification\Models\SmsMessageEvent;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Term;
 use App\Features\EnrollmentStatusFeature;
+use App\Features\ExcludeUnfinishedCourseEnrollmentsFeature;
 use App\Features\MatchedEnrolledTermsFeature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
@@ -566,6 +567,43 @@ describe('2026_11_30_145222_tmp_activate_enrollment_status_feature', function ()
                 expect($rollback)->toBe(Command::SUCCESS)
                     ->and(EnrollmentStatusFeature::active())->toBeFalse()
                     ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('status');
+            }
+        );
+    });
+});
+
+describe('2026_12_08_183810_tmp_activate_exclude_unfinished_course_enrollments_feature', function () {
+    it('activates `ExcludeUnfinishedCourseEnrollmentsFeature`, and stops the alerts excluding unfinished enrollments on rollback', function () {
+        isolatedMigration(
+            '2026_12_08_183810_tmp_activate_exclude_unfinished_course_enrollments_feature',
+            function () {
+                expect(ExcludeUnfinishedCourseEnrollmentsFeature::active())->toBeFalse();
+
+                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/alert/database/migrations/2026_12_08_183810_tmp_activate_exclude_unfinished_course_enrollments_feature.php']);
+
+                expect($migrate)->toBe(Command::SUCCESS)
+                    ->and(ExcludeUnfinishedCourseEnrollmentsFeature::active())->toBeTrue();
+
+                $configuration = LowEarnedCreditPercentageAlertConfiguration::factory()->excludingUnfinishedCourseEnrollments()->create();
+
+                AlertConfiguration::factory()
+                    ->state([
+                        'preset' => AlertPreset::LowEarnedCreditPercentage,
+                        'configuration_id' => $configuration->getKey(),
+                        'configuration_type' => $configuration->getMorphClass(),
+                    ])
+                    ->enabled()
+                    ->create();
+
+                app(GenerateStudentAlertsView::class)->execute();
+
+                expect(DB::scalar("select pg_get_viewdef('student_alerts')"))->toContain('CURRENT_DATE');
+
+                $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/alert/database/migrations/2026_12_08_183810_tmp_activate_exclude_unfinished_course_enrollments_feature.php']);
+
+                expect($rollback)->toBe(Command::SUCCESS)
+                    ->and(ExcludeUnfinishedCourseEnrollmentsFeature::active())->toBeFalse()
+                    ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('CURRENT_DATE');
             }
         );
     });

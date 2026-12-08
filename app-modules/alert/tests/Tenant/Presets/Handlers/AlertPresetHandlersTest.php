@@ -42,6 +42,7 @@ use AdvisingApp\Alert\Configurations\CourseWithdrawalAlertConfiguration;
 use AdvisingApp\Alert\Configurations\LowEarnedCreditPercentageAlertConfiguration;
 use AdvisingApp\Alert\Configurations\MultipleCourseWithdrawalsAlertConfiguration;
 use AdvisingApp\Alert\Configurations\NewStudentAlertConfiguration;
+use AdvisingApp\Alert\Database\Factories\Configurations\LowEarnedCreditPercentageAlertConfigurationFactory;
 use AdvisingApp\Alert\Models\AlertConfiguration;
 use AdvisingApp\Alert\Models\StudentAlert;
 use AdvisingApp\Alert\Presets\AlertPreset;
@@ -55,11 +56,14 @@ use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\StudentDataModel\Models\Term;
 use App\Features\EnrollmentStatusFeature;
+use App\Features\ExcludeUnfinishedCourseEnrollmentsFeature;
 use App\Features\MatchedEnrolledTermsFeature;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\travelTo;
 
 beforeEach(function (): void {
     DB::statement('DROP VIEW IF EXISTS student_alerts');
@@ -1744,5 +1748,125 @@ describe('enrollment statuses', function (): void {
         app(GenerateStudentAlertsView::class)->execute();
 
         expect(StudentAlert::where('sisid', $student->sisid)->exists())->toBeFalse();
+    });
+});
+
+describe('unfinished course enrollments', function (): void {
+    $createLowEarnedCreditPercentageAlert = function (bool $excludeUnfinishedCourseEnrollments): AlertConfiguration {
+        $config = LowEarnedCreditPercentageAlertConfiguration::factory()
+            ->when($excludeUnfinishedCourseEnrollments, fn (LowEarnedCreditPercentageAlertConfigurationFactory $factory): LowEarnedCreditPercentageAlertConfigurationFactory => $factory->excludingUnfinishedCourseEnrollments())
+            ->create(['minimum_earned_credit_percentage' => 60]);
+
+        return AlertConfiguration::factory()
+            ->state([
+                'preset' => AlertPreset::LowEarnedCreditPercentage,
+                'configuration_id' => $config->id,
+                'configuration_type' => $config->getMorphClass(),
+            ])
+            ->enabled()
+            ->create();
+    };
+
+    /**
+     * A student who earned 10 of 10 credits in a finished enrollment, and 0 of 10 in a second enrollment with the given attributes.
+     *
+     * At a 60% threshold, they are only flagged when the second enrollment is counted.
+     */
+    $createStudentWithSecondEnrollment = function (array $attributes): Student {
+        $student = Student::factory()->create();
+
+        $withoutTermOrDates = ['sis_term_id' => null, 'semester_name' => null, 'start_date' => null, 'end_date' => null];
+
+        Enrollment::factory()->for($student, 'student')->create([...$withoutTermOrDates, 'unt_taken' => 10, 'unt_earned' => 10, 'end_date' => now()->subYear()]);
+        Enrollment::factory()->for($student, 'student')->create([...$withoutTermOrDates, 'unt_taken' => 10, 'unt_earned' => 0, ...$attributes]);
+
+        return $student;
+    };
+
+    // Today's date in the database, which the alert compares end dates with.
+    $getToday = fn (): CarbonImmutable => CarbonImmutable::parse(DB::scalar('select current_date'));
+
+    $getFlaggedSisids = fn (AlertConfiguration $alertConfig): array => StudentAlert::query()
+        ->where('alert_configuration_id', $alertConfig->getKey())
+        ->pluck('sisid')
+        ->all();
+
+    it('does not count enrollments that have not ended, by their own end date, otherwise their term\'s (LowEarnedCreditPercentageHandler)', function () use ($createLowEarnedCreditPercentageAlert, $createStudentWithSecondEnrollment, $getToday, $getFlaggedSisids): void {
+        $alertConfig = $createLowEarnedCreditPercentageAlert(true);
+
+        $today = $getToday();
+
+        $termEnded = Term::factory()->create(['end_date' => $today->subDay()]);
+        $termEndingToday = Term::factory()->create(['end_date' => $today]);
+        $termEndingLater = Term::factory()->create(['end_date' => $today->addMonth()]);
+
+        $studentEndingToday = $createStudentWithSecondEnrollment(['end_date' => $today->setTime(12, 0)]);
+        $studentEndingLater = $createStudentWithSecondEnrollment(['end_date' => $today->addMonth()]);
+        $studentEnded = $createStudentWithSecondEnrollment(['end_date' => $today->subDay()->setTime(12, 0)]);
+        $studentInTermEndingToday = $createStudentWithSecondEnrollment(['sis_term_id' => $termEndingToday->sis_term_id]);
+        $studentInTermEnded = $createStudentWithSecondEnrollment(['sis_term_id' => $termEnded->sis_term_id]);
+        $studentEndedInTermEndingLater = $createStudentWithSecondEnrollment(['sis_term_id' => $termEndingLater->sis_term_id, 'end_date' => $today->subDay()]);
+        $studentEndingLaterInTermEnded = $createStudentWithSecondEnrollment(['sis_term_id' => $termEnded->sis_term_id, 'end_date' => $today->addMonth()]);
+
+        app(GenerateStudentAlertsView::class)->execute();
+
+        expect($getFlaggedSisids($alertConfig))->toEqualCanonicalizing([
+            $studentEnded->sisid,
+            $studentInTermEnded->sisid,
+            $studentEndedInTermEndingLater->sisid,
+        ]);
+    });
+
+    it('counts enrollments without an end date when unfinished enrollments are excluded (LowEarnedCreditPercentageHandler)', function () use ($createLowEarnedCreditPercentageAlert, $createStudentWithSecondEnrollment, $getFlaggedSisids): void {
+        $alertConfig = $createLowEarnedCreditPercentageAlert(true);
+
+        $termWithoutEndDate = Term::factory()->create(['end_date' => null]);
+
+        $studentWithoutMatchedTerm = $createStudentWithSecondEnrollment(['semester_name' => 'Unmatched']);
+        $studentInTermWithoutEndDate = $createStudentWithSecondEnrollment(['sis_term_id' => $termWithoutEndDate->sis_term_id]);
+
+        app(GenerateStudentAlertsView::class)->execute();
+
+        expect($getFlaggedSisids($alertConfig))->toEqualCanonicalizing([
+            $studentWithoutMatchedTerm->sisid,
+            $studentInTermWithoutEndDate->sisid,
+        ]);
+    });
+
+    it('counts unfinished enrollments when they are not excluded (LowEarnedCreditPercentageHandler)', function () use ($createLowEarnedCreditPercentageAlert, $createStudentWithSecondEnrollment, $getToday, $getFlaggedSisids): void {
+        $alertConfig = $createLowEarnedCreditPercentageAlert(false);
+
+        $student = $createStudentWithSecondEnrollment(['end_date' => $getToday()->addMonth()]);
+
+        app(GenerateStudentAlertsView::class)->execute();
+
+        expect($getFlaggedSisids($alertConfig))->toBe([$student->sisid]);
+    });
+
+    it('counts unfinished enrollments when `ExcludeUnfinishedCourseEnrollmentsFeature` is inactive (LowEarnedCreditPercentageHandler)', function () use ($createLowEarnedCreditPercentageAlert, $createStudentWithSecondEnrollment, $getToday, $getFlaggedSisids): void {
+        ExcludeUnfinishedCourseEnrollmentsFeature::deactivate();
+
+        $alertConfig = $createLowEarnedCreditPercentageAlert(true);
+
+        $student = $createStudentWithSecondEnrollment(['end_date' => $getToday()->addMonth()]);
+
+        app(GenerateStudentAlertsView::class)->execute();
+
+        expect($getFlaggedSisids($alertConfig))->toBe([$student->sisid]);
+    });
+
+    it('compares end dates with the database\'s date when the view is read, not the application\'s date when it is generated (LowEarnedCreditPercentageHandler)', function () use ($createLowEarnedCreditPercentageAlert, $createStudentWithSecondEnrollment, $getToday, $getFlaggedSisids): void {
+        $alertConfig = $createLowEarnedCreditPercentageAlert(true);
+
+        $today = $getToday();
+
+        $studentEndingTomorrow = $createStudentWithSecondEnrollment(['end_date' => $today->addDay()]);
+        $studentEnded = $createStudentWithSecondEnrollment(['end_date' => $today->subDay()]);
+
+        travelTo($today->addYear());
+
+        app(GenerateStudentAlertsView::class)->execute();
+
+        expect($getFlaggedSisids($alertConfig))->toBe([$studentEnded->sisid]);
     });
 });
