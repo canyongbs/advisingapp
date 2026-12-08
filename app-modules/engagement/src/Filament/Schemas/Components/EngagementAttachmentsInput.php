@@ -41,10 +41,14 @@ use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use Closure;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
+use Filament\Support\Components\Attributes\Exposed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Js;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Renderless;
+use Livewire\Facades\GenerateSignedUploadUrlFacade;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use LogicException;
 use Spatie\MediaLibrary\HasMedia;
@@ -57,6 +61,8 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
      * the attachments to 25 MB leaves room for the encoding, the body and the headers.
      */
     public const int MAX_TOTAL_SIZE_IN_KILOBYTES = 25 * 1024;
+
+    public const string FILES_ADDED_EVENT = 'engagement-attachments-added';
 
     protected function setUp(): void
     {
@@ -89,6 +95,13 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
         $this->previewable(false);
         $this->visible(fn (): bool => EmailAttachmentsFeature::active());
         $this->columnSpanFull();
+
+        // Filament's uploader does not reload its files while it holds an upload that has not been saved, so files
+        // added on the server, such as a loaded template's, are reloaded when this event names the field. `getFiles()`
+        // and `pond` belong to Filament's `fileUploadFormComponent` Alpine component.
+        $this->extraAlpineAttributes(fn (EngagementAttachmentsInput $component): array => [
+            'x-on:' . static::FILES_ADDED_EVENT . '.window' => 'if ($event.detail.statePath === ' . Js::from($component->getStatePath()) . ') { getFiles().then((files) => { if (pond) { pond.files = files } }) }',
+        ]);
 
         // Campaign and workflow steps save their relationships twice when they are created. Keying the saved files
         // by media UUID, as when existing media is loaded, stops the second save deleting them as abandoned.
@@ -130,6 +143,33 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
     }
 
     /**
+     * Filament leaves uploads that have not been saved out, so reloading the files would drop them from the list.
+     *
+     * @return array<array{name: string, size: int, type: string, url: string, openableUrl?: string, downloadableUrl?: string} | null> | null
+     */
+    #[Exposed]
+    #[Renderless]
+    public function getUploadedFiles(): ?array
+    {
+        $uploadedFiles = parent::getUploadedFiles() ?? [];
+
+        foreach (Arr::wrap($this->getRawState()) as $key => $file) {
+            if (! $file instanceof TemporaryUploadedFile) {
+                continue;
+            }
+
+            $uploadedFiles[$key] = [
+                'name' => $file->getClientOriginalName(),
+                'size' => (int) $file->getSize(),
+                'type' => (string) $file->getMimeType(),
+                'url' => GenerateSignedUploadUrlFacade::signedRoute('livewire.preview-file', now()->addMinutes(30)->endOfHour(), ['filename' => $file->getFilename()]),
+            ];
+        }
+
+        return $uploadedFiles;
+    }
+
+    /**
      * Adds an email template's attachments to the files, skipping any that are already there. They are copied to
      * the record when it is saved, so later changes to the template do not affect it.
      */
@@ -146,6 +186,8 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
         }
 
         $this->rawState($files);
+
+        $this->getLivewire()->dispatch(static::FILES_ADDED_EVENT, statePath: $this->getStatePath());
     }
 
     /**

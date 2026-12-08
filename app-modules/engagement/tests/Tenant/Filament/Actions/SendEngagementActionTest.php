@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
 use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\IntegrationTwilio\Settings\TwilioSettings;
@@ -343,6 +344,13 @@ describe('attachments', function (): void {
             ->mountAction($loadTemplate)
             ->fillForm(['emailTemplate' => $template->getKey()])
             ->callMountedAction()
+            // The uploader is told to reload, and lists the unsaved upload alongside the template's file.
+            ->assertDispatched(EngagementAttachmentsInput::FILES_ADDED_EVENT)
+            ->assertSchemaComponentExists(
+                'attachments',
+                'mountedActionSchema0',
+                checkComponentUsing: fn (EngagementAttachmentsInput $component): bool => collect($component->getUploadedFiles())->pluck('name')->all() === ['Agenda.csv', 'Orientation Guide.pdf'],
+            )
             // Loading the same template again does not add its files twice.
             ->mountAction($loadTemplate)
             ->fillForm(['emailTemplate' => $template->getKey()])
