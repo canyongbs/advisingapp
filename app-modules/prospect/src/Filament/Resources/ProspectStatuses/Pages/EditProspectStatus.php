@@ -38,7 +38,6 @@ namespace AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\Pages;
 
 use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\ProspectStatusResource;
-use App\Features\ProspectSourceAndStatusNameCitextFeature;
 use CanyonGBS\Common\Filament\Forms\Components\ColorSelect;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
@@ -61,12 +60,9 @@ class EditProspectStatus extends EditRecord
                     ->required()
                     ->string()
                     ->maxLength(255)
-                    ->when(
-                        ProspectSourceAndStatusNameCitextFeature::active(),
-                        fn (TextInput $input): TextInput => $input->unique(
-                            ignoreRecord: true,
-                            modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed(),
-                        ),
+                    ->unique(
+                        ignoreRecord: true,
+                        modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed(),
                     ),
                 Select::make('classification')
                     ->label('Classification')
