@@ -91,7 +91,7 @@ class PromptTypesTable
                         ->authorizeIndividualRecords('delete')
                         ->action(function (Collection $records): void {
                             $deletedPromptTypesCount = PromptType::query()
-                                ->whereKey($records)
+                                ->whereKey($records->pluck('id')->all())
                                 ->whereDoesntHave('prompts')
                                 ->delete();
 
@@ -101,7 +101,7 @@ class PromptTypesTable
                                 ->success()
                                 ->send();
                         })
-                        ->fetchSelectedRecords(false),
+                        ->fetchSelectedRecords(),
                 ]),
             ]);
     }

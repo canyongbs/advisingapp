@@ -63,6 +63,11 @@ class ConsentAgreementsTable
             ->recordActions([
                 EditAction::make('edit')
                     ->authorize('update')
+                    ->requiresConfirmation()
+                    ->modalIconColor('warning')
+                    ->modalHeading(fn (ConsentAgreement $record): string => "Save Changes to {$record->title}?")
+                    ->modalDescription(fn (ConsentAgreement $record): string => $record->type->getModalDescription())
+                    ->modalSubmitActionLabel('I understand, save changes')
                     ->schema(fn (Schema $schema): Schema => self::configureEditForm($schema)),
             ])
             ->toolbarActions([]);

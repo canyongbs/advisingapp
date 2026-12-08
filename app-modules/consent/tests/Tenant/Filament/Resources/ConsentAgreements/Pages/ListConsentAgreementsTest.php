@@ -36,7 +36,9 @@
 
 use AdvisingApp\Ai\Livewire\UserAgreementsTable;
 use AdvisingApp\Authorization\Enums\LicenseType;
+use AdvisingApp\Consent\Enums\ConsentAgreementType;
 use AdvisingApp\Consent\Models\ConsentAgreement;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\DB;
@@ -115,4 +117,19 @@ it('hides the edit action for a view-only user', function (): void {
 
     Livewire::test(UserAgreementsTable::class)
         ->assertActionHidden(TestAction::make(EditAction::class)->table($consentAgreement));
+});
+
+it('shows a warning modal before saving consent agreement edits', function (): void {
+    asSuperAdmin();
+
+    $consentAgreement = ConsentAgreement::factory()->create([
+        'title' => 'AI Usage Agreement',
+        'type' => ConsentAgreementType::AzureOpenAI,
+    ]);
+
+    Livewire::test(UserAgreementsTable::class)
+        ->assertActionExists(TestAction::make('edit')->table($consentAgreement), checkActionUsing: fn (Action $action): bool => str_contains(
+            (string) $action->getModalDescription(),
+            "reset everyone's consents",
+        ));
 });
