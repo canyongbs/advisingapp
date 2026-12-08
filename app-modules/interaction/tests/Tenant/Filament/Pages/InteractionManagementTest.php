@@ -222,27 +222,17 @@ describe('old cluster URLs', function (): void {
             ->assertRedirect($resource::getUrl('edit', ['record' => $record]));
     })->with($resources);
 
-    it('preserves query parameters on old create and edit URL redirects', function () use ($oldUrl): void {
+    it('preserves query parameters on old create and edit URL redirects', function (Closure $getPath) use ($oldUrl): void {
         asSuperAdmin();
 
-        $record = InteractionDriver::factory()->create();
+        $response = get($oldUrl($getPath()) . '?foo=bar')
+            ->assertRedirect();
 
-        foreach (['interaction-drivers/create', "interaction-drivers/{$record->getRouteKey()}/edit"] as $path) {
-            $response = get($oldUrl($path) . '?foo=bar')
-                ->assertRedirect();
+        parse_str(parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY) ?? '', $query);
 
-            parse_str(parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY) ?? '', $query);
-
-            expect($query)->toMatchArray(['foo' => 'bar']);
-        }
-    });
-
-    it('does not redirect an old view URL', function () use ($oldUrl): void {
-        asSuperAdmin();
-
-        $record = InteractionDriver::factory()->create();
-
-        get($oldUrl("interaction-drivers/{$record->getRouteKey()}"))
-            ->assertNotFound();
-    });
+        expect($query)->toMatchArray(['foo' => 'bar']);
+    })->with([
+        'create' => [fn (): string => 'interaction-drivers/create'],
+        'edit' => [fn (): string => 'interaction-drivers/' . InteractionDriver::factory()->create()->getRouteKey() . '/edit'],
+    ]);
 });

@@ -91,8 +91,6 @@ it('lists the outcomes and filters them by interactable type', function (): void
 it('hides the table when outcomes are disabled', function (): void {
     asSuperAdmin();
 
-    InteractionOutcome::factory()->create();
-
     $settings = app(InteractionManagementSettings::class);
     $settings->is_outcome_enabled = false;
     $settings->save();

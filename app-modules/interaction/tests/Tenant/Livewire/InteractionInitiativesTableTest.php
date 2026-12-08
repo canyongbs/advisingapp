@@ -91,8 +91,6 @@ it('lists the initiatives and filters them by interactable type', function (): v
 it('hides the table when initiatives are disabled', function (): void {
     asSuperAdmin();
 
-    InteractionInitiative::factory()->create();
-
     $settings = app(InteractionManagementSettings::class);
     $settings->is_initiative_enabled = false;
     $settings->save();

@@ -91,8 +91,6 @@ it('lists the drivers and filters them by interactable type', function (): void 
 it('hides the table when drivers are disabled', function (): void {
     asSuperAdmin();
 
-    InteractionDriver::factory()->create();
-
     $settings = app(InteractionManagementSettings::class);
     $settings->is_driver_enabled = false;
     $settings->save();

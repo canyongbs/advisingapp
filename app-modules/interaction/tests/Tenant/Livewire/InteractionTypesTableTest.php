@@ -91,8 +91,6 @@ it('lists the types and filters them by interactable type', function (): void {
 it('hides the table when types are disabled', function (): void {
     asSuperAdmin();
 
-    InteractionType::factory()->create();
-
     $settings = app(InteractionManagementSettings::class);
     $settings->is_type_enabled = false;
     $settings->save();

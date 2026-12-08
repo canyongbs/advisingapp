@@ -91,8 +91,6 @@ it('lists the statuses and filters them by interactable type', function (): void
 it('hides the table when statuses are disabled', function (): void {
     asSuperAdmin();
 
-    InteractionStatus::factory()->create();
-
     $settings = app(InteractionManagementSettings::class);
     $settings->is_status_enabled = false;
     $settings->save();

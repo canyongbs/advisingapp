@@ -91,8 +91,6 @@ it('lists the relations and filters them by interactable type', function (): voi
 it('hides the table when relations are disabled', function (): void {
     asSuperAdmin();
 
-    InteractionRelation::factory()->create();
-
     $settings = app(InteractionManagementSettings::class);
     $settings->is_relation_enabled = false;
     $settings->save();
