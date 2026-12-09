@@ -107,7 +107,7 @@ class UploadFormFieldBlock extends FormFieldBlock
             '*.path' => [
                 'required',
                 'string',
-                'regex:/^tmp\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-zA-Z0-9]+\z/i',
+                'regex:/^tmp\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.[a-zA-Z0-9]+\z/',
             ],
             '*.originalFileName' => [
                 'required',

@@ -162,6 +162,7 @@ it('rejects an upload path that is not a temporary upload', function (string $ty
         ->and($validator->errors()->has("{$errorPrefix}.0.path"))->toBeTrue();
 })->with($uploadFieldTypes)->with($formLayouts)->with([
     'outside the temporary directory' => ['1/transcript.pdf'],
+    'uppercase temporary directory' => ['TMP/9b2f6d34-6a3e-4c1f-9a0e-2f4b8c1d7e55.pdf'],
     'parent directory segment' => ['tmp/../1/transcript.pdf'],
     'file name that is not a UUID' => ['tmp/transcript.pdf'],
     'trailing newline' => ["tmp/9b2f6d34-6a3e-4c1f-9a0e-2f4b8c1d7e55.pdf\n"],
