@@ -184,9 +184,6 @@ test('EditResourceHubCategory breadcrumbs link back to the Categories tab', func
 
     $record = ResourceHubCategory::factory()->create();
 
-    $page = Livewire::test(EditResourceHubCategory::class, ['record' => $record->getRouteKey()])->instance();
-    assert($page instanceof EditResourceHubCategory);
-
-    expect($page->getBreadcrumbs())
+    expect(Livewire::test(EditResourceHubCategory::class, ['record' => $record->getRouteKey()])->instance()->getBreadcrumbs())
         ->toHaveKey(ResourceHub::getUrl(['tab' => ResourceHubTab::Categories->value]));
 });

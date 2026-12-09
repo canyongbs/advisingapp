@@ -60,11 +60,7 @@ $previewAdvisorWithLink = function (Closure $applyState): PreviewCustomerAdvisor
 
     $applyState(CustomerAdvisorLink::factory()->for($advisor, 'advisor'))->create();
 
-    $page = Livewire::test(PreviewCustomerAdvisor::class, ['record' => $advisor->getRouteKey()])->instance();
-
-    assert($page instanceof PreviewCustomerAdvisor);
-
-    return $page;
+    return Livewire::test(PreviewCustomerAdvisor::class, ['record' => $advisor->getRouteKey()])->instance();
 };
 
 it('shows the advisor as learning while a link without content is being parsed', function (Closure $applyState) use ($previewAdvisorWithLink): void {
@@ -120,11 +116,7 @@ $previewAdvisorWithFile = function (Closure $applyState): PreviewCustomerAdvisor
 
     $applyState(CustomerAdvisorFile::factory()->for($advisor, 'advisor'))->create();
 
-    $page = Livewire::test(PreviewCustomerAdvisor::class, ['record' => $advisor->getRouteKey()])->instance();
-
-    assert($page instanceof PreviewCustomerAdvisor);
-
-    return $page;
+    return Livewire::test(PreviewCustomerAdvisor::class, ['record' => $advisor->getRouteKey()])->instance();
 };
 
 it('shows the advisor as learning while a file without content is being parsed', function (Closure $applyState) use ($previewAdvisorWithFile): void {

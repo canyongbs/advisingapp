@@ -51,11 +51,9 @@ it('does not show the history of archived tasks', function (): void {
     $task = Task::factory()->concerningStudent($student)->create(['is_confidential' => false]);
     Task::factory()->concerningStudent($student)->create(['is_confidential' => false, 'archived_at' => now()]);
 
-    $page = Livewire::test(ViewStudentActivityFeed::class, ['record' => $student->getKey()])->instance();
-
-    assert($page instanceof ViewStudentActivityFeed);
-
-    $taskSubjectIds = $page->timelineRecords
+    $taskSubjectIds = Livewire::test(ViewStudentActivityFeed::class, ['record' => $student->getKey()])
+        ->instance()
+        ->timelineRecords
         ->map(fn (Timeline $timeline): mixed => $timeline->timelineable)
         ->filter(fn (mixed $timelineable): bool => $timelineable instanceof TaskHistory)
         ->map(fn (TaskHistory $history): string => $history->subject_id)

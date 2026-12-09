@@ -47,8 +47,6 @@ it('checks users with tracked_event_type unique-login count in line chart', func
 
     $widgetInstance = Livewire::test(UserUniqueLoginCountLineChart::class, ['cacheTag' => 'report-users'])->instance();
 
-    assert($widgetInstance instanceof UserUniqueLoginCountLineChart);
-
     $data = (fn (): array => $this->getData())->call($widgetInstance);
 
     expect($data['datasets'][0]['data'])->toMatchSnapshot();

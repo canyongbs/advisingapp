@@ -117,10 +117,7 @@ describe('view-only user', function (): void {
     it('does not link the row to the edit page', function (): void {
         $type = InteractionType::factory()->create();
 
-        $component = Livewire::test(InteractionTypesTable::class)->instance();
-        assert($component instanceof InteractionTypesTable);
-
-        expect($component->getTable()->getRecordUrl($type))->toBeNull();
+        expect(Livewire::test(InteractionTypesTable::class)->instance()->getTable()->getRecordUrl($type))->toBeNull();
     });
 
     it('cannot create or edit types', function (): void {
@@ -156,10 +153,7 @@ describe('user who can create and update', function (): void {
     it('links the row to the edit page', function (): void {
         $type = InteractionType::factory()->create();
 
-        $component = Livewire::test(InteractionTypesTable::class)->instance();
-        assert($component instanceof InteractionTypesTable);
-
-        expect($component->getTable()->getRecordUrl($type))
+        expect(Livewire::test(InteractionTypesTable::class)->instance()->getTable()->getRecordUrl($type))
             ->toBe(InteractionTypeResource::getUrl('edit', ['record' => $type]));
     });
 

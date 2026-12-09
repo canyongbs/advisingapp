@@ -117,10 +117,7 @@ describe('view-only user', function (): void {
     it('does not link the row to the edit page', function (): void {
         $relation = InteractionRelation::factory()->create();
 
-        $component = Livewire::test(InteractionRelationsTable::class)->instance();
-        assert($component instanceof InteractionRelationsTable);
-
-        expect($component->getTable()->getRecordUrl($relation))->toBeNull();
+        expect(Livewire::test(InteractionRelationsTable::class)->instance()->getTable()->getRecordUrl($relation))->toBeNull();
     });
 
     it('cannot create or edit relations', function (): void {
@@ -156,10 +153,7 @@ describe('user who can create and update', function (): void {
     it('links the row to the edit page', function (): void {
         $relation = InteractionRelation::factory()->create();
 
-        $component = Livewire::test(InteractionRelationsTable::class)->instance();
-        assert($component instanceof InteractionRelationsTable);
-
-        expect($component->getTable()->getRecordUrl($relation))
+        expect(Livewire::test(InteractionRelationsTable::class)->instance()->getTable()->getRecordUrl($relation))
             ->toBe(InteractionRelationResource::getUrl('edit', ['record' => $relation]));
     });
 

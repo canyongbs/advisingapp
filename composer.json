@@ -56,7 +56,7 @@
         "canyon-gbs/organization": "*",
         "canyon-gbs/stock-media": "*",
         "canyon-gbs/workflow": "*",
-        "canyongbs/common": "^2.50.0",
+        "canyongbs/common": "^2.52.0",
         "canyongbs/model-state-machine": "^2.1.0",
         "cboxdk/laravel-queue-autoscale": "4.6.1",
         "cboxdk/laravel-queue-metrics": "3.5.3",

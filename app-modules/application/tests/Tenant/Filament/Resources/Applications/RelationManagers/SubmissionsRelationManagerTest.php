@@ -53,15 +53,7 @@ $testSubmissions = fn (Application $application): Testable => Livewire::test(Sub
     'pageClass' => ManageApplication::class,
 ]);
 
-$submissionsRelationManager = function (Application $application) use ($testSubmissions): SubmissionsRelationManager {
-    $component = $testSubmissions($application)->instance();
-
-    assert($component instanceof SubmissionsRelationManager);
-
-    return $component;
-};
-
-test('tabs are generated for each state', function () use ($submissionsRelationManager): void {
+test('tabs are generated for each state', function () use ($testSubmissions): void {
     asSuperAdmin();
 
     $receivedState = ApplicationSubmissionState::factory()->create([
@@ -74,14 +66,16 @@ test('tabs are generated for each state', function () use ($submissionsRelationM
 
     $application = Application::factory()->create();
 
-    $tabs = $submissionsRelationManager($application)->getTabs();
+    $tabs = $testSubmissions($application)
+        ->instance()
+        ->getTabs();
 
     expect($tabs)->toHaveKey('all');
     expect($tabs)->toHaveKey($receivedState->id);
     expect($tabs)->toHaveKey($reviewState->id);
 });
 
-test('tab label includes Archived when the state for that classification is archived but still has submissions', function () use ($submissionsRelationManager): void {
+test('tab label includes Archived when the state for that classification is archived but still has submissions', function () use ($testSubmissions): void {
     asSuperAdmin();
 
     $receivedState = ApplicationSubmissionState::factory()->create([
@@ -98,7 +92,9 @@ test('tab label includes Archived when the state for that classification is arch
     // @phpstan-ignore method.notFound
     $receivedState->archive();
 
-    $tabs = $submissionsRelationManager($application)->getTabs();
+    $tabs = $testSubmissions($application)
+        ->instance()
+        ->getTabs();
 
     $receivedKey = $receivedState->id;
 
@@ -106,7 +102,7 @@ test('tab label includes Archived when the state for that classification is arch
     expect($tabs[$receivedKey]->getLabel())->toContain('(Archived)');
 });
 
-test('default active tab is the state with is_default true', function () use ($submissionsRelationManager): void {
+test('default active tab is the state with is_default true', function () use ($testSubmissions): void {
     asSuperAdmin();
 
     ApplicationSubmissionState::factory()->create([
@@ -121,12 +117,14 @@ test('default active tab is the state with is_default true', function () use ($s
 
     $application = Application::factory()->create();
 
-    $defaultTab = $submissionsRelationManager($application)->getDefaultActiveTab();
+    $defaultTab = $testSubmissions($application)
+        ->instance()
+        ->getDefaultActiveTab();
 
     expect($defaultTab)->toBe($defaultState->id);
 });
 
-test('default active tab falls back to all when the default state is archived and unused', function () use ($submissionsRelationManager): void {
+test('default active tab falls back to all when the default state is archived and unused', function () use ($testSubmissions): void {
     asSuperAdmin();
 
     $defaultState = ApplicationSubmissionState::factory()->create([
@@ -142,12 +140,14 @@ test('default active tab falls back to all when the default state is archived an
     // @phpstan-ignore method.notFound
     $defaultState->archive();
 
-    $defaultTab = $submissionsRelationManager($application)->getDefaultActiveTab();
+    $defaultTab = $testSubmissions($application)
+        ->instance()
+        ->getDefaultActiveTab();
 
     expect($defaultTab)->toBe('all');
 });
 
-test('default tab falls back to all when no state has is_default true', function () use ($submissionsRelationManager): void {
+test('default tab falls back to all when no state has is_default true', function () use ($testSubmissions): void {
     asSuperAdmin();
 
     ApplicationSubmissionState::factory()->create([
@@ -162,12 +162,14 @@ test('default tab falls back to all when no state has is_default true', function
 
     $application = Application::factory()->create();
 
-    $defaultTab = $submissionsRelationManager($application)->getDefaultActiveTab();
+    $defaultTab = $testSubmissions($application)
+        ->instance()
+        ->getDefaultActiveTab();
 
     expect($defaultTab)->toBe('all');
 });
 
-test('archived state that has submissions still appears as a tab', function () use ($submissionsRelationManager): void {
+test('archived state that has submissions still appears as a tab', function () use ($testSubmissions): void {
     asSuperAdmin();
 
     $receivedState = ApplicationSubmissionState::factory()->create([
@@ -183,12 +185,14 @@ test('archived state that has submissions still appears as a tab', function () u
     // @phpstan-ignore method.notFound
     $receivedState->archive();
 
-    $tabs = $submissionsRelationManager($application)->getTabs();
+    $tabs = $testSubmissions($application)
+        ->instance()
+        ->getTabs();
 
     expect($tabs)->toHaveKey($receivedState->id);
 });
 
-test('multiple states with the same classification each get their own tab', function () use ($submissionsRelationManager): void {
+test('multiple states with the same classification each get their own tab', function () use ($testSubmissions): void {
     asSuperAdmin();
 
     $firstReceivedState = ApplicationSubmissionState::factory()->create([
@@ -201,7 +205,9 @@ test('multiple states with the same classification each get their own tab', func
 
     $application = Application::factory()->create();
 
-    $tabs = $submissionsRelationManager($application)->getTabs();
+    $tabs = $testSubmissions($application)
+        ->instance()
+        ->getTabs();
 
     expect($tabs)->toHaveKey($firstReceivedState->id);
     expect($tabs)->toHaveKey($secondReceivedState->id);
