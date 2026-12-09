@@ -41,6 +41,7 @@ use AdvisingApp\Engagement\Jobs\CreateBatchedEngagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\Workflow\Jobs\EngagementEmailWorkflowActionJob;
 use AdvisingApp\Workflow\Jobs\EngagementSmsWorkflowActionJob;
+use App\Features\DesktopNotificationFeature;
 use App\Models\SystemUser;
 use App\Models\Tenant;
 use App\Notifications\ResetPasswordNotification;
@@ -51,6 +52,7 @@ use App\Overrides\Filament\Actions\Exports\Jobs\PrepareCsvExportOverride;
 use App\Overrides\Filament\Actions\Imports\Jobs\ImportCsvOverride;
 use App\Overrides\Laravel\StartSession as OverrideStartSession;
 use Aws\GeoPlaces\GeoPlacesClient;
+use CanyonGBS\Common\BrowserNotifications\BrowserNotificationsManager;
 use Exception;
 use Filament\Actions\Exports\Jobs\CreateXlsxFile;
 use Filament\Actions\Exports\Jobs\ExportCompletion;
@@ -86,6 +88,10 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         PluginRegistry::register(ModularLivewirePlugin::class);
+
+        app(BrowserNotificationsManager::class)
+            ->availableUsing(fn (): bool => DesktopNotificationFeature::active())
+            ->iconUsing(fn (): string => asset('/images/default-favicon-251024.png'));
 
         $this->app->bind(ImportCsv::class, ImportCsvOverride::class);
         $this->app->bind(PrepareCsvExport::class, PrepareCsvExportOverride::class);

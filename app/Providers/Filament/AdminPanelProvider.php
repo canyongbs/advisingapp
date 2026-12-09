@@ -48,6 +48,7 @@ use App\Models\Tenant;
 use App\Multitenancy\Http\Middleware\NeedsTenant;
 use App\Settings\CollegeBrandingSettings;
 use App\Settings\DisplaySettings;
+use CanyonGBS\Common\BrowserNotifications\Filament\BrowserNotificationsPlugin;
 use Filament\Actions\Action;
 use Filament\Actions\ExportAction;
 use Filament\Actions\ImportAction;
@@ -150,6 +151,8 @@ class AdminPanelProvider extends PanelProvider
                     ->usingPage(ProductHealth::class),
                 FilamentFullCalendarPlugin::make()
                     ->timezone(fn () => app(DisplaySettings::class)->getTimezone()),
+                BrowserNotificationsPlugin::make()
+                    ->prompt(false),
             ])
             ->userMenuItems([
                 MenuItem::make()
