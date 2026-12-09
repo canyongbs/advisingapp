@@ -63,6 +63,7 @@ use AdvisingApp\StudentDataModel\Models\StudentPhoneNumber;
 use AdvisingApp\Timeline\Models\Contracts\ProvidesATimeline;
 use AdvisingApp\Timeline\Models\Timeline;
 use AdvisingApp\Timeline\Timelines\EngagementTimeline;
+use AdvisingApp\Workflow\Models\WorkflowEngagementEmailDetails;
 use App\Models\Media;
 use App\Models\User;
 use CanyonGBS\Common\Parser\Parser;
@@ -377,8 +378,9 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
     }
 
     /**
-     * Engagements sent as part of a batch or a campaign step share that batch's or step's single copy of the
-     * attachments. The step is looked up even when it has since been deleted, so sent emails keep showing what was sent.
+     * Engagements sent as part of a batch, a campaign step or a workflow step share that batch's or step's single copy
+     * of the attachments. The step is looked up even when it has since been deleted, so sent emails keep showing what
+     * was sent.
      *
      * @return MediaCollection<int, Media>
      */
@@ -390,7 +392,7 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
 
         $source = filled($this->source_type) ? $this->source()->withTrashed()->first() : null;
 
-        if ($source instanceof CampaignAction) {
+        if (($source instanceof CampaignAction) || ($source instanceof WorkflowEngagementEmailDetails)) {
             return $source->getMedia('attachments');
         }
 
