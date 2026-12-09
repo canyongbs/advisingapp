@@ -104,6 +104,14 @@ class EducatableUploadFormFieldBlock extends FormFieldBlock
     }
 
     /**
+     * @return array<string, array<int, string>>
+     */
+    public static function getNestedValidationRules(SubmissibleField $field): array
+    {
+        return UploadFormFieldBlock::getNestedValidationRules($field);
+    }
+
+    /**
      * @return array<int, string>
      */
     public static function getExtensionsFull(): array

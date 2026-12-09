@@ -87,7 +87,7 @@ class ProcessSubmissionField
                 $key = ltrim($file['path'], '/');
                 $this->validatePath($key);
 
-                if (! Storage::exists($key)) {
+                if (! Storage::disk('s3')->exists($key)) {
                     continue;
                 }
 
@@ -150,7 +150,7 @@ class ProcessSubmissionField
             throw new InvalidArgumentException('Invalid path: must be within tmp/ directory');
         }
 
-        if (! preg_match('/^tmp\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-zA-Z0-9]+$/i', $path)) {
+        if (! preg_match('/^tmp\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.[a-zA-Z0-9]+\z/', $path)) {
             throw new InvalidArgumentException('Invalid path: does not match expected format');
         }
     }
@@ -430,6 +430,8 @@ class ProcessSubmissionField
         $submissible = $submission->submissible;
 
         if (! in_array($submissible::class, [Form::class, Application::class, EventRegistrationForm::class])) {
+            $this->deleteTemporaryUploads($response);
+
             return;
         }
 
@@ -437,52 +439,74 @@ class ProcessSubmissionField
 
         // @phpstan-ignore-next-line instanceof.alwaysFalse
         if (! ($author instanceof Student || $author instanceof Prospect || $author instanceof EventAttendee)) {
+            $this->deleteTemporaryUploads($response);
+
             return;
         }
 
         $fieldSubmission = $field->pivot; /** @phpstan-ignore property.notFound */
-        assert($fieldSubmission instanceof FormFieldSubmission || $fieldSubmission instanceof EventRegistrationFormFieldSubmission);
+        assert($fieldSubmission instanceof FormFieldSubmission || $fieldSubmission instanceof ApplicationFieldSubmission || $fieldSubmission instanceof EventRegistrationFormFieldSubmission);
 
         foreach ($response as $file) {
             $key = ltrim($file['path'], '/');
+            $this->validatePath($key);
 
-            $media = $fieldSubmission
-                ->addMediaFromDisk($key, 's3')
-                ->usingFileName($file['originalFileName'] ?? basename($key))
-                ->toMediaCollection('files', 's3');
-
-            if (is_null($media->created_by_id)) {
-                $media->createdBy()->associate($author);
-                $media->saveQuietly();
+            if (! Storage::disk('s3')->exists($key)) {
+                continue;
             }
 
-            $fieldSubmission->update([
-                'response' => [
-                    'media_id' => $media->id,
-                    'file_name' => $media->file_name,
-                    'original_name' => $file['originalFileName'] ?? $media->file_name,
-                ],
-            ]);
+            try {
+                $media = $fieldSubmission
+                    ->addMediaFromDisk($key, 's3')
+                    ->usingFileName($file['originalFileName'] ?? basename($key))
+                    ->toMediaCollection('files', 's3');
 
-            $engagementFile = EngagementFile::create([
-                'description' => "Uploaded via form: {$submissible->name} - {$field->label}",
-            ]);
+                if (is_null($media->created_by_id)) {
+                    $media->createdBy()->associate($author);
+                    $media->saveQuietly();
+                }
 
-            $engagementFileMedia = $engagementFile
-                ->addMediaFromDisk($media->getPathRelativeToRoot(), $media->disk)
-                ->usingFileName($media->file_name)
-                ->preservingOriginal()
-                ->toMediaCollection('file', 's3');
+                $fieldSubmission->update([
+                    'response' => [
+                        'media_id' => $media->id,
+                        'file_name' => $media->file_name,
+                        'original_name' => $file['originalFileName'] ?? $media->file_name,
+                    ],
+                ]);
 
-            if (is_null($engagementFileMedia->created_by_id)) {
-                $engagementFileMedia->createdBy()->associate($author);
-                $engagementFileMedia->saveQuietly();
+                $engagementFile = EngagementFile::create([
+                    'description' => "Uploaded via form: {$submissible->name} - {$field->label}",
+                ]);
+
+                $engagementFileMedia = $engagementFile
+                    ->addMediaFromDisk($media->getPathRelativeToRoot(), $media->disk)
+                    ->usingFileName($media->file_name)
+                    ->preservingOriginal()
+                    ->toMediaCollection('file', 's3');
+
+                if (is_null($engagementFileMedia->created_by_id)) {
+                    $engagementFileMedia->createdBy()->associate($author);
+                    $engagementFileMedia->saveQuietly();
+                }
+
+                // @phpstan-ignore instanceof.alwaysTrue, booleanOr.alwaysTrue (EventAttendee excluded - doesn't have engagementFiles)
+                if ($author instanceof Student || $author instanceof Prospect) {
+                    $author->engagementFiles()->attach($engagementFile);
+                }
+            } finally {
+                Storage::disk('s3')->delete($key);
             }
+        }
+    }
 
-            // @phpstan-ignore instanceof.alwaysTrue, booleanOr.alwaysTrue (EventAttendee excluded - doesn't have engagementFiles)
-            if ($author instanceof Student || $author instanceof Prospect) {
-                $author->engagementFiles()->attach($engagementFile);
-            }
+    /**
+     * @param array<int, array{path: string, originalFileName?: string}> $response
+     */
+    protected function deleteTemporaryUploads(array $response): void
+    {
+        foreach ($response as $file) {
+            $key = ltrim($file['path'], '/');
+            $this->validatePath($key);
 
             Storage::disk('s3')->delete($key);
         }

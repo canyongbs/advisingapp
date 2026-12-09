@@ -36,9 +36,57 @@
 
 use AdvisingApp\Form\Actions\GenerateSubmissibleValidation;
 use AdvisingApp\Form\Actions\GenerateSubmissibleValidator;
+use AdvisingApp\Form\Filament\Blocks\EducatableUploadFormFieldBlock;
+use AdvisingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AdvisingApp\Form\Models\Form;
 use AdvisingApp\Form\Models\FormField;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Validator;
+
+/**
+ * @param array<int, array<string, string>> $files
+ *
+ * @return array{0: Validator, 1: string}
+ */
+$validateUploadField = function (string $type, bool $isWizard, array $files): array {
+    $form = Form::factory()
+        ->has(FormField::factory()->state([
+            'type' => $type,
+            'is_required' => true,
+            'config' => [],
+        ]), 'fields')
+        ->create(['is_wizard' => $isWizard, 'recaptcha_enabled' => false]);
+
+    $field = $form->fields()->firstOrFail();
+    $data = [$field->getKey() => $files];
+    $errorPrefix = $field->getKey();
+
+    if ($isWizard) {
+        $step = $form->steps()->create(['label' => 'Documents', 'sort' => 1]);
+        $field->step()->associate($step);
+        $field->save();
+        $data = [$step->label => $data];
+        $errorPrefix = "{$step->label}.{$errorPrefix}";
+    }
+
+    $validator = (new GenerateSubmissibleValidator(
+        Request::create('/', 'POST', $data),
+        app(GenerateSubmissibleValidation::class),
+    ))($form);
+
+    return [$validator, $errorPrefix];
+};
+
+$uploadFieldTypes = [
+    'upload field' => [UploadFormFieldBlock::type()],
+    'educatable upload field' => [EducatableUploadFormFieldBlock::type()],
+];
+
+$formLayouts = [
+    'single-step form' => [false],
+    'multi-step form' => [true],
+];
 
 it('preserves zero-valued dropdown responses', function (bool $isRequired, bool $isWizard): void {
     $form = Form::factory()
@@ -96,3 +144,35 @@ it('omits blank optional responses', function (mixed $response): void {
     'empty string' => [''],
     'empty array' => [[]],
 ]);
+
+it('accepts a temporary upload for upload fields', function (string $type, bool $isWizard) use ($validateUploadField): void {
+    [$validator] = $validateUploadField($type, $isWizard, [
+        ['path' => 'tmp/' . Str::uuid() . '.pdf', 'originalFileName' => 'transcript.pdf'],
+    ]);
+
+    expect($validator->passes())->toBeTrue();
+})->with($uploadFieldTypes)->with($formLayouts);
+
+it('rejects an upload path that is not a temporary upload', function (string $type, bool $isWizard, string $path) use ($validateUploadField): void {
+    [$validator, $errorPrefix] = $validateUploadField($type, $isWizard, [
+        ['path' => $path, 'originalFileName' => 'transcript.pdf'],
+    ]);
+
+    expect($validator->fails())->toBeTrue()
+        ->and($validator->errors()->has("{$errorPrefix}.0.path"))->toBeTrue();
+})->with($uploadFieldTypes)->with($formLayouts)->with([
+    'outside the temporary directory' => ['1/transcript.pdf'],
+    'uppercase temporary directory' => ['TMP/9b2f6d34-6a3e-4c1f-9a0e-2f4b8c1d7e55.pdf'],
+    'parent directory segment' => ['tmp/../1/transcript.pdf'],
+    'file name that is not a UUID' => ['tmp/transcript.pdf'],
+    'trailing newline' => ["tmp/9b2f6d34-6a3e-4c1f-9a0e-2f4b8c1d7e55.pdf\n"],
+]);
+
+it('requires the original file name for upload fields', function (string $type, bool $isWizard) use ($validateUploadField): void {
+    [$validator, $errorPrefix] = $validateUploadField($type, $isWizard, [
+        ['path' => 'tmp/' . Str::uuid() . '.pdf'],
+    ]);
+
+    expect($validator->fails())->toBeTrue()
+        ->and($validator->errors()->has("{$errorPrefix}.0.originalFileName"))->toBeTrue();
+})->with($uploadFieldTypes)->with($formLayouts);
