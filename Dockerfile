@@ -1,5 +1,5 @@
 ARG BASE_IMAGE="public.ecr.aws/lts/ubuntu:24.04"
-ARG IMAGEMAGICK_VERSION='7.1.2-36'
+ARG IMAGEMAGICK_VERSION='7.1.2-37'
 
 FROM ${BASE_IMAGE} AS setup
 
@@ -275,7 +275,7 @@ WORKDIR /var/www/html
 # Install JS package management
 ENV NVM_VERSION=v0.41.0
 # If we change this version, remember to also update the .nvmrc file
-ENV NODE_VERSION=24.23.0
+ENV NODE_VERSION=24.24.0
 ENV NPM_VERSION=^11.21.3
 ENV NVM_DIR=/usr/local/nvm
 RUN mkdir "$NVM_DIR"

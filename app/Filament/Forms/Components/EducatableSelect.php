@@ -153,11 +153,13 @@ class EducatableSelect extends Component
 
         if ($isExcludingConvertedProspects) {
             $prospectType->modifyOptionsQueryUsing(function (Builder $query) use ($keyColumnName, $record): void {
-                $query->tap(new ExcludeConvertedProspects());
+                $query->where(function (Builder $query) use ($keyColumnName, $record): void {
+                    $query->tap(new ExcludeConvertedProspects());
 
-                if ($record) {
-                    $query->orWhere('id', $record->{$keyColumnName});
-                }
+                    if ($record) {
+                        $query->orWhere('id', $record->{$keyColumnName});
+                    }
+                });
             });
         }
 

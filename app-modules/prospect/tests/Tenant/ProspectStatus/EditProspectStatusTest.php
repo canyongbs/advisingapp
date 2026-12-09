@@ -39,7 +39,6 @@ use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\ProspectStatusResou
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectStatus;
 use AdvisingApp\Prospect\Tests\Tenant\ProspectStatus\RequestFactories\EditProspectStatusRequestFactory;
-use App\Features\ProspectSourceAndStatusNameCitextFeature;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -235,26 +234,6 @@ test('does not allow updating a prospect status to a name matching another non-d
 });
 
 test('allows updating a prospect status to a name freed up by a soft-deleted prospect status case-insensitively', function (): void {
-    asSuperAdmin();
-
-    $deletedProspectStatus = ProspectStatus::factory()->create(['name' => 'Engaged']);
-    $deletedProspectStatus->delete();
-
-    $prospectStatus = ProspectStatus::factory()->create(['name' => 'Nurturing']);
-
-    Livewire::test(EditProspectStatus::class, [
-        'record' => $prospectStatus->getRouteKey(),
-    ])
-        ->fillForm(['name' => 'engaged'])
-        ->call('save')
-        ->assertHasNoFormErrors(['name']);
-
-    expect($prospectStatus->refresh()->name)->toBe('engaged');
-});
-
-test('does not enforce name uniqueness when editing before the citext migration activates', function (): void {
-    ProspectSourceAndStatusNameCitextFeature::deactivate();
-
     asSuperAdmin();
 
     $deletedProspectStatus = ProspectStatus::factory()->create(['name' => 'Engaged']);

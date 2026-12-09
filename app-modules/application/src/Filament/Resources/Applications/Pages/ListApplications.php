@@ -36,7 +36,7 @@
 
 namespace AdvisingApp\Application\Filament\Resources\Applications\Pages;
 
-use AdvisingApp\Application\Actions\DuplicateApplication;
+use AdvisingApp\Application\Filament\Resources\Applications\Actions\DuplicateApplicationAction;
 use AdvisingApp\Application\Filament\Resources\Applications\ApplicationResource;
 use AdvisingApp\Application\Models\Application;
 use AdvisingApp\Application\Models\ApplicationSubmission;
@@ -44,16 +44,10 @@ use App\Filament\Tables\Columns\IdColumn;
 use CanyonGBS\Common\Filament\Actions\ArchiveBulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
-use Filament\Actions\EditAction;
-use Filament\Actions\ReplicateAction;
-use Filament\Actions\ViewAction;
-use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\ListRecords;
-use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Validation\Rules\Unique;
 
 class ListApplications extends ListRecords
 {
@@ -87,38 +81,7 @@ class ListApplications extends ListRecords
                     ->sortable(),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make()
-                    ->url(fn (Application $record): string => ApplicationResource::getUrl('view', ['record' => $record, 'tab' => 'edit'])),
-                ReplicateAction::make('Duplicate')
-                    ->modalHeading('Duplicate Application')
-                    ->excludeAttributes(['submissions_count'])
-                    ->mutateRecordDataUsing(function (array $data): array {
-                        $data['name'] = "Copy - {$data['name']}";
-
-                        return $data;
-                    })
-                    ->schema(function (Schema $schema): Schema {
-                        return $schema->components([
-                            TextInput::make('name')
-                                ->label('Name')
-                                ->required()
-                                ->string()
-                                ->maxLength(255)
-                                ->unique(
-                                    table: Application::class,
-                                    modifyRuleUsing: fn (Unique $rule): Unique => $rule->whereNull('archived_at'),
-                                ),
-                        ]);
-                    })
-                    ->beforeReplicaSaved(function (Application $replica, array $data): void {
-                        $replica->name = $data['name'];
-                        $replica->setAttribute('root_id', null);
-                        $replica->archived_at = null;
-                    })
-                    ->after(function (Application $replica, Application $record): void {
-                        resolve(DuplicateApplication::class, ['original' => $record, 'replica' => $replica])();
-                    }),
+                DuplicateApplicationAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -39,7 +39,6 @@ use AdvisingApp\Authorization\Filament\Resources\Roles\RoleResource;
 use AdvisingApp\Authorization\Models\Role;
 use AdvisingApp\Authorization\Models\UserGroup;
 use App\Enums\Feature;
-use App\Features\UserGroupsFeature;
 use App\Models\Authenticatable;
 use App\Models\SystemUser;
 use App\Models\User;
@@ -250,26 +249,6 @@ describe('membership', function (): void {
 
         expect($role->refresh()->userGroups->modelKeys())->toBe([$group->getKey()]);
     });
-
-    it('keeps the groups on save when the `UserGroupsFeature` is inactive', function (): void {
-        asSuperAdmin();
-
-        $role = Role::factory()->create(['guard_name' => 'web']);
-        $group = UserGroup::factory()->create();
-
-        $role->userGroups()->attach($group);
-
-        UserGroupsFeature::deactivate();
-
-        Livewire::test(EditRole::class, ['record' => $role->getRouteKey()])
-            ->assertFormFieldHidden('userGroups')
-            ->assertSchemaStateSet(['userGroups' => []])
-            ->fillForm(['description' => 'Updated description'])
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        expect($role->refresh()->userGroups->modelKeys())->toBe([$group->getKey()]);
-    });
 });
 
 describe('admin roles', function (): void {
@@ -360,24 +339,6 @@ describe('deletion', function (): void {
         $userGroup->assignRole($role);
         $userGroup->users()->attach($user);
         $userGroup->delete();
-
-        Livewire::test(EditRole::class, ['record' => $role->getRouteKey()])
-            ->callAction(DeleteAction::class);
-
-        assertModelMissing($role);
-    });
-
-    it('can delete a role assigned through a populated user group when the `UserGroupsFeature` is inactive', function (): void {
-        UserGroupsFeature::deactivate();
-
-        asSuperAdmin();
-
-        $role = Role::factory()->create(['guard_name' => 'web']);
-        $userGroup = UserGroup::factory()->create();
-        $user = User::factory()->create();
-
-        $userGroup->assignRole($role);
-        $userGroup->users()->attach($user);
 
         Livewire::test(EditRole::class, ['record' => $role->getRouteKey()])
             ->callAction(DeleteAction::class);

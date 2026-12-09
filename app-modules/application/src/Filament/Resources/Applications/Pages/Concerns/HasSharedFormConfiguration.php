@@ -36,9 +36,9 @@
 
 namespace AdvisingApp\Application\Filament\Resources\Applications\Pages\Concerns;
 
+use AdvisingApp\Application\Filament\Resources\Applications\Schemas\ApplicationAccessSettingsForm;
 use AdvisingApp\Application\Models\Application;
 use AdvisingApp\Application\Models\ApplicationStep;
-use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Form\Actions\SaveSubmissibleFieldsFromContent;
 use AdvisingApp\Form\Enums\Rounding;
 use AdvisingApp\Form\Filament\Blocks\FormFieldBlockRegistry;
@@ -55,8 +55,10 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 
 trait HasSharedFormConfiguration
 {
@@ -113,14 +115,10 @@ trait HasSharedFormConfiguration
                         ->label('Multi-step form')
                         ->live()
                         ->disabled(fn (?Application $record) => $record?->submissions()->exists()),
-                    Toggle::make('should_generate_prospects')
-                        ->label('Generate Prospects')
-                        ->helperText('If enabled, a request to submit by an unknown prospect will result in a new prospect being created.')
-                        ->disabled(fn (): bool => ! auth()->user()?->hasLicense(LicenseType::RecruitmentCrm))
-                        ->hintIcon(fn (): ?string => ! auth()->user()?->hasLicense(LicenseType::RecruitmentCrm) ? 'heroicon-m-lock-closed' : null),
-                    Toggle::make('allow_view_past_submissions')
-                        ->label('Allow viewing past submissions')
-                        ->helperText('If enabled, students and prospects can view their past submissions on this form.'),
+                    Group::make()
+                        ->schema(fn (Schema $schema): Schema => ApplicationAccessSettingsForm::configure($schema))
+                        ->columns(2)
+                        ->columnSpanFull(),
                 ]),
             Section::make('Fields')
                 ->schema([

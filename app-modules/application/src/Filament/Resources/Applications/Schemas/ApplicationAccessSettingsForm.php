@@ -34,14 +34,26 @@
 </COPYRIGHT>
 */
 
-use App\Health\Checks\ClusterSafeRedisCheck;
-use Illuminate\Support\Facades\Redis;
-use Spatie\Health\Enums\Status;
+namespace AdvisingApp\Application\Filament\Resources\Applications\Schemas;
 
-it('reports ok when pinging the Redis cluster', function () {
-    expect(Redis::connection()->client())->toBeInstanceOf(RedisCluster::class);
+use AdvisingApp\Authorization\Enums\LicenseType;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Schema;
 
-    $result = ClusterSafeRedisCheck::new()->run();
-
-    expect($result->status)->toBe(Status::ok());
-});
+class ApplicationAccessSettingsForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Toggle::make('should_generate_prospects')
+                    ->label('Generate Prospects')
+                    ->helperText('If enabled, a request to submit by an unknown prospect will result in a new prospect being created.')
+                    ->disabled(fn (): bool => ! auth()->user()?->hasLicense(LicenseType::RecruitmentCrm))
+                    ->hintIcon(fn (): ?string => ! auth()->user()?->hasLicense(LicenseType::RecruitmentCrm) ? 'heroicon-m-lock-closed' : null),
+                Toggle::make('allow_view_past_submissions')
+                    ->label('Allow viewing past submissions')
+                    ->helperText('If enabled, students and prospects can view their past submissions on this form.'),
+            ]);
+    }
+}

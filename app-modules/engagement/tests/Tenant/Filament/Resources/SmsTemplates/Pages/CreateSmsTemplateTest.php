@@ -36,8 +36,6 @@
 
 use AdvisingApp\Engagement\Filament\Resources\SmsTemplates\Pages\CreateSmsTemplate;
 use AdvisingApp\Engagement\Models\SmsTemplate;
-use App\Features\TemplateNameCitextFeature;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 use function Pest\Laravel\assertDatabaseHas;
@@ -65,17 +63,4 @@ it('allows creating a sms template whose name is freed up by a soft-deleted temp
         ->assertHasNoFormErrors();
 
     assertDatabaseHas(SmsTemplate::class, ['name' => 'welcome message', 'deleted_at' => null]);
-});
-
-it('does not apply name uniqueness validation before the citext migration activates', function (): void {
-    TemplateNameCitextFeature::deactivate();
-
-    DB::statement('DROP INDEX IF EXISTS sms_templates_name_unique');
-
-    SmsTemplate::factory()->create(['name' => 'Welcome Message']);
-
-    Livewire::test(CreateSmsTemplate::class)
-        ->fillForm(['name' => 'Welcome Message', 'content' => 'Hello there'])
-        ->call('create')
-        ->assertHasNoFormErrors();
 });

@@ -42,7 +42,6 @@ use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\Task\Enums\TaskStatus;
 use AdvisingApp\Task\Filament\Schemas\Components\TaskAssignedToSelect;
 use AdvisingApp\Task\Models\Task;
-use App\Features\UserGroupsFeature;
 use App\Filament\Forms\Components\UserSelect;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DateTimePicker;
@@ -100,13 +99,7 @@ class TaskForm
                             ->label('Groups')
                             ->multiple()
                             ->exists((new UserGroup())->getTable(), 'id')
-                            // TODO: Cleanup Task (user-groups-feature): once the flag is removed, always show and hydrate group confidentiality selection when confidential.
-                            ->visible(fn (Get $get): mixed => UserGroupsFeature::active() && $get('is_confidential'))
-                            ->loadStateFromRelationshipsUsing(function (Select $component): void {
-                                if (UserGroupsFeature::active()) {
-                                    $component->fillStateFromRelationship();
-                                }
-                            }),
+                            ->visible(fn (Get $get): mixed => $get('is_confidential')),
                     ]),
                 Section::make('Properties')
                     ->schema([

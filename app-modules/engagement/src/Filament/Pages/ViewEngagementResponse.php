@@ -177,7 +177,9 @@ class ViewEngagementResponse extends Page
 
     public function replyForm(Schema $schema): Schema
     {
-        assert($this->record->sender instanceof Student || $this->record->sender instanceof Prospect);
+        $sender = $this->record->sender;
+
+        assert($sender instanceof Student || $sender instanceof Prospect);
 
         return $schema
             ->components([
@@ -187,12 +189,12 @@ class ViewEngagementResponse extends Page
                         EngagementResponseType::Sms => 'Phone number',
                     })
                     ->options(fn (Get $get): array => match ($this->record->type) {
-                        EngagementResponseType::Email => $this->record->sender->emailAddresses
+                        EngagementResponseType::Email => $sender->emailAddresses
                             ->mapWithKeys(fn (StudentEmailAddress | ProspectEmailAddress $emailAddress): array => [
                                 $emailAddress->getKey() => $emailAddress->address . (filled($emailAddress->type) ? " ({$emailAddress->type})" : ''),
                             ])
                             ->all(),
-                        EngagementResponseType::Sms => $this->record->sender->phoneNumbers()
+                        EngagementResponseType::Sms => $sender->phoneNumbers()
                             ->tap(new Textable())
                             ->get()
                             ->mapWithKeys(fn (StudentPhoneNumber | ProspectPhoneNumber $phoneNumber): array => [
@@ -232,7 +234,7 @@ class ViewEngagementResponse extends Page
                 Actions::make([
                     DraftWithAiAction::make()
                         ->mergeTags(Engagement::getMergeTags())
-                        ->educatable($this->record->sender)
+                        ->educatable($sender)
                         ->suffixContent(($this->record->type === EngagementResponseType::Email) ? $this->generateEmailReplyBody('') : null)
                         ->channel(fn (): NotificationChannel => match ($this->record->type) {
                             EngagementResponseType::Email => NotificationChannel::Email,

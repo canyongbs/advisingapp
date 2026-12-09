@@ -38,6 +38,7 @@ use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Interaction\Filament\Resources\Interactions\InteractionResource;
 use AdvisingApp\Interaction\Filament\Resources\Interactions\Pages\EditInteraction;
 use AdvisingApp\Interaction\Models\Interaction;
+use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Models\User;
 use Filament\Forms\Components\Select;
@@ -125,4 +126,20 @@ describe('archived students', function (): void {
             ->call('save')
             ->assertHasNoFormErrors(['interactable_id']);
     });
+});
+
+it('moves a prospect interaction to another prospect created after the current one', function (): void {
+    asSuperAdmin();
+
+    $current = Prospect::factory()->create();
+    $interaction = Interaction::factory()->for($current, 'interactable')->create();
+    $target = Prospect::factory()->create();
+
+    Livewire::test(EditInteraction::class, ['record' => $interaction->getRouteKey()])
+        ->set('data.interactable_type', $target->getMorphClass())
+        ->set('data.interactable_id', $target->getKey())
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($interaction->fresh()->interactable_id)->toBe($target->getKey());
 });

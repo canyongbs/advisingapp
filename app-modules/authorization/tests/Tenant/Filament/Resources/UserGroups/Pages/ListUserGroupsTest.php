@@ -37,7 +37,6 @@
 use AdvisingApp\Authorization\Filament\Resources\UserGroups\Pages\ListUserGroups;
 use AdvisingApp\Authorization\Filament\Resources\UserGroups\UserGroupResource;
 use AdvisingApp\Authorization\Models\UserGroup;
-use App\Features\UserGroupsFeature;
 use App\Models\User;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\Testing\TestAction;
@@ -168,13 +167,5 @@ describe('authorization', function (): void {
         asSuperAdmin();
 
         get(UserGroupResource::getUrl())->assertSuccessful();
-    });
-
-    it('denies access to the list user groups page when the `UserGroupsFeature` is inactive', function (): void {
-        UserGroupsFeature::deactivate();
-
-        asSuperAdmin();
-
-        get(UserGroupResource::getUrl())->assertForbidden();
     });
 });
