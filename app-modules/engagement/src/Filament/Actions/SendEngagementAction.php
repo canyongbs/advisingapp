@@ -39,6 +39,7 @@ namespace AdvisingApp\Engagement\Filament\Actions;
 use AdvisingApp\Engagement\Actions\CreateEngagement;
 use AdvisingApp\Engagement\DataTransferObjects\EngagementCreationData;
 use AdvisingApp\Engagement\Filament\Forms\Components\EngagementSmsBodyInput;
+use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
 use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementEmailBodyInput;
 use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementRecipientStep;
 use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementScheduledAtDateTimePicker;
@@ -219,6 +220,8 @@ class SendEngagementAction extends Action
                         ...$educatable ? [Actions::make([
                             $this->getDraftWithAiAction($educatable),
                         ])] : [],
+                        EngagementAttachmentsInput::make()
+                            ->hidden(fn (Get $get): bool => $get('channel') === NotificationChannel::Sms->value),
                     ];
                 }),
             Step::make('Email Signature')
