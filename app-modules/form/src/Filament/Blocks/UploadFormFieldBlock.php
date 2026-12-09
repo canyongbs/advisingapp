@@ -99,6 +99,25 @@ class UploadFormFieldBlock extends FormFieldBlock
     }
 
     /**
+     * @return array<string, array<int, string>>
+     */
+    public static function getNestedValidationRules(SubmissibleField $field): array
+    {
+        return [
+            '*.path' => [
+                'required',
+                'string',
+                'regex:/^tmp\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-zA-Z0-9]+\z/i',
+            ],
+            '*.originalFileName' => [
+                'required',
+                'string',
+                'max:255',
+            ],
+        ];
+    }
+
+    /**
      * @return array<int, string>
      */
     public static function getExtensionsFull(): array
