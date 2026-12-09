@@ -42,7 +42,6 @@ use AdvisingApp\StudentDataModel\Filament\Tables\Grouping\EnrollmentTermGroup;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Program;
 use AdvisingApp\StudentDataModel\Settings\ManageStudentConfigurationSettings;
-use App\Features\EnrollmentStatusFeature;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -107,8 +106,7 @@ class EnrollmentsRelationManager extends RelationManager
                         ->label('End Date')
                         ->dateTime(),
                     TextEntry::make('status')
-                        ->label('Status')
-                        ->visible(fn (): bool => EnrollmentStatusFeature::active()),
+                        ->label('Status'),
                 ]
             );
     }
@@ -144,8 +142,7 @@ class EnrollmentsRelationManager extends RelationManager
                     ->searchable(),
                 TextColumn::make('status')
                     ->label('Status')
-                    ->searchable()
-                    ->visible(fn (): bool => EnrollmentStatusFeature::active()),
+                    ->searchable(),
                 TextColumn::make('unt_taken')
                     ->label('Attempted'),
                 TextColumn::make('unt_earned')
@@ -293,8 +290,7 @@ class EnrollmentsRelationManager extends RelationManager
                 TextInput::make('status')
                     ->label('Status')
                     ->string()
-                    ->maxLength(255)
-                    ->visible(fn (): bool => EnrollmentStatusFeature::active()),
+                    ->maxLength(255),
             ]);
     }
 }

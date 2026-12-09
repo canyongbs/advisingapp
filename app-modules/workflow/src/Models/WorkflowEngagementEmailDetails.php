@@ -37,6 +37,7 @@
 namespace AdvisingApp\Workflow\Models;
 
 use AdvisingApp\Audit\Models\Concerns\Auditable as AuditableTrait;
+use AdvisingApp\Engagement\Models\Concerns\HasEmailAttachments;
 use AdvisingApp\Notification\Enums\EmailType;
 use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\Workflow\Database\Factories\WorkflowEngagementEmailDetailsFactory;
@@ -63,6 +64,7 @@ class WorkflowEngagementEmailDetails extends WorkflowDetails implements Auditabl
     use SoftDeletes;
     use AuditableTrait;
     use HasUuids;
+    use HasEmailAttachments;
 
     /** @use InteractsWithMedia<Media> */
     use InteractsWithMedia;
@@ -99,6 +101,11 @@ class WorkflowEngagementEmailDetails extends WorkflowDetails implements Auditabl
     public function getActionExecutableJob(WorkflowRunStep $workflowRunStep): ExecuteWorkflowActionJob
     {
         return new EngagementEmailWorkflowActionJob($workflowRunStep);
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->registerEmailAttachmentsMediaCollection();
     }
 
     public function setUpRichContent(): void

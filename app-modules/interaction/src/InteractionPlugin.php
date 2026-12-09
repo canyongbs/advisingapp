@@ -36,8 +36,12 @@
 
 namespace AdvisingApp\Interaction;
 
+use AdvisingApp\Interaction\Enums\InteractionManagementTab;
+use AdvisingApp\Interaction\Filament\Pages\InteractionManagement;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Route;
 
 class InteractionPlugin implements Plugin
 {
@@ -48,10 +52,55 @@ class InteractionPlugin implements Plugin
 
     public function register(Panel $panel): void
     {
-        $panel->discoverResources(
-            in: __DIR__ . '/Filament/Resources',
-            for: 'AdvisingApp\\Interaction\\Filament\\Resources'
-        );
+        $panel
+            ->discoverResources(
+                in: __DIR__ . '/Filament/Resources',
+                for: 'AdvisingApp\\Interaction\\Filament\\Resources'
+            )
+            ->discoverPages(
+                in: __DIR__ . '/Filament/Pages',
+                for: 'AdvisingApp\\Interaction\\Filament\\Pages'
+            )
+            ->discoverLivewireComponents(
+                in: __DIR__ . '/Livewire',
+                for: 'AdvisingApp\\Interaction\\Livewire'
+            )
+            ->authenticatedTenantRoutes(function (): void {
+                // These resources used to live in the `InteractionManagement` cluster at
+                // `interaction-management/<resource>/...`. These redirects keep bookmarks and links to the
+                // old cluster URLs (list, create, edit) working after the cluster was removed.
+                foreach ([
+                    'interaction-initiatives' => InteractionManagementTab::Initiatives,
+                    'interaction-drivers' => InteractionManagementTab::Drivers,
+                    'interaction-outcomes' => InteractionManagementTab::Outcomes,
+                    'interaction-relations' => InteractionManagementTab::Relations,
+                    'interaction-statuses' => InteractionManagementTab::Statuses,
+                    'interaction-types' => InteractionManagementTab::Types,
+                ] as $segment => $tab) {
+                    Route::prefix("interaction-management/{$segment}")
+                        ->group(function () use ($tab): void {
+                            $resource = $tab->getResource();
+
+                            Route::get('/', fn (): RedirectResponse => redirect()->to(
+                                InteractionManagement::getUrl([
+                                    ...request()->query(),
+                                    'tab' => $tab->value,
+                                ]),
+                            ));
+
+                            Route::get('/create', fn (): RedirectResponse => redirect()->to(
+                                $resource::getUrl('create', request()->query()),
+                            ));
+
+                            Route::get('/{record}/edit', fn (string $record): RedirectResponse => redirect()->to(
+                                $resource::getUrl('edit', [
+                                    ...request()->query(),
+                                    'record' => $record,
+                                ]),
+                            ));
+                        });
+                }
+            });
     }
 
     public function boot(Panel $panel): void {}

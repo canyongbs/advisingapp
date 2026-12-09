@@ -40,18 +40,13 @@ use AdvisingApp\Alert\Models\AlertConfiguration;
 use AdvisingApp\Alert\Presets\AlertPreset;
 use AdvisingApp\Campaign\Models\CampaignAction;
 use AdvisingApp\Engagement\Models\Engagement;
-use AdvisingApp\Group\Enums\GroupModel;
-use AdvisingApp\Group\Enums\GroupType;
-use AdvisingApp\Group\Models\Group;
 use AdvisingApp\Notification\Models\EmailMessage;
 use AdvisingApp\Notification\Models\EmailMessageEvent;
 use AdvisingApp\Notification\Models\SmsMessage;
 use AdvisingApp\Notification\Models\SmsMessageEvent;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Term;
-use App\Features\EnrollmentStatusFeature;
 use App\Features\ExcludeUnfinishedCourseEnrollmentsFeature;
-use App\Features\MatchedEnrolledTermsFeature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Artisan;
@@ -146,72 +141,6 @@ test('2026_04_08_145038_rename_campaign_action_id_to_source_morph_on_engagements
 
             expect($withoutSource->source_id)->toBeNull(); /** @phpstan-ignore-line */
             expect($withoutSource->source_type)->toBeNull(); /** @phpstan-ignore-line */
-        }
-    );
-});
-
-test('2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms renames the enrolled term filters and replaces their semester names with matched term names', function () {
-    isolatedMigration(
-        '2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms',
-        function () {
-            $fallTerm = Term::factory()->create(['name' => 'FA-20']);
-            Term::factory()->create(['name' => 'SP-21']);
-
-            Enrollment::factory()->create(['sis_term_id' => $fallTerm->sis_term_id, 'semester_name' => 'Fall 2020']);
-            Enrollment::factory()->create(['sis_term_id' => null, 'semester_name' => 'sp-21']);
-            Enrollment::factory()->create(['sis_term_id' => null, 'semester_name' => 'Unmatched Semester']);
-
-            $rule = fn (string $type, string $operator, array $values): array => [
-                'type' => $type,
-                'data' => ['operator' => $operator, 'settings' => ['values' => $values]],
-            ];
-            $orBlock = fn (array ...$groups): array => [
-                'type' => 'or',
-                'data' => ['groups' => array_map(fn (array $rules): array => ['rules' => $rules], $groups)],
-            ];
-            $holdsRule = ['type' => 'holds', 'data' => ['operator' => 'contains', 'settings' => ['text' => 'X']]];
-            $createGroup = fn (array $rules, GroupType $type = GroupType::Dynamic): Group => Group::factory()->create([
-                'model' => GroupModel::Student,
-                'type' => $type,
-                'filters' => ['queryBuilder' => ['rules' => $rules]],
-            ]);
-
-            $legacyRules = [
-                'a' => $rule('firstEnrollmentTerm.semester_name', 'is', ['fall 2020', 'unmatched semester', 'never enrolled']),
-                'b' => $orBlock(
-                    ['c' => $rule('mostRecentEnrollmentTerm.semester_name', 'is.inverse', ['SP-21', 'fall 2020']), 'd' => $holdsRule],
-                ),
-            ];
-            $dynamic = $createGroup($legacyRules);
-            $deleted = $createGroup($legacyRules);
-            $deleted->delete();
-            $static = $createGroup($legacyRules, GroupType::Static);
-
-            $migrate = Artisan::call('migrate', ['--path' => 'app-modules/group/database/migrations/2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms.php']);
-
-            $migratedRules = [
-                'a' => $rule('firstEnrolledTerm', 'is', ['fa-20', 'unmatched semester', 'never enrolled']),
-                'b' => $orBlock(
-                    ['c' => $rule('mostRecentEnrolledTerm', 'is.inverse', ['sp-21', 'fa-20']), 'd' => $holdsRule],
-                ),
-            ];
-
-            expect($migrate)->toBe(Command::SUCCESS)
-                ->and($dynamic->refresh()->filters['queryBuilder']['rules'])->toBe($migratedRules)
-                ->and(Group::withTrashed()->findOrFail($deleted->getKey())->filters['queryBuilder']['rules'])->toBe($migratedRules)
-                ->and($static->refresh()->filters['queryBuilder']['rules'])->toBe($legacyRules)
-                ->and(MatchedEnrolledTermsFeature::active())->toBeTrue();
-
-            $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/group/database/migrations/2026_11_16_162156_tmp_data_base_enrolled_term_filters_on_matched_terms.php']);
-
-            expect($rollback)->toBe(Command::SUCCESS)
-                ->and($dynamic->refresh()->filters['queryBuilder']['rules'])->toBe([
-                    'a' => $rule('firstEnrollmentTerm.semester_name', 'is', ['fa-20', 'unmatched semester', 'never enrolled']),
-                    'b' => $orBlock(
-                        ['c' => $rule('mostRecentEnrollmentTerm.semester_name', 'is.inverse', ['sp-21', 'fa-20']), 'd' => $holdsRule],
-                    ),
-                ])
-                ->and(MatchedEnrolledTermsFeature::active())->toBeFalse();
         }
     );
 });
@@ -483,90 +412,6 @@ describe('2026_11_30_145212_add_status_to_enrollments_table', function () {
                 expect($rollback)->toBe(Command::SUCCESS)
                     ->and($endedImportTables)->toHaveCount(2)
                     ->and(Schema::hasColumn('enrollments', 'status'))->toBeFalse();
-            }
-        );
-    });
-});
-
-describe('2026_11_30_145220_tmp_data_seed_course_withdrawal_alert_configurations', function () {
-    it('gives the existing withdrawal alerts a configuration', function () {
-        isolatedMigration(
-            '2026_11_30_145220_tmp_data_seed_course_withdrawal_alert_configurations',
-            function () {
-                $createAlertConfiguration = function (string $preset): string {
-                    $id = (string) Str::uuid7();
-
-                    DB::table('alert_configurations')->insert([
-                        'id' => $id,
-                        'preset' => $preset,
-                        'is_enabled' => true,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-
-                    return $id;
-                };
-
-                $courseWithdrawalId = $createAlertConfiguration('course_withdrawal');
-                $multipleCourseWithdrawalsId = $createAlertConfiguration('multiple_course_withdrawals');
-                $dorfGradeId = $createAlertConfiguration('dorf_grade');
-
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/alert/database/migrations/2026_11_30_145220_tmp_data_seed_course_withdrawal_alert_configurations.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS);
-
-                $courseWithdrawalConfigurationId = DB::table('alert_configurations')->where('id', $courseWithdrawalId)->value('configuration_id');
-                $multipleCourseWithdrawalsConfigurationId = DB::table('alert_configurations')->where('id', $multipleCourseWithdrawalsId)->value('configuration_id');
-
-                expect(DB::table('alert_configurations')->where('id', $courseWithdrawalId)->value('configuration_type'))->toBe('course_withdrawal_alert_configuration')
-                    ->and(DB::table('course_withdrawal_alert_configurations')->where('id', $courseWithdrawalConfigurationId)->value('withdrawal_enrollment_statuses'))->toBe('[]')
-                    ->and(DB::table('alert_configurations')->where('id', $multipleCourseWithdrawalsId)->value('configuration_type'))->toBe('multiple_course_withdrawals_alert_configuration')
-                    ->and(DB::table('multiple_course_withdrawals_alert_configurations')->where('id', $multipleCourseWithdrawalsConfigurationId)->value('withdrawal_enrollment_statuses'))->toBe('[]')
-                    ->and(DB::table('alert_configurations')->where('id', $dorfGradeId)->value('configuration_id'))->toBeNull();
-
-                $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/alert/database/migrations/2026_11_30_145220_tmp_data_seed_course_withdrawal_alert_configurations.php']);
-
-                expect($rollback)->toBe(Command::SUCCESS)
-                    ->and(DB::table('alert_configurations')->whereIn('id', [$courseWithdrawalId, $multipleCourseWithdrawalsId])->whereNotNull('configuration_id')->exists())->toBeFalse()
-                    ->and(DB::table('course_withdrawal_alert_configurations')->exists())->toBeFalse()
-                    ->and(DB::table('multiple_course_withdrawals_alert_configurations')->exists())->toBeFalse();
-            }
-        );
-    });
-});
-
-describe('2026_11_30_145222_tmp_activate_enrollment_status_feature', function () {
-    it('activates `EnrollmentStatusFeature`, and stops the alerts reading enrollment statuses on rollback', function () {
-        isolatedMigration(
-            '2026_11_30_145222_tmp_activate_enrollment_status_feature',
-            function () {
-                expect(EnrollmentStatusFeature::active())->toBeFalse();
-
-                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/alert/database/migrations/2026_11_30_145222_tmp_activate_enrollment_status_feature.php']);
-
-                expect($migrate)->toBe(Command::SUCCESS)
-                    ->and(EnrollmentStatusFeature::active())->toBeTrue();
-
-                $configuration = LowEarnedCreditPercentageAlertConfiguration::factory()->create(['excluded_enrollment_statuses' => ['Dropped']]);
-
-                AlertConfiguration::factory()
-                    ->state([
-                        'preset' => AlertPreset::LowEarnedCreditPercentage,
-                        'configuration_id' => $configuration->getKey(),
-                        'configuration_type' => $configuration->getMorphClass(),
-                    ])
-                    ->enabled()
-                    ->create();
-
-                app(GenerateStudentAlertsView::class)->execute();
-
-                expect(DB::scalar("select pg_get_viewdef('student_alerts')"))->toContain('status');
-
-                $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/alert/database/migrations/2026_11_30_145222_tmp_activate_enrollment_status_feature.php']);
-
-                expect($rollback)->toBe(Command::SUCCESS)
-                    ->and(EnrollmentStatusFeature::active())->toBeFalse()
-                    ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('status');
             }
         );
     });

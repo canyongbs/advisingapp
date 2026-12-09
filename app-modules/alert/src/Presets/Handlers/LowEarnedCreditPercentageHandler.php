@@ -43,7 +43,6 @@ use AdvisingApp\Alert\Presets\Handlers\Concerns\QueriesEnrollmentStatuses;
 use AdvisingApp\Alert\Presets\Handlers\Contracts\AlertPresetHandler;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Scopes\JoinMatchedTerm;
-use App\Features\EnrollmentStatusFeature;
 use App\Features\ExcludeUnfinishedCourseEnrollmentsFeature;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -96,7 +95,7 @@ class LowEarnedCreditPercentageHandler implements AlertPresetHandler
     {
         $minimumEarnedCreditPercentage = $configuration->minimum_earned_credit_percentage ?? 1;
 
-        $excludedEnrollmentStatuses = ($configuration instanceof LowEarnedCreditPercentageAlertConfiguration) && EnrollmentStatusFeature::active()
+        $excludedEnrollmentStatuses = ($configuration instanceof LowEarnedCreditPercentageAlertConfiguration)
             ? $this->toComparableEnrollmentStatuses($configuration->excluded_enrollment_statuses)
             : [];
 

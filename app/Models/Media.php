@@ -43,6 +43,7 @@ use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Mail\Attachment;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\MediaCollections\Models\Media as SpatieMedia;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -67,6 +68,14 @@ class Media extends SpatieMedia
     public function attachmentContentDisposition(): string
     {
         return $this->makeContentDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $this->file_name);
+    }
+
+    /**
+     * Stored file names are random, so email attachments are named after the uploaded name instead.
+     */
+    public function mailAttachment(string $conversion = ''): Attachment
+    {
+        return parent::mailAttachment($conversion)->as($this->getDownloadFilename());
     }
 
     /**

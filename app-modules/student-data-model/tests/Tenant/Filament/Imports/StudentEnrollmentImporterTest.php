@@ -38,7 +38,6 @@ use AdvisingApp\StudentDataModel\Actions\CreateTemporaryStudentDataImportTables;
 use AdvisingApp\StudentDataModel\Filament\Imports\StudentEnrollmentImporter;
 use AdvisingApp\StudentDataModel\Filament\Imports\StudentImporter;
 use AdvisingApp\StudentDataModel\Models\StudentDataImport;
-use App\Features\EnrollmentStatusFeature;
 use App\Models\Import;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -73,8 +72,6 @@ $createEnrollmentsImport = function (): Import {
 
 describe('status', function () use ($createEnrollmentsImport): void {
     it('imports the `status` of an enrollment into the import\'s enrollments table', function () use ($createEnrollmentsImport): void {
-        EnrollmentStatusFeature::activate();
-
         $import = $createEnrollmentsImport();
 
         StudentEnrollmentImporter::test(import: $import)
@@ -85,8 +82,6 @@ describe('status', function () use ($createEnrollmentsImport): void {
     });
 
     it('leaves the `status` empty for an enrollment imported without one', function () use ($createEnrollmentsImport): void {
-        EnrollmentStatusFeature::activate();
-
         $import = $createEnrollmentsImport();
 
         StudentEnrollmentImporter::test(import: $import)

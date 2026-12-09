@@ -35,7 +35,6 @@
 */
 
 use AdvisingApp\StudentDataModel\Filament\Imports\EnrollmentImporter;
-use App\Features\EnrollmentStatusFeature;
 use Filament\Actions\Imports\ImportColumn;
 
 describe('enrollment columns', function (): void {
@@ -45,16 +44,7 @@ describe('enrollment columns', function (): void {
     });
 
     it('includes the `status` column', function (): void {
-        EnrollmentStatusFeature::activate();
-
         expect(collect(EnrollmentImporter::getEnrollmentColumns())->map(fn (ImportColumn $column): string => $column->getName()))
             ->toContain('status');
-    });
-
-    it('does not include the `status` column when `EnrollmentStatusFeature` is inactive', function (): void {
-        EnrollmentStatusFeature::deactivate();
-
-        expect(collect(EnrollmentImporter::getEnrollmentColumns())->map(fn (ImportColumn $column): string => $column->getName()))
-            ->not->toContain('status');
     });
 });

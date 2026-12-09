@@ -1,0 +1,221 @@
+<?php
+
+/*
+<COPYRIGHT>
+
+    Copyright © 2016-2026, Canyon GBS Inc. All rights reserved.
+
+    Advising App® is licensed under the Elastic License 2.0. For more details,
+    see https://github.com/canyongbs/advisingapp/blob/main/LICENSE.
+
+    Notice:
+
+    - You may not provide the software to third parties as a hosted or managed
+      service, where the service provides users with access to any substantial set of
+      the features or functionality of the software.
+    - You may not move, change, disable, or circumvent the license key functionality
+      in the software, and you may not remove or obscure any functionality in the
+      software that is protected by the license key.
+    - You may not alter, remove, or obscure any licensing, copyright, or other notices
+      of the licensor in the software. Any use of the licensor’s trademarks is subject
+      to applicable law.
+    - Canyon GBS Inc. respects the intellectual property rights of others and expects the
+      same in return. Canyon GBS® and Advising App® are registered trademarks of
+      Canyon GBS Inc., and we are committed to enforcing and protecting our trademarks
+      vigorously.
+    - The software solution, including services, infrastructure, and code, is offered as a
+      Software as a Service (SaaS) by Canyon GBS Inc.
+    - Use of this software implies agreement to the license terms and conditions as stated
+      in the Elastic License 2.0.
+
+    For more information or inquiries please visit our website at
+    https://www.canyongbs.com or contact us via email at legal@canyongbs.com.
+
+</COPYRIGHT>
+*/
+
+use AdvisingApp\Authorization\Enums\LicenseType;
+use AdvisingApp\Interaction\Enums\InteractableType;
+use AdvisingApp\Interaction\Filament\Resources\InteractionDrivers\InteractionDriverResource;
+use AdvisingApp\Interaction\Livewire\InteractionDriversTable;
+use AdvisingApp\Interaction\Models\Interaction;
+use AdvisingApp\Interaction\Models\InteractionDriver;
+use AdvisingApp\Interaction\Settings\InteractionManagementSettings;
+use App\Models\User;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\Testing\TestAction;
+use Livewire\Livewire;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\assertNotSoftDeleted;
+use function Pest\Laravel\assertSoftDeleted;
+use function Tests\asSuperAdmin;
+
+beforeEach(function (): void {
+    $settings = app(InteractionManagementSettings::class);
+    $settings->is_driver_enabled = true;
+    $settings->is_driver_required = true;
+    $settings->save();
+});
+
+it('is forbidden without the settings view permission', function (): void {
+    $user = User::factory()->licensed(LicenseType::cases())->create();
+
+    actingAs($user);
+
+    Livewire::test(InteractionDriversTable::class)
+        ->assertForbidden();
+
+    $user->givePermissionTo('settings.view-any');
+
+    Livewire::test(InteractionDriversTable::class)
+        ->assertSuccessful();
+});
+
+it('lists the drivers and filters them by interactable type', function (): void {
+    asSuperAdmin();
+
+    $studentDrivers = InteractionDriver::factory()->count(3)->create(['interactable_type' => InteractableType::Student]);
+    $prospectDrivers = InteractionDriver::factory()->count(3)->create(['interactable_type' => InteractableType::Prospect]);
+
+    Livewire::test(InteractionDriversTable::class)
+        ->assertCanSeeTableRecords($studentDrivers->merge($prospectDrivers))
+        ->filterTable('interactable_type', InteractableType::Student->value)
+        ->assertCanSeeTableRecords($studentDrivers)
+        ->assertCanNotSeeTableRecords($prospectDrivers)
+        ->filterTable('interactable_type', InteractableType::Prospect->value)
+        ->assertCanSeeTableRecords($prospectDrivers)
+        ->assertCanNotSeeTableRecords($studentDrivers);
+});
+
+it('hides the table when drivers are disabled', function (): void {
+    asSuperAdmin();
+
+    $settings = app(InteractionManagementSettings::class);
+    $settings->is_driver_enabled = false;
+    $settings->save();
+
+    $component = Livewire::test(InteractionDriversTable::class);
+
+    expect($component->viewData('isEnabled'))->toBeFalse();
+});
+
+it('shows the table when drivers are enabled', function (): void {
+    asSuperAdmin();
+
+    expect(Livewire::test(InteractionDriversTable::class)->viewData('isEnabled'))->toBeTrue();
+});
+
+describe('view-only user', function (): void {
+    beforeEach(function (): void {
+        $user = User::factory()->licensed(LicenseType::cases())->create();
+        $user->givePermissionTo('settings.view-any');
+
+        actingAs($user);
+    });
+
+    it('does not link the row to the edit page', function (): void {
+        $driver = InteractionDriver::factory()->create();
+
+        expect(Livewire::test(InteractionDriversTable::class)->instance()->getTable()->getRecordUrl($driver))->toBeNull();
+    });
+
+    it('cannot create or edit drivers', function (): void {
+        $driver = InteractionDriver::factory()->create();
+
+        Livewire::test(InteractionDriversTable::class)
+            ->assertActionHidden(TestAction::make('create')->table())
+            ->assertActionHidden(TestAction::make('edit')->table($driver));
+    });
+
+    it('cannot delete drivers in bulk', function (): void {
+        Livewire::test(InteractionDriversTable::class)
+            ->assertTableBulkActionHidden(DeleteBulkAction::class);
+    });
+
+    it('cannot change the settings', function (): void {
+        Livewire::test(InteractionDriversTable::class)
+            ->set('data.is_driver_enabled', false)
+            ->assertForbidden();
+
+        expect(app(InteractionManagementSettings::class)->is_driver_enabled)->toBeTrue();
+    });
+});
+
+describe('user who can create and update', function (): void {
+    beforeEach(function (): void {
+        $user = User::factory()->licensed(LicenseType::cases())->create();
+        $user->givePermissionTo(['settings.view-any', 'settings.create', 'settings.*.update']);
+
+        actingAs($user);
+    });
+
+    it('links the row to the edit page', function (): void {
+        $driver = InteractionDriver::factory()->create();
+
+        expect(Livewire::test(InteractionDriversTable::class)->instance()->getTable()->getRecordUrl($driver))
+            ->toBe(InteractionDriverResource::getUrl('edit', ['record' => $driver]));
+    });
+
+    it('links the create and edit actions to the resource pages', function (): void {
+        $driver = InteractionDriver::factory()->create();
+
+        Livewire::test(InteractionDriversTable::class)
+            ->assertActionVisible(TestAction::make('create')->table())
+            ->assertActionHasUrl(TestAction::make('create')->table(), InteractionDriverResource::getUrl('create'))
+            ->assertActionVisible(TestAction::make('edit')->table($driver))
+            ->assertActionHasUrl(TestAction::make('edit')->table($driver), InteractionDriverResource::getUrl('edit', ['record' => $driver]));
+    });
+
+    it('can change the settings', function (): void {
+        Livewire::test(InteractionDriversTable::class)
+            ->assertSchemaStateSet([
+                'is_driver_enabled' => true,
+                'is_driver_required' => true,
+            ], 'form')
+            ->set('data.is_driver_required', false);
+
+        $settings = app(InteractionManagementSettings::class);
+
+        expect($settings->is_driver_required)->toBeFalse()
+            ->and($settings->is_driver_enabled)->toBeTrue();
+    });
+});
+
+describe('user who can delete', function (): void {
+    beforeEach(function (): void {
+        $user = User::factory()->licensed(LicenseType::cases())->create();
+        $user->givePermissionTo(['settings.view-any', 'settings.*.delete']);
+
+        actingAs($user);
+    });
+
+    it('can see the delete bulk action', function (): void {
+        Livewire::test(InteractionDriversTable::class)
+            ->assertTableBulkActionVisible(DeleteBulkAction::class);
+    });
+
+    it('deletes the selected drivers', function (): void {
+        $drivers = InteractionDriver::factory()->count(2)->create();
+
+        Livewire::test(InteractionDriversTable::class)
+            ->callTableBulkAction(DeleteBulkAction::class, $drivers);
+
+        foreach ($drivers as $driver) {
+            assertSoftDeleted($driver);
+        }
+    });
+
+    it('skips drivers that are used by an interaction', function (): void {
+        $usedDriver = InteractionDriver::factory()->create();
+        $unusedDriver = InteractionDriver::factory()->create();
+
+        Interaction::factory()->for($usedDriver, 'driver')->create();
+
+        Livewire::test(InteractionDriversTable::class)
+            ->callTableBulkAction(DeleteBulkAction::class, [$usedDriver, $unusedDriver]);
+
+        assertSoftDeleted($unusedDriver);
+        assertNotSoftDeleted($usedDriver);
+    });
+});

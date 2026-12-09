@@ -34,6 +34,13 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Engagement\Http\Controllers\EngagementAttachmentDownloadController;
 use AdvisingApp\Engagement\Http\Controllers\EngagementFileDownloadController;
 
 Route::middleware(['web', 'auth'])->get('/file/{file}/download', EngagementFileDownloadController::class)->name('engagement-file-download');
+
+Route::middleware(['web', 'auth'])
+    ->get('/engagements/{engagement}/attachments/{media:uuid}/download', EngagementAttachmentDownloadController::class)
+    // Attachments can belong to the engagement's batch rather than the engagement, so the controller checks ownership.
+    ->withoutScopedBindings()
+    ->name('engagement-attachment-download');

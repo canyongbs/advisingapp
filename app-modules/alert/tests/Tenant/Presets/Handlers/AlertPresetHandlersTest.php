@@ -55,9 +55,7 @@ use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\StudentDataModel\Models\Term;
-use App\Features\EnrollmentStatusFeature;
 use App\Features\ExcludeUnfinishedCourseEnrollmentsFeature;
-use App\Features\MatchedEnrolledTermsFeature;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -783,38 +781,6 @@ it('counts the matched terms of new students, otherwise their semester codes', f
             $studentWithOneTermOfCodes->sisid,
             $studentWithOnlySisTermId->sisid,
         ]);
-});
-
-it('counts the semester codes of new students when the feature is inactive', function (): void {
-    MatchedEnrolledTermsFeature::deactivate();
-
-    $config = NewStudentAlertConfiguration::factory()->create(['number_of_semesters' => 1]);
-
-    $alertConfig = AlertConfiguration::factory()
-        ->state([
-            'preset' => AlertPreset::NewStudent,
-            'configuration_id' => $config->id,
-            'configuration_type' => $config->getMorphClass(),
-        ])
-        ->enabled()
-        ->create();
-
-    $term = Term::factory()->create();
-
-    $studentWithOneTermOfCodes = Student::factory()->create();
-    Enrollment::factory()->for($studentWithOneTermOfCodes, 'student')->create(['sis_term_id' => $term->sis_term_id, 'semester_code' => '4201']);
-    Enrollment::factory()->for($studentWithOneTermOfCodes, 'student')->create(['sis_term_id' => $term->sis_term_id, 'semester_code' => '4202']);
-
-    $studentWithOnlySisTermId = Student::factory()->create();
-    Enrollment::factory()->for($studentWithOnlySisTermId, 'student')->create(['sis_term_id' => $term->sis_term_id, 'semester_code' => null]);
-
-    $studentWithOneSemesterCode = Student::factory()->create();
-    Enrollment::factory()->for($studentWithOneSemesterCode, 'student')->create(['semester_code' => '4201']);
-
-    app(GenerateStudentAlertsView::class)->execute();
-
-    expect(StudentAlert::query()->where('alert_configuration_id', $alertConfig->getKey())->pluck('sisid')->all())
-        ->toBe([$studentWithOneSemesterCode->sisid]);
 });
 
 it('regenerates view correctly when execute is called multiple times', function (): void {
@@ -1591,8 +1557,6 @@ describe('enrollment statuses', function (): void {
     };
 
     it('does not count enrollments in the excluded statuses, ignoring case (LowEarnedCreditPercentageHandler)', function () use ($createStudentWithSecondEnrollmentStatus, $createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         $alertConfig = $createLowEarnedCreditPercentageAlert(['Dropped']);
 
         $studentWithExcludedEnrollment = $createStudentWithSecondEnrollmentStatus('DROPPED');
@@ -1615,24 +1579,7 @@ describe('enrollment statuses', function (): void {
     });
 
     it('counts enrollments in every status when none are excluded (LowEarnedCreditPercentageHandler)', function () use ($createStudentWithSecondEnrollmentStatus, $createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         $alertConfig = $createLowEarnedCreditPercentageAlert([]);
-
-        $student = $createStudentWithSecondEnrollmentStatus('Dropped');
-
-        app(GenerateStudentAlertsView::class)->execute();
-
-        assertDatabaseHas('student_alerts', [
-            'sisid' => $student->sisid,
-            'alert_configuration_id' => $alertConfig->id,
-        ]);
-    });
-
-    it('counts enrollments in the excluded statuses when `EnrollmentStatusFeature` is inactive (LowEarnedCreditPercentageHandler)', function () use ($createStudentWithSecondEnrollmentStatus, $createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::deactivate();
-
-        $alertConfig = $createLowEarnedCreditPercentageAlert(['Dropped']);
 
         $student = $createStudentWithSecondEnrollmentStatus('Dropped');
 
@@ -1695,18 +1642,6 @@ describe('enrollment statuses', function (): void {
 
     it('only counts enrollments with a W grade as withdrawals when no withdrawal statuses are selected (CourseWithdrawalPresetHandler)', function () use ($createWithdrawalAlert, $createStudentWithEnrollments): void {
         $createWithdrawalAlert(AlertPreset::CourseWithdrawal, []);
-
-        $student = $createStudentWithEnrollments(['crse_grade_off' => null, 'status' => 'Withdrawn']);
-
-        app(GenerateStudentAlertsView::class)->execute();
-
-        expect(StudentAlert::where('sisid', $student->sisid)->exists())->toBeFalse();
-    });
-
-    it('only counts enrollments with a W grade as withdrawals when `EnrollmentStatusFeature` is inactive (CourseWithdrawalPresetHandler)', function () use ($createWithdrawalAlert, $createStudentWithEnrollments): void {
-        EnrollmentStatusFeature::deactivate();
-
-        $createWithdrawalAlert(AlertPreset::CourseWithdrawal, ['Withdrawn']);
 
         $student = $createStudentWithEnrollments(['crse_grade_off' => null, 'status' => 'Withdrawn']);
 

@@ -39,6 +39,8 @@ use AdvisingApp\Notification\Models\EmailMessage;
 use AdvisingApp\Notification\Notifications\Messages\MailMessage;
 use App\Models\Tenant;
 use App\Models\User;
+use Aws\MockHandler;
+use Aws\Result;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Events\MessageSent;
@@ -97,6 +99,34 @@ it('X-SES-CONFIGURATION-SET is not present if mail.mailers.ses.configuration_set
     Event::assertDispatched(
         fn (MessageSent $event): bool => is_null($event->message->getHeaders()->get('X-SES-CONFIGURATION-SET'))
     );
+});
+
+it('sends through the SES v2 API with the configuration set and message tags headers', function (): void {
+    $settings = app(SesSettings::class);
+    $settings->configuration_set = 'test';
+    $settings->save();
+
+    $aws = new MockHandler([new Result(['MessageId' => 'test-message-id'])]);
+
+    config([
+        'mail.default' => 'ses',
+        'mail.mailers.ses.handler' => $aws,
+        'services.ses.key' => 'key',
+        'services.ses.secret' => 'secret',
+    ]);
+
+    User::factory()->create()->notify(new TestEmailNotification());
+
+    expect($aws->count())->toBe(0);
+
+    $command = $aws->getLastCommand();
+
+    // Long headers are folded across lines in the raw MIME message, so unfold them before matching.
+    $rawMessage = str_replace("\r\n ", ' ', $command['Content']['Raw']['Data']);
+
+    expect($command->getName())->toBe('SendEmail')
+        ->and($rawMessage)->toContain('X-SES-CONFIGURATION-SET: test')
+        ->and($rawMessage)->toContain(sprintf('X-SES-MESSAGE-TAGS: app_message_id=%s, tenant_id=%s', EmailMessage::first()->getKey(), Tenant::current()->getKey()));
 });
 
 class TestEmailNotification extends Notification implements ShouldQueue

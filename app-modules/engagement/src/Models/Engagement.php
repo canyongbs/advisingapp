@@ -37,8 +37,10 @@
 namespace AdvisingApp\Engagement\Models;
 
 use AdvisingApp\Audit\Models\Concerns\Auditable as AuditableTrait;
+use AdvisingApp\Campaign\Models\CampaignAction;
 use AdvisingApp\Engagement\Database\Factories\EngagementFactory;
 use AdvisingApp\Engagement\Models\Concerns\EngagementFileAttachmentProvider;
+use AdvisingApp\Engagement\Models\Concerns\HasEmailAttachments;
 use AdvisingApp\Engagement\Models\Contracts\HasDeliveryMethod;
 use AdvisingApp\Engagement\Observers\EngagementObserver;
 use AdvisingApp\Notification\Enums\EmailType;
@@ -61,6 +63,8 @@ use AdvisingApp\StudentDataModel\Models\StudentPhoneNumber;
 use AdvisingApp\Timeline\Models\Contracts\ProvidesATimeline;
 use AdvisingApp\Timeline\Models\Timeline;
 use AdvisingApp\Timeline\Timelines\EngagementTimeline;
+use AdvisingApp\Workflow\Models\WorkflowEngagementEmailDetails;
+use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use App\Models\User;
 use CanyonGBS\Common\Parser\Parser;
@@ -72,6 +76,7 @@ use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -83,6 +88,7 @@ use League\HTMLToMarkdown\HtmlConverter;
 use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Collections\MediaCollection;
 use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
 
 /**
@@ -100,6 +106,7 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
     use UsesTenantConnection;
     use AuditableTrait;
     use BelongsToEducatable;
+    use HasEmailAttachments;
 
     /** @use InteractsWithMedia<Media> */
     use InteractsWithMedia;
@@ -264,6 +271,19 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
         return $this->engagementBatch();
     }
 
+    /**
+     * The shared files of a campaign or workflow step that this engagement was sent with.
+     *
+     * @return BelongsToMany<Media, $this, EngagementSentAttachment>
+     */
+    public function sentAttachments(): BelongsToMany
+    {
+        return $this->belongsToMany(Media::class, 'engagement_sent_attachments')
+            ->using(EngagementSentAttachment::class)
+            ->withTimestamps()
+            ->orderBy((new Media())->qualifyColumn('order_column'));
+    }
+
     public function scopeIsNotPartOfABatch(Builder $query): void
     {
         $query->whereNull('engagement_batch_id');
@@ -365,6 +385,33 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
     public function getDeliveryMethod(): NotificationChannel
     {
         return $this->channel;
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->registerEmailAttachmentsMediaCollection();
+    }
+
+    /**
+     * Engagements sent as part of a batch share that batch's single copy of the attachments. Campaign and workflow
+     * steps can be edited while they keep sending, so their engagements read the step files recorded when each was
+     * sent instead of the step's current files.
+     *
+     * @return MediaCollection<int, Media>
+     */
+    public function getAttachments(): MediaCollection
+    {
+        if ($this->batch) {
+            return $this->batch->getMedia('attachments');
+        }
+
+        if (in_array($this->source_type, [(new CampaignAction())->getMorphClass(), (new WorkflowEngagementEmailDetails())->getMorphClass()], strict: true)) {
+            return EmailAttachmentsFeature::active()
+                ? new MediaCollection($this->sentAttachments->all())
+                : new MediaCollection();
+        }
+
+        return $this->getMedia('attachments');
     }
 
     public function setUpRichContent(): void

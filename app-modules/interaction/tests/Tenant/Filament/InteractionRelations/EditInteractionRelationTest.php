@@ -36,6 +36,8 @@
 
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Interaction\Enums\InteractableType;
+use AdvisingApp\Interaction\Enums\InteractionManagementTab;
+use AdvisingApp\Interaction\Filament\Pages\InteractionManagement;
 use AdvisingApp\Interaction\Filament\Resources\InteractionRelations\InteractionRelationResource;
 use AdvisingApp\Interaction\Filament\Resources\InteractionRelations\Pages\EditInteractionRelation;
 use AdvisingApp\Interaction\Models\Interaction;
@@ -44,6 +46,7 @@ use App\Models\User;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\assertSoftDeleted;
 use function Tests\asSuperAdmin;
 
 test('EditInteractionRelation is gated with proper access control', function (): void {
@@ -116,4 +119,16 @@ test('it can change only the casing of its own name', function (): void {
         ->assertHasNoFormErrors();
 
     expect($interactionRelation->refresh()->name)->toBe('PHONE');
+});
+
+test('it redirects back to the relations tab after deleting', function (): void {
+    asSuperAdmin();
+
+    $interactionRelation = InteractionRelation::factory()->create();
+
+    Livewire::test(EditInteractionRelation::class, ['record' => $interactionRelation->getKey()])
+        ->callAction('delete')
+        ->assertRedirect(InteractionManagement::getUrl(['tab' => InteractionManagementTab::Relations->value]));
+
+    assertSoftDeleted($interactionRelation);
 });

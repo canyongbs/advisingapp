@@ -37,7 +37,6 @@
 namespace AdvisingApp\Alert\Filament\Forms\Components;
 
 use AdvisingApp\StudentDataModel\Models\Enrollment;
-use App\Features\EnrollmentStatusFeature;
 use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\StateCasts\OptionsArrayStateCast;
@@ -69,7 +68,6 @@ class EnrollmentStatusesSelect
                 },
             ])
             ->dehydrateStateUsing(fn (?array $state): array => array_values($state ?? []))
-            ->visible(fn (): bool => EnrollmentStatusFeature::active())
             ->columnSpanFull();
     }
 

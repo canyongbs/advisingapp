@@ -37,6 +37,7 @@
 namespace AdvisingApp\Engagement\Models;
 
 use AdvisingApp\Engagement\Database\Factories\EngagementBatchFactory;
+use AdvisingApp\Engagement\Models\Concerns\HasEmailAttachments;
 use AdvisingApp\Engagement\Models\Concerns\HasManyEngagements;
 use AdvisingApp\Engagement\Observers\EngagementBatchObserver;
 use AdvisingApp\Notification\Enums\EmailType;
@@ -69,6 +70,7 @@ class EngagementBatch extends Model implements HasMedia, HasRichContent
     use HasVersion4Uuids;
     use UsesTenantConnection;
     use HasManyEngagements;
+    use HasEmailAttachments;
 
     /** @use InteractsWithMedia<Media> */
     use InteractsWithMedia;
@@ -104,6 +106,11 @@ class EngagementBatch extends Model implements HasMedia, HasRichContent
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->registerEmailAttachmentsMediaCollection();
     }
 
     public function setUpRichContent(): void

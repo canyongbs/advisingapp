@@ -45,8 +45,13 @@ use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Filament\Resources\Students\Pages\ViewStudent;
 use AdvisingApp\StudentDataModel\Filament\Resources\Students\RelationManagers\EngagementsRelationManager;
 use AdvisingApp\StudentDataModel\Models\Student;
+use App\Features\EmailAttachmentsFeature;
+use Filament\Actions\Testing\TestAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Filters\SelectFilter;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -241,4 +246,44 @@ it('lists message events newest first, breaking ties by id', function (string $o
         ->mountTableAction(ViewAction::class, $engagement->timelineRecord)
         ->assertSchemaComponentStateSet('message_events.0.type', 'Delivery', 'mountedActionSchema0')
         ->assertSchemaComponentStateSet('message_events.1.type', 'Send', 'mountedActionSchema0');
+})->with('messages tab owners');
+
+it('displays the email header in the message slide-over', function (string $ownerType, string $pageClass) use ($createMessagesTabOwner, $actingAsUserWithMessagesTabAccess): void {
+    EmailAttachmentsFeature::activate();
+
+    Storage::fake('s3');
+
+    $owner = $createMessagesTabOwner($ownerType);
+
+    $actingAsUserWithMessagesTabAccess($owner);
+
+    $engagement = Engagement::factory()
+        ->email()
+        ->create([
+            'recipient_id' => $owner->getKey(),
+            'recipient_type' => $owner->getMorphClass(),
+            'recipient_route' => 'recipient@example.com',
+        ]);
+
+    EmailMessage::factory()->for($engagement, 'related')->create([
+        'content' => ['from' => ['address' => 'advising@mail.advising.app', 'name' => 'Advising Office']],
+    ]);
+
+    $engagement->addMedia(UploadedFile::fake()->createWithContent('Orientation Guide.pdf', 'guide'))
+        ->usingFileName('a1b2c3.pdf')
+        ->usingName('Orientation Guide')
+        ->toMediaCollection('attachments');
+
+    $label = Str::ucfirst($owner::getLabel());
+
+    Livewire::test(EngagementsRelationManager::class, [
+        'ownerRecord' => $owner,
+        'pageClass' => $pageClass,
+    ])
+        ->mountAction(TestAction::make(ViewAction::class)->table($engagement->timelineRecord))
+        ->assertSchemaComponentStateSet('header.from', 'Advising Office <advising@mail.advising.app>', 'mountedActionSchema0')
+        ->assertSchemaComponentStateSet('header.created_by', $engagement->user->name, 'mountedActionSchema0')
+        ->assertSchemaComponentStateSet('header.to', "{$owner->display_name} <recipient@example.com> ({$label})", 'mountedActionSchema0')
+        ->assertSchemaComponentStateSet('header.attachments', $engagement->getAttachments()->all(), 'mountedActionSchema0')
+        ->assertSchemaComponentVisible('header.subject', 'mountedActionSchema0');
 })->with('messages tab owners');

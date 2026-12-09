@@ -36,6 +36,7 @@
 
 use AdvisingApp\Engagement\Enums\EngagementResponseType;
 use AdvisingApp\Engagement\Models\Engagement;
+use AdvisingApp\Engagement\Models\EngagementBatch;
 use AdvisingApp\Engagement\Models\EngagementResponse;
 use AdvisingApp\Engagement\Notifications\EngagementNotification;
 use AdvisingApp\Engagement\Settings\EngagementSettings;
@@ -49,6 +50,8 @@ use AdvisingApp\StudentDataModel\Models\Student;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Settings\NotificationSettings;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 it('getEmailType returns the engagement email_type value', function (): void {
     $engagement = Engagement::factory()
@@ -110,6 +113,87 @@ it('creates an EmailMessage with email_type transactional when engagement is tra
 
     expect($emailMessage)->not->toBeNull()
         ->and($emailMessage->email_type)->toBe(EmailType::Transactional);
+});
+
+it('attaches the engagement files under their uploaded names', function (): void {
+    Storage::fake('s3');
+
+    $engagement = Engagement::factory()
+        ->forProspect()
+        ->email()
+        ->create();
+
+    $engagement->addMedia(UploadedFile::fake()->createWithContent('Quarterly Report.txt', 'Quarterly report'))
+        ->usingFileName('a1b2c3.txt')
+        ->usingName('Quarterly Report')
+        ->toMediaCollection('attachments');
+
+    $engagement->addMedia(UploadedFile::fake()->createWithContent('Agenda.csv', "item,time\nintro,10"))
+        ->usingFileName('d4e5f6.csv')
+        ->usingName('Agenda')
+        ->toMediaCollection('attachments');
+
+    $mailMessage = (new EngagementNotification($engagement->refresh()))->toMail($engagement->recipient);
+
+    expect($mailMessage->rawAttachments)->toHaveCount(2)
+        ->and(array_column($mailMessage->rawAttachments, 'name'))->toBe(['Quarterly Report.txt', 'Agenda.csv'])
+        ->and(array_column($mailMessage->rawAttachments, 'data'))->toBe(['Quarterly report', "item,time\nintro,10"]);
+});
+
+it('attaches the batch files to an engagement sent as part of a batch', function (): void {
+    Storage::fake('s3');
+
+    $engagementBatch = EngagementBatch::factory()->create();
+
+    $engagementBatch->addMedia(UploadedFile::fake()->createWithContent('Orientation Guide.pdf', 'guide'))
+        ->usingName('Orientation Guide')
+        ->toMediaCollection('attachments');
+
+    $engagement = Engagement::factory()
+        ->forProspect()
+        ->email()
+        ->for($engagementBatch)
+        ->create();
+
+    $mailMessage = (new EngagementNotification($engagement->refresh()))->toMail($engagement->recipient);
+
+    expect(array_column($mailMessage->rawAttachments, 'name'))->toBe(['Orientation Guide.pdf'])
+        ->and(array_column($mailMessage->rawAttachments, 'data'))->toBe(['guide']);
+});
+
+it('does not attach files when the engagement has none', function (): void {
+    $engagement = Engagement::factory()
+        ->forProspect()
+        ->email()
+        ->create();
+
+    $mailMessage = (new EngagementNotification($engagement))->toMail($engagement->recipient);
+
+    expect($mailMessage->rawAttachments)->toBeEmpty();
+});
+
+it('records the engagement user as the sender name when dynamic engagements are enabled', function (): void {
+    $engagementSettings = app(EngagementSettings::class);
+    $engagementSettings->are_dynamic_engagements_enabled = true;
+    $engagementSettings->save();
+
+    $prospect = Prospect::factory()->create();
+
+    $engagement = Engagement::factory()
+        ->forProspect()
+        ->email()
+        ->for(User::factory()->state(['name' => 'Case Manager']))
+        ->create([
+            'recipient_id' => $prospect->getKey(),
+            'recipient_type' => $prospect->getMorphClass(),
+        ]);
+
+    $prospect->notify(new EngagementNotification($engagement));
+
+    expect(EmailMessage::sole()->content['from'])->toEqual([
+        'address' => config('mail.from.address'),
+        'name' => 'Case Manager',
+    ]);
 });
 
 it('uses the notification settings from name when dynamic engagements are disabled', function (): void {
