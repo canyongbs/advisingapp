@@ -42,6 +42,7 @@ use AdvisingApp\Campaign\Filament\Resources\Campaigns\RelationManagers\CampaignA
 use AdvisingApp\Campaign\Models\Campaign;
 use AdvisingApp\Campaign\Models\CampaignAction;
 use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
+use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Group\Models\Group;
 use AdvisingApp\Notification\Enums\NotificationChannel;
 use App\Features\EmailAttachmentsFeature;
@@ -134,6 +135,50 @@ it('names the attachments of an email journey step before the campaign is create
             'actions.step-one.data.attachments',
             checkComponentUsing: fn (EngagementAttachmentsInput $component): bool => $component->getFileNames() === ['Orientation Guide.pdf', 'Campus Map.png'],
         );
+});
+
+it('copies the attachments of a loaded email template to an email journey step once', function () use ($tiptapDoc): void {
+    EmailAttachmentsFeature::activate();
+
+    $group = Group::factory()->student()->create(['user_id' => auth()->id()]);
+
+    $template = EmailTemplate::factory()->create();
+
+    $templateAttachment = $template->addMedia(UploadedFile::fake()->createWithContent('Orientation Guide.pdf', 'guide'))
+        ->usingName('Orientation Guide')
+        ->toMediaCollection('attachments');
+
+    Livewire::test(CreateCampaign::class)
+        ->fillForm([
+            'name' => 'Orientation Outreach',
+            'segment_id' => $group->getKey(),
+            'actions' => [
+                'step-one' => [
+                    'type' => CampaignActionType::BulkEngagementEmail->value,
+                    'data' => [
+                        'channel' => NotificationChannel::Email->value,
+                        'email_type' => 'transactional',
+                        'subject' => $tiptapDoc('Welcome'),
+                        'body' => $tiptapDoc('See the attached guide.'),
+                        'input_type' => 'fixed',
+                        'execute_at' => now()->addDay()->toDateTimeString(),
+                    ],
+                ],
+            ],
+        ])
+        ->fillForm([
+            'actions.step-one.data.attachments' => [
+                $templateAttachment->uuid => $templateAttachment->uuid,
+            ],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $action = CampaignAction::sole();
+
+    expect($action->getMedia('attachments')->map(fn (Media $media): string => $media->getDownloadFilename())->all())
+        ->toBe(['Orientation Guide.pdf'])
+        ->and($template->refresh()->getMedia('attachments')->pluck('uuid')->all())->toBe([$templateAttachment->uuid]);
 });
 
 it('adds attachments to an email journey step when it is edited', function () use ($tiptapDoc): void {

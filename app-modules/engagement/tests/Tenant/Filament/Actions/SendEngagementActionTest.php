@@ -34,6 +34,9 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
+use AdvisingApp\Engagement\Models\EmailTemplate;
+use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\IntegrationTwilio\Settings\TwilioSettings;
 use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\StudentDataModel\Filament\Resources\Students\Pages\ViewStudent;
@@ -43,6 +46,7 @@ use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\StudentDataModel\Models\StudentPhoneNumber;
 use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -310,5 +314,122 @@ describe('attachments', function (): void {
 
         expect($student->engagements()->count())->toBe(1)
             ->and($student->engagements()->first()->getAttachments())->toBeEmpty();
+    });
+
+    it('adds the template attachments when a template is loaded, and copies them to the email when it is sent', function (): void {
+        EmailAttachmentsFeature::activate();
+
+        $student = Student::factory()->create();
+
+        $template = EmailTemplate::factory()->create();
+
+        $templateAttachment = $template->addMedia(UploadedFile::fake()->createWithContent('Orientation Guide.pdf', 'guide'))
+            ->usingName('Orientation Guide')
+            ->toMediaCollection('attachments');
+
+        $loadTemplate = TestAction::make('loadEmailTemplate')->schemaComponent('emailBody', schema: 'mountedActionSchema0');
+
+        Livewire::test(ViewStudent::class, [
+            'record' => $student->getKey(),
+        ])
+            ->mountAction('engage')
+            ->fillForm([
+                'channel' => NotificationChannel::Email->value,
+                'recipient_route_id' => $student->primaryEmailAddress?->getKey(),
+                'subject' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Subject']]]]],
+                'attachments' => [
+                    UploadedFile::fake()->createWithContent('Agenda.csv', "item,time\nintro,10"),
+                ],
+            ])
+            ->mountAction($loadTemplate)
+            ->fillForm(['emailTemplate' => $template->getKey()])
+            ->callMountedAction()
+            // The uploader is told to reload, and lists the unsaved upload alongside the template's file.
+            ->assertDispatched(EngagementAttachmentsInput::FILES_ADDED_EVENT)
+            ->assertSchemaComponentExists(
+                'attachments',
+                'mountedActionSchema0',
+                checkComponentUsing: fn (EngagementAttachmentsInput $component): bool => collect($component->getUploadedFiles())->pluck('name')->all() === ['Agenda.csv', 'Orientation Guide.pdf'],
+            )
+            // Loading the same template again does not add its files twice.
+            ->mountAction($loadTemplate)
+            ->fillForm(['emailTemplate' => $template->getKey()])
+            ->callMountedAction()
+            ->callMountedAction()
+            ->assertHasNoFormErrors();
+
+        $engagement = $student->engagements()->sole();
+
+        expect($engagement->getAttachments()->map(fn (Media $media): string => $media->getDownloadFilename())->all())
+            ->toEqualCanonicalizing(['Agenda.csv', 'Orientation Guide.pdf'])
+            ->and($engagement->getAttachments()->pluck('model_type')->unique()->all())->toBe([$engagement->getMorphClass()])
+            ->and($template->refresh()->getMedia('attachments')->pluck('uuid')->all())->toBe([$templateAttachment->uuid]);
+    });
+
+    it('counts the template attachments towards the 25 MB total', function () use ($sendEmail): void {
+        EmailAttachmentsFeature::activate();
+
+        $student = Student::factory()->create();
+
+        $templateAttachment = EmailTemplate::factory()->create()
+            ->addMedia(UploadedFile::fake()->createWithContent('First.txt', 'first'))
+            ->toMediaCollection('attachments');
+
+        $templateAttachment->update(['size' => 13 * 1024 * 1024]);
+
+        $sendEmail($student, [
+            $templateAttachment->uuid => $templateAttachment->uuid,
+            UploadedFile::fake()->create('Second.pdf', 13 * 1024, 'application/pdf'),
+        ])->assertHasFormErrors(['attachments']);
+
+        expect($student->engagements()->count())->toBe(0);
+    });
+
+    it('does not copy a submitted file that is not an email template attachment', function () use ($sendEmail): void {
+        EmailAttachmentsFeature::activate();
+
+        $student = Student::factory()->create();
+
+        $otherEngagementAttachment = Engagement::factory()->email()->create()
+            ->addMedia(UploadedFile::fake()->createWithContent('Private Notes.txt', 'private'))
+            ->toMediaCollection('attachments');
+
+        $templateInlineImage = EmailTemplate::factory()->create()
+            ->addMedia(UploadedFile::fake()->image('inline.png'))
+            ->toMediaCollection('content');
+
+        $sendEmail($student, [
+            $otherEngagementAttachment->uuid => $otherEngagementAttachment->uuid,
+            $templateInlineImage->uuid => $templateInlineImage->uuid,
+        ])->assertHasNoFormErrors();
+
+        expect($student->engagements()->sole()->getAttachments())->toBeEmpty();
+    });
+
+    it('does not copy an email template attachment into the body as an image', function (): void {
+        EmailAttachmentsFeature::activate();
+        Storage::fake('s3-public');
+
+        $student = Student::factory()->create();
+
+        $templateAttachment = EmailTemplate::factory()->create()
+            ->addMedia(UploadedFile::fake()->image('Campus Map.png'))
+            ->toMediaCollection('attachments');
+
+        Livewire::test(ViewStudent::class, [
+            'record' => $student->getKey(),
+        ])
+            ->mountAction('engage')
+            ->fillForm([
+                'channel' => NotificationChannel::Email->value,
+                'recipient_route_id' => $student->primaryEmailAddress?->getKey(),
+                'subject' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Subject']]]]],
+                'body' => ['type' => 'doc', 'content' => [['type' => 'image', 'attrs' => ['id' => $templateAttachment->uuid]]]],
+            ])
+            ->callMountedAction()
+            ->assertHasNoFormErrors();
+
+        expect($student->engagements()->sole()->getMedia('body'))->toBeEmpty()
+            ->and(Storage::disk('s3-public')->allFiles())->toBeEmpty();
     });
 });

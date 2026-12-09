@@ -107,6 +107,7 @@ class EngagementEmailBlock extends WorkflowActionBlock
                     return Media::query()
                         ->where('uuid', $file)
                         ->where('model_type', (new EmailTemplate())->getMorphClass())
+                        ->where('collection_name', 'content')
                         ->first()
                         ?->getUrl();
                 })
@@ -118,6 +119,7 @@ class EngagementEmailBlock extends WorkflowActionBlock
                     return Media::query()
                         ->where('uuid', $file)
                         ->where('model_type', (new EmailTemplate())->getMorphClass())
+                        ->where('collection_name', 'content')
                         ->first()
                         ?->copy($record, 'body', 's3-public')
                         ->uuid;

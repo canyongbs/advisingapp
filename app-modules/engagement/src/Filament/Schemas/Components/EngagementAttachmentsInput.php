@@ -36,16 +36,23 @@
 
 namespace AdvisingApp\Engagement\Filament\Schemas\Components;
 
+use AdvisingApp\Engagement\Models\EmailTemplate;
 use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use Closure;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
+use Filament\Support\Components\Attributes\Exposed;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Js;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Renderless;
+use Livewire\Facades\GenerateSignedUploadUrlFacade;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use LogicException;
 use Spatie\MediaLibrary\HasMedia;
+use Throwable;
 
 class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
 {
@@ -54,6 +61,8 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
      * the attachments to 25 MB leaves room for the encoding, the body and the headers.
      */
     public const int MAX_TOTAL_SIZE_IN_KILOBYTES = 25 * 1024;
+
+    public const string FILES_ADDED_EVENT = 'engagement-attachments-added';
 
     protected function setUp(): void
     {
@@ -87,15 +96,62 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
         $this->visible(fn (): bool => EmailAttachmentsFeature::active());
         $this->columnSpanFull();
 
+        // Filament's uploader does not reload its files while it holds an upload that has not been saved, so files
+        // added on the server, such as a loaded template's, are reloaded when this event names the field. The reload
+        // waits while a file is uploading, as Filament does, so the list is not replaced before that file is in the
+        // state. `getFiles()`, `pond`, `shouldUpdateState` and `isProcessingFiles` belong to Filament's
+        // `fileUploadFormComponent` Alpine component.
+        $this->extraAlpineAttributes(function (EngagementAttachmentsInput $component): array {
+            $statePath = Js::from($component->getStatePath());
+
+            return [
+                'x-on:' . static::FILES_ADDED_EVENT . '.window' => <<<JS
+                    if (\$event.detail.statePath !== {$statePath}) { return }
+                    const isUploading = () => (! shouldUpdateState) || isProcessingFiles
+                    const reload = async () => {
+                        if (! pond) { return }
+                        if (isUploading()) { setTimeout(reload, 250); return }
+                        const files = await getFiles()
+                        if (! pond) { return }
+                        if (isUploading()) { setTimeout(reload, 250); return }
+                        pond.files = files
+                    }
+                    reload()
+                    JS,
+            ];
+        });
+
         // Campaign and workflow steps save their relationships twice when they are created. Keying the saved files
         // by media UUID, as when existing media is loaded, stops the second save deleting them as abandoned.
         $this->saveRelationshipsUsing(static function (EngagementAttachmentsInput $component): void {
             $component->deleteAbandonedFiles();
+            $component->copyEmailTemplateAttachments();
             $component->saveUploadedFiles();
 
             $uuids = array_filter(Arr::wrap($component->getRawState()), is_string(...));
 
             $component->rawState(array_combine($uuids, $uuids));
+        });
+
+        $this->getUploadedFileUsing(static function (EngagementAttachmentsInput $component, string $file): ?array {
+            $media = $component->findAttachment($file);
+
+            if (! $media) {
+                return null;
+            }
+
+            try {
+                $url = $media->getTemporaryUrl(now()->addMinutes(30)->endOfHour());
+            } catch (Throwable) {
+                $url = null;
+            }
+
+            return [
+                'name' => $media->getDownloadFilename(),
+                'size' => $media->size,
+                'type' => $media->mime_type,
+                'url' => $url,
+            ];
         });
     }
 
@@ -105,22 +161,76 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
     }
 
     /**
-     * A file the form already holds is one of the record's own attachments. Nothing else can be referenced, whatever
-     * UUID is submitted.
+     * Filament leaves uploads that have not been saved out, so reloading the files would drop them from the list.
+     *
+     * @return array<array{name: string, size: int, type: string, url: string, openableUrl?: string, downloadableUrl?: string} | null> | null
+     */
+    #[Exposed]
+    #[Renderless]
+    public function getUploadedFiles(): ?array
+    {
+        $uploadedFiles = parent::getUploadedFiles() ?? [];
+
+        foreach (Arr::wrap($this->getRawState()) as $key => $file) {
+            if (! $file instanceof TemporaryUploadedFile) {
+                continue;
+            }
+
+            $uploadedFiles[$key] = [
+                'name' => $file->getClientOriginalName(),
+                'size' => (int) $file->getSize(),
+                'type' => (string) $file->getMimeType(),
+                'url' => GenerateSignedUploadUrlFacade::signedRoute('livewire.preview-file', now()->addMinutes(30)->endOfHour(), ['filename' => $file->getFilename()]),
+            ];
+        }
+
+        return $uploadedFiles;
+    }
+
+    /**
+     * Adds an email template's attachments to the files, skipping any that are already there. They are copied to
+     * the record when it is saved, so later changes to the template do not affect it.
+     */
+    public function addEmailTemplateAttachments(EmailTemplate $emailTemplate): void
+    {
+        $files = Arr::wrap($this->getRawState());
+
+        foreach ($emailTemplate->getMedia('attachments') as $attachment) {
+            if (in_array($attachment->uuid, $files, strict: true)) {
+                continue;
+            }
+
+            $files[$attachment->uuid] = $attachment->uuid;
+        }
+
+        $this->rawState($files);
+
+        $this->getLivewire()->dispatch(static::FILES_ADDED_EVENT, statePath: $this->getStatePath());
+    }
+
+    /**
+     * A file the form already holds is either one of the record's own attachments or, once a template has been
+     * loaded, one of an email template's attachments. Nothing else can be referenced, whatever UUID is submitted.
      */
     public function findAttachment(string $uuid): ?Media
     {
         $record = $this->getRecord();
 
-        if ((! $record instanceof Model) || (! Str::isUuid($uuid))) {
+        if (! Str::isUuid($uuid)) {
             return null;
         }
 
         return Media::query()
             ->where('uuid', $uuid)
             ->where('collection_name', $this->getCollection())
-            ->where('model_type', $record->getMorphClass())
-            ->where('model_id', $record->getKey())
+            ->where(fn (Builder $query) => $query
+                ->where('model_type', (new EmailTemplate())->getMorphClass())
+                ->when(
+                    $record instanceof Model,
+                    fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query
+                        ->where('model_type', $record->getMorphClass())
+                        ->where('model_id', $record->getKey())),
+                ))
             ->first();
     }
 
@@ -167,5 +277,37 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
                 $fail('The file attachments must not be larger than ' . (static::MAX_TOTAL_SIZE_IN_KILOBYTES / 1024) . ' MB in total.');
             },
         ];
+    }
+
+    protected function copyEmailTemplateAttachments(): void
+    {
+        $record = $this->getRecord();
+
+        if (! $record instanceof HasMedia) {
+            return;
+        }
+
+        $emailTemplateMorphClass = (new EmailTemplate())->getMorphClass();
+
+        $files = [];
+
+        foreach (Arr::wrap($this->getRawState()) as $key => $file) {
+            $attachment = is_string($file) ? $this->findAttachment($file) : null;
+
+            $isAnotherEmailTemplatesAttachment = ($attachment?->model_type === $emailTemplateMorphClass)
+                && (! (($record instanceof EmailTemplate) && ($attachment->model_id === $record->getKey())));
+
+            if (! $isAnotherEmailTemplatesAttachment) {
+                $files[$key] = $file;
+
+                continue;
+            }
+
+            $copy = $attachment->copy($record, $this->getCollection(), $this->getDiskName());
+
+            $files[$copy->uuid] = $copy->uuid;
+        }
+
+        $this->rawState($files);
     }
 }
