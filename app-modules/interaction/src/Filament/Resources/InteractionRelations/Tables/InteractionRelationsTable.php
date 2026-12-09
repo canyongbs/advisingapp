@@ -34,34 +34,30 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Clusters;
+namespace AdvisingApp\Interaction\Filament\Resources\InteractionRelations\Tables;
 
-use AdvisingApp\Interaction\Filament\Resources\InteractionDrivers\InteractionDriverResource;
-use AdvisingApp\Interaction\Filament\Resources\InteractionInitiatives\InteractionInitiativeResource;
-use AdvisingApp\Interaction\Filament\Resources\InteractionOutcomes\InteractionOutcomeResource;
-use AdvisingApp\Interaction\Filament\Resources\InteractionRelations\InteractionRelationResource;
-use AdvisingApp\Interaction\Filament\Resources\InteractionStatuses\InteractionStatusResource;
-use AdvisingApp\Interaction\Filament\Resources\InteractionTypes\InteractionTypeResource;
-use App\Enums\NavigationGroup;
-use Filament\Clusters\Cluster;
-use Filament\Resources\Resource;
-use UnitEnum;
+use AdvisingApp\Interaction\Enums\InteractionManagementTab;
+use AdvisingApp\Interaction\Filament\Tables\InteractionOptionTable;
+use App\Filament\Tables\Columns\IdColumn;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
 
-class InteractionManagement extends Cluster
+class InteractionRelationsTable
 {
-    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
-
-    protected static ?int $navigationSort = 80;
-
-    /**
-     * @var array<class-string<Resource>>
-     */
-    protected array $children = [
-        InteractionDriverResource::class,
-        InteractionInitiativeResource::class,
-        InteractionOutcomeResource::class,
-        InteractionRelationResource::class,
-        InteractionStatusResource::class,
-        InteractionTypeResource::class,
-    ];
+    public static function configure(Table $table): Table
+    {
+        return InteractionOptionTable::configure($table, InteractionManagementTab::Relations, [
+            IdColumn::make(),
+            TextColumn::make('name')
+                ->searchable(),
+            IconColumn::make('is_default')
+                ->label('Default')
+                ->boolean(),
+            TextColumn::make('interactions_count')
+                ->label('Uses')
+                ->counts('interactions')
+                ->sortable(),
+        ]);
+    }
 }
