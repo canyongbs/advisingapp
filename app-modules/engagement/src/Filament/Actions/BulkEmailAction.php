@@ -38,6 +38,7 @@ namespace AdvisingApp\Engagement\Filament\Actions;
 
 use AdvisingApp\Engagement\Actions\CreateEngagementBatch;
 use AdvisingApp\Engagement\DataTransferObjects\EngagementCreationData;
+use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
 use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementEmailBodyInput;
 use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementScheduledAtDateTimePicker;
 use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementSendLaterToggle;
@@ -75,6 +76,7 @@ class BulkEmailAction
                             BulkDraftWithAiAction::make()
                                 ->mergeTags(Engagement::getMergeTags()),
                         ]),
+                        EngagementAttachmentsInput::make(),
                     ]),
                 Step::make('Schedule')
                     ->description('Choose when you would like to send this engagement.')

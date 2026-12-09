@@ -36,6 +36,7 @@
 
 use AdvisingApp\Engagement\Enums\EngagementResponseType;
 use AdvisingApp\Engagement\Models\Engagement;
+use AdvisingApp\Engagement\Models\EngagementBatch;
 use AdvisingApp\Engagement\Models\EngagementResponse;
 use AdvisingApp\Engagement\Notifications\EngagementNotification;
 use AdvisingApp\Engagement\Settings\EngagementSettings;
@@ -137,6 +138,27 @@ it('attaches the engagement files under their uploaded names', function (): void
     expect($mailMessage->rawAttachments)->toHaveCount(2)
         ->and(array_column($mailMessage->rawAttachments, 'name'))->toBe(['Quarterly Report.txt', 'Agenda.csv'])
         ->and(array_column($mailMessage->rawAttachments, 'data'))->toBe(['Quarterly report', "item,time\nintro,10"]);
+});
+
+it('attaches the batch files to an engagement sent as part of a batch', function (): void {
+    Storage::fake('s3');
+
+    $engagementBatch = EngagementBatch::factory()->create();
+
+    $engagementBatch->addMedia(UploadedFile::fake()->createWithContent('Orientation Guide.pdf', 'guide'))
+        ->usingName('Orientation Guide')
+        ->toMediaCollection('attachments');
+
+    $engagement = Engagement::factory()
+        ->forProspect()
+        ->email()
+        ->for($engagementBatch)
+        ->create();
+
+    $mailMessage = (new EngagementNotification($engagement->refresh()))->toMail($engagement->recipient);
+
+    expect(array_column($mailMessage->rawAttachments, 'name'))->toBe(['Orientation Guide.pdf'])
+        ->and(array_column($mailMessage->rawAttachments, 'data'))->toBe(['guide']);
 });
 
 it('does not attach files when the engagement has none', function (): void {

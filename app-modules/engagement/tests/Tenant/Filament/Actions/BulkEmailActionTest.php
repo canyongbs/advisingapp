@@ -41,7 +41,12 @@ use AdvisingApp\Prospect\Filament\Resources\Prospects\Pages\ListProspects;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Filament\Resources\Students\Pages\ListStudents;
 use AdvisingApp\StudentDataModel\Models\Student;
+use App\Features\EmailAttachmentsFeature;
+use App\Models\Media;
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 use function Pest\Laravel\assertDatabaseCount;
@@ -75,6 +80,38 @@ it('can create a bulk Email Engagement properly for students', function (): void
     expect($engagementBatch->channel)->toEqual(NotificationChannel::Email);
     expect($engagementBatch->subject)->toEqual($subject);
     expect($engagementBatch->body)->toEqual($body);
+    Queue::assertPushed(CreateBatchedEngagement::class, 3);
+});
+
+it('stores one copy of the attachments on the engagement batch', function (): void {
+    EmailAttachmentsFeature::activate();
+
+    Queue::fake();
+    Storage::fake('s3');
+
+    asSuperAdmin();
+
+    $students = Student::factory()->count(3)->create();
+
+    Livewire::test(ListStudents::class)
+        ->selectTableRecords($students->pluck('sisid')->all())
+        ->mountAction(TestAction::make('send_email')->table()->bulk())
+        ->fillForm([
+            'subject' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Subject']]]]],
+            'body' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Body']]]]],
+            'attachments' => [
+                UploadedFile::fake()->createWithContent('Orientation Guide.pdf', 'guide'),
+            ],
+        ])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    $engagementBatch = EngagementBatch::sole();
+
+    expect($engagementBatch->getMedia('attachments')->map(fn (Media $media): string => $media->getDownloadFilename())->all())
+        ->toBe(['Orientation Guide.pdf'])
+        ->and(Media::query()->where('collection_name', 'attachments')->count())->toBe(1);
+
     Queue::assertPushed(CreateBatchedEngagement::class, 3);
 });
 

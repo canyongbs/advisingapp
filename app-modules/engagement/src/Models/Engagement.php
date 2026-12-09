@@ -376,10 +376,16 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
     }
 
     /**
+     * Engagements sent as part of a batch share the batch's single copy of the attachments.
+     *
      * @return MediaCollection<int, Media>
      */
     public function getAttachments(): MediaCollection
     {
+        if ($this->batch) {
+            return $this->batch->getMedia('attachments');
+        }
+
         return $this->getMedia('attachments');
     }
 
