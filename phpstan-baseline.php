@@ -4814,7 +4814,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
     'identifier' => 'Common.noAssertSee',
-    'count' => 1,
+    'count' => 3,
     'path' => __DIR__ . '/app-modules/prospect/tests/Tenant/ProspectStatus/ViewProspectStatusTest.php',
 ];
 $ignoreErrors[] = [
@@ -6491,6 +6491,120 @@ $ignoreErrors[] = [
     'identifier' => 'Common.noLocalModelScope',
     'count' => 1,
     'path' => __DIR__ . '/app-modules/meeting-center/src/Models/EventRegistrationFormSubmission.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 15,
+    'path' => __DIR__ . '/app-modules/ai/tests/Tenant/Feature/Filament/Pages/AIAssistantPageTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 2,
+    'path' => __DIR__ . '/app-modules/alert/tests/Tenant/Filament/Pages/ManageAlertsTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 1,
+    'path' => __DIR__ . '/app-modules/application/tests/Tenant/Filament/Resources/Applications/Pages/ManageApplicationTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 6,
+    'path' => __DIR__ . '/app-modules/authorization/tests/Tenant/Feature/Filament/Resources/Users/ViewUserTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 3,
+    'path' => __DIR__ . '/app-modules/campaign/tests/Tenant/Filament/Resources/Campaigns/Pages/ListCampaignsTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 2,
+    'path' => __DIR__ . '/app-modules/engagement/tests/Tenant/Filament/Pages/InboxTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 18,
+    'path' => __DIR__ . '/app-modules/engagement/tests/Tenant/Filament/Pages/SentItemsTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 1,
+    'path' => __DIR__ . '/app-modules/form/tests/Tenant/Filament/Forms/Components/OptionsKeyValueTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 9,
+    'path' => __DIR__ . '/app-modules/form/tests/Tenant/Filament/Resources/Forms/Pages/ManageFormTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 2,
+    'path' => __DIR__ . '/app-modules/group/tests/Tenant/Filament/GroupResource/EditGroupTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 2,
+    'path' => __DIR__ . '/app-modules/meeting-center/tests/Tenant/Filament/Resources/BookingGroups/Pages/ListBookingGroupsTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 7,
+    'path' => __DIR__ . '/app-modules/meeting-center/tests/Tenant/Filament/Resources/BookingGroups/Pages/ViewBookingGroupTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 1,
+    'path' => __DIR__ . '/app-modules/meeting-center/tests/Tenant/Filament/Resources/Events/Pages/CreateEventTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 1,
+    'path' => __DIR__ . '/app-modules/meeting-center/tests/Tenant/Filament/Resources/Events/Pages/ManageEventTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 1,
+    'path' => __DIR__ . '/app-modules/prospect/tests/Tenant/Prospect/ViewProspectTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 3,
+    'path' => __DIR__ . '/app-modules/resource-hub/tests/Tenant/Livewire/ResourceHubCategoriesTableTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 3,
+    'path' => __DIR__ . '/app-modules/resource-hub/tests/Tenant/Livewire/ResourceHubQualitiesTableTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 3,
+    'path' => __DIR__ . '/app-modules/resource-hub/tests/Tenant/Livewire/ResourceHubStatusesTableTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
+    'identifier' => 'Common.noAssertSee',
+    'count' => 2,
+    'path' => __DIR__ . '/app-modules/student-data-model/tests/Tenant/Filament/Resources/Educatables/Widgets/EducatableTasksWidgetTest.php',
 ];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];

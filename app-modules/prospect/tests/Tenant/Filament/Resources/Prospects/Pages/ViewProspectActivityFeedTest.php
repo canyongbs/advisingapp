@@ -51,11 +51,9 @@ it('does not show the history of archived tasks', function (): void {
     $task = Task::factory()->concerningProspect($prospect)->create(['is_confidential' => false]);
     Task::factory()->concerningProspect($prospect)->create(['is_confidential' => false, 'archived_at' => now()]);
 
-    $page = Livewire::test(ViewProspectActivityFeed::class, ['record' => $prospect->getKey()])->instance();
-
-    assert($page instanceof ViewProspectActivityFeed);
-
-    $taskSubjectIds = $page->timelineRecords
+    $taskSubjectIds = Livewire::test(ViewProspectActivityFeed::class, ['record' => $prospect->getKey()])
+        ->instance()
+        ->timelineRecords
         ->map(fn (Timeline $timeline): mixed => $timeline->timelineable)
         ->filter(fn (mixed $timelineable): bool => $timelineable instanceof TaskHistory)
         ->map(fn (TaskHistory $history): string => $history->subject_id)

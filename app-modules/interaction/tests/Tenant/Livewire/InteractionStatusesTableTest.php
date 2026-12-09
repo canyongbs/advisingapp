@@ -117,10 +117,7 @@ describe('view-only user', function (): void {
     it('does not link the row to the edit page', function (): void {
         $status = InteractionStatus::factory()->create();
 
-        $component = Livewire::test(InteractionStatusesTable::class)->instance();
-        assert($component instanceof InteractionStatusesTable);
-
-        expect($component->getTable()->getRecordUrl($status))->toBeNull();
+        expect(Livewire::test(InteractionStatusesTable::class)->instance()->getTable()->getRecordUrl($status))->toBeNull();
     });
 
     it('cannot create or edit statuses', function (): void {
@@ -156,10 +153,7 @@ describe('user who can create and update', function (): void {
     it('links the row to the edit page', function (): void {
         $status = InteractionStatus::factory()->create();
 
-        $component = Livewire::test(InteractionStatusesTable::class)->instance();
-        assert($component instanceof InteractionStatusesTable);
-
-        expect($component->getTable()->getRecordUrl($status))
+        expect(Livewire::test(InteractionStatusesTable::class)->instance()->getTable()->getRecordUrl($status))
             ->toBe(InteractionStatusResource::getUrl('edit', ['record' => $status]));
     });
 

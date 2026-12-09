@@ -441,11 +441,9 @@ test('tabs render one per non-archived submission state plus All', function () u
         ->pluck('id')
         ->all();
 
-    $component = $testWorkflows($application)->instance();
-
-    assert($component instanceof WorkflowsRelationManager);
-
-    $tabs = $component->getTabs();
+    $tabs = $testWorkflows($application)
+        ->instance()
+        ->getTabs();
 
     foreach ($expectedStateIds as $stateId) {
         expect($tabs)->toHaveKey($stateId);

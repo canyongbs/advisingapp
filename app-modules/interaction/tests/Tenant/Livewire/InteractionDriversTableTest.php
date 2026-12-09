@@ -117,10 +117,7 @@ describe('view-only user', function (): void {
     it('does not link the row to the edit page', function (): void {
         $driver = InteractionDriver::factory()->create();
 
-        $component = Livewire::test(InteractionDriversTable::class)->instance();
-        assert($component instanceof InteractionDriversTable);
-
-        expect($component->getTable()->getRecordUrl($driver))->toBeNull();
+        expect(Livewire::test(InteractionDriversTable::class)->instance()->getTable()->getRecordUrl($driver))->toBeNull();
     });
 
     it('cannot create or edit drivers', function (): void {
@@ -156,10 +153,7 @@ describe('user who can create and update', function (): void {
     it('links the row to the edit page', function (): void {
         $driver = InteractionDriver::factory()->create();
 
-        $component = Livewire::test(InteractionDriversTable::class)->instance();
-        assert($component instanceof InteractionDriversTable);
-
-        expect($component->getTable()->getRecordUrl($driver))
+        expect(Livewire::test(InteractionDriversTable::class)->instance()->getTable()->getRecordUrl($driver))
             ->toBe(InteractionDriverResource::getUrl('edit', ['record' => $driver]));
     });
 

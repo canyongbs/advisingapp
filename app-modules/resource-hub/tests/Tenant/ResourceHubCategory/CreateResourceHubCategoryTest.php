@@ -152,9 +152,6 @@ test('CreateResourceHubCategory does not allow for duplicate names of non-delete
 test('CreateResourceHubCategory breadcrumbs link back to the Categories tab', function (): void {
     asSuperAdmin();
 
-    $page = Livewire::test(CreateResourceHubCategory::class)->instance();
-    assert($page instanceof CreateResourceHubCategory);
-
-    expect($page->getBreadcrumbs())
+    expect(Livewire::test(CreateResourceHubCategory::class)->instance()->getBreadcrumbs())
         ->toHaveKey(ResourceHub::getUrl(['tab' => ResourceHubTab::Categories->value]));
 });

@@ -117,10 +117,7 @@ describe('view-only user', function (): void {
     it('does not link the row to the edit page', function (): void {
         $outcome = InteractionOutcome::factory()->create();
 
-        $component = Livewire::test(InteractionOutcomesTable::class)->instance();
-        assert($component instanceof InteractionOutcomesTable);
-
-        expect($component->getTable()->getRecordUrl($outcome))->toBeNull();
+        expect(Livewire::test(InteractionOutcomesTable::class)->instance()->getTable()->getRecordUrl($outcome))->toBeNull();
     });
 
     it('cannot create or edit outcomes', function (): void {
@@ -156,10 +153,7 @@ describe('user who can create and update', function (): void {
     it('links the row to the edit page', function (): void {
         $outcome = InteractionOutcome::factory()->create();
 
-        $component = Livewire::test(InteractionOutcomesTable::class)->instance();
-        assert($component instanceof InteractionOutcomesTable);
-
-        expect($component->getTable()->getRecordUrl($outcome))
+        expect(Livewire::test(InteractionOutcomesTable::class)->instance()->getTable()->getRecordUrl($outcome))
             ->toBe(InteractionOutcomeResource::getUrl('edit', ['record' => $outcome]));
     });
 

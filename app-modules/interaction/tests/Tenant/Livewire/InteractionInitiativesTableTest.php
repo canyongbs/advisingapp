@@ -117,10 +117,7 @@ describe('view-only user', function (): void {
     it('does not link the row to the edit page', function (): void {
         $initiative = InteractionInitiative::factory()->create();
 
-        $component = Livewire::test(InteractionInitiativesTable::class)->instance();
-        assert($component instanceof InteractionInitiativesTable);
-
-        expect($component->getTable()->getRecordUrl($initiative))->toBeNull();
+        expect(Livewire::test(InteractionInitiativesTable::class)->instance()->getTable()->getRecordUrl($initiative))->toBeNull();
     });
 
     it('cannot create or edit initiatives', function (): void {
@@ -156,10 +153,7 @@ describe('user who can create and update', function (): void {
     it('links the row to the edit page', function (): void {
         $initiative = InteractionInitiative::factory()->create();
 
-        $component = Livewire::test(InteractionInitiativesTable::class)->instance();
-        assert($component instanceof InteractionInitiativesTable);
-
-        expect($component->getTable()->getRecordUrl($initiative))
+        expect(Livewire::test(InteractionInitiativesTable::class)->instance()->getTable()->getRecordUrl($initiative))
             ->toBe(InteractionInitiativeResource::getUrl('edit', ['record' => $initiative]));
     });
 

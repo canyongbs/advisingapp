@@ -184,9 +184,6 @@ test('EditResourceHubQuality breadcrumbs link back to the Qualities tab', functi
 
     $record = ResourceHubQuality::factory()->create();
 
-    $page = Livewire::test(EditResourceHubQuality::class, ['record' => $record->getRouteKey()])->instance();
-    assert($page instanceof EditResourceHubQuality);
-
-    expect($page->getBreadcrumbs())
+    expect(Livewire::test(EditResourceHubQuality::class, ['record' => $record->getRouteKey()])->instance()->getBreadcrumbs())
         ->toHaveKey(ResourceHub::getUrl(['tab' => ResourceHubTab::Qualities->value]));
 });
