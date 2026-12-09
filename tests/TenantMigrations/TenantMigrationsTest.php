@@ -34,6 +34,10 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Alert\Actions\GenerateStudentAlertsView;
+use AdvisingApp\Alert\Configurations\LowEarnedCreditPercentageAlertConfiguration;
+use AdvisingApp\Alert\Models\AlertConfiguration;
+use AdvisingApp\Alert\Presets\AlertPreset;
 use AdvisingApp\Campaign\Models\CampaignAction;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Models\EmailMessage;
@@ -42,6 +46,7 @@ use AdvisingApp\Notification\Models\SmsMessage;
 use AdvisingApp\Notification\Models\SmsMessageEvent;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Term;
+use App\Features\ExcludeUnfinishedCourseEnrollmentsFeature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Artisan;
@@ -407,6 +412,43 @@ describe('2026_11_30_145212_add_status_to_enrollments_table', function () {
                 expect($rollback)->toBe(Command::SUCCESS)
                     ->and($endedImportTables)->toHaveCount(2)
                     ->and(Schema::hasColumn('enrollments', 'status'))->toBeFalse();
+            }
+        );
+    });
+});
+
+describe('2026_12_08_183810_tmp_activate_exclude_unfinished_course_enrollments_feature', function () {
+    it('activates `ExcludeUnfinishedCourseEnrollmentsFeature`, and stops the alerts excluding unfinished enrollments on rollback', function () {
+        isolatedMigration(
+            '2026_12_08_183810_tmp_activate_exclude_unfinished_course_enrollments_feature',
+            function () {
+                expect(ExcludeUnfinishedCourseEnrollmentsFeature::active())->toBeFalse();
+
+                $migrate = Artisan::call('migrate', ['--path' => 'app-modules/alert/database/migrations/2026_12_08_183810_tmp_activate_exclude_unfinished_course_enrollments_feature.php']);
+
+                expect($migrate)->toBe(Command::SUCCESS)
+                    ->and(ExcludeUnfinishedCourseEnrollmentsFeature::active())->toBeTrue();
+
+                $configuration = LowEarnedCreditPercentageAlertConfiguration::factory()->excludingUnfinishedCourseEnrollments()->create();
+
+                AlertConfiguration::factory()
+                    ->state([
+                        'preset' => AlertPreset::LowEarnedCreditPercentage,
+                        'configuration_id' => $configuration->getKey(),
+                        'configuration_type' => $configuration->getMorphClass(),
+                    ])
+                    ->enabled()
+                    ->create();
+
+                app(GenerateStudentAlertsView::class)->execute();
+
+                expect(DB::scalar("select pg_get_viewdef('student_alerts')"))->toContain('CURRENT_DATE');
+
+                $rollback = Artisan::call('migrate:rollback', ['--path' => 'app-modules/alert/database/migrations/2026_12_08_183810_tmp_activate_exclude_unfinished_course_enrollments_feature.php']);
+
+                expect($rollback)->toBe(Command::SUCCESS)
+                    ->and(ExcludeUnfinishedCourseEnrollmentsFeature::active())->toBeFalse()
+                    ->and(DB::scalar("select pg_get_viewdef('student_alerts')"))->not->toContain('CURRENT_DATE');
             }
         );
     });
