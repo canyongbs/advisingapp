@@ -37,9 +37,12 @@
 namespace AdvisingApp\Engagement\Filament\Schemas\Components;
 
 use App\Features\EmailAttachmentsFeature;
+use App\Models\Media;
 use Closure;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use LogicException;
 use Spatie\MediaLibrary\HasMedia;
@@ -83,11 +86,61 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
         $this->previewable(false);
         $this->visible(fn (): bool => EmailAttachmentsFeature::active());
         $this->columnSpanFull();
+
+        // Campaign and workflow steps save their relationships twice when they are created. Keying the saved files
+        // by media UUID, as when existing media is loaded, stops the second save deleting them as abandoned.
+        $this->saveRelationshipsUsing(static function (EngagementAttachmentsInput $component): void {
+            $component->deleteAbandonedFiles();
+            $component->saveUploadedFiles();
+
+            $uuids = array_filter(Arr::wrap($component->getRawState()), is_string(...));
+
+            $component->rawState(array_combine($uuids, $uuids));
+        });
     }
 
     public static function getDefaultName(): ?string
     {
         return 'attachments';
+    }
+
+    /**
+     * A file the form already holds is one of the record's own attachments. Nothing else can be referenced, whatever
+     * UUID is submitted.
+     */
+    public function findAttachment(string $uuid): ?Media
+    {
+        $record = $this->getRecord();
+
+        if ((! $record instanceof Model) || (! Str::isUuid($uuid))) {
+            return null;
+        }
+
+        return Media::query()
+            ->where('uuid', $uuid)
+            ->where('collection_name', $this->getCollection())
+            ->where('model_type', $record->getMorphClass())
+            ->where('model_id', $record->getKey())
+            ->first();
+    }
+
+    /**
+     * The names of the files the form holds, including uploads that have not been saved yet, which
+     * `getUploadedFiles()` does not describe.
+     *
+     * @return array<string>
+     */
+    public function getFileNames(): array
+    {
+        $uploadedFiles = $this->getUploadedFiles() ?? [];
+
+        return collect(Arr::wrap($this->getRawState()))
+            ->map(fn (mixed $file, int | string $key): ?string => ($file instanceof TemporaryUploadedFile)
+                ? $file->getClientOriginalName()
+                : ($uploadedFiles[$key]['name'] ?? null))
+            ->filter()
+            ->values()
+            ->all();
     }
 
     /**
@@ -101,7 +154,11 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
             ...parent::getValidationRules(),
             function (string $attribute, mixed $value, Closure $fail): void {
                 $totalSize = collect(Arr::wrap($value))
-                    ->sum(fn (mixed $file): int => ($file instanceof TemporaryUploadedFile) ? (int) $file->getSize() : 0);
+                    ->sum(fn (mixed $file): int => match (true) {
+                        $file instanceof TemporaryUploadedFile => (int) $file->getSize(),
+                        is_string($file) => (int) $this->findAttachment($file)?->size,
+                        default => 0,
+                    });
 
                 if ($totalSize <= (static::MAX_TOTAL_SIZE_IN_KILOBYTES * 1024)) {
                     return;

@@ -40,6 +40,7 @@ use AdvisingApp\Campaign\Filament\Blocks\Actions\DraftEngagementBlockWithAi;
 use AdvisingApp\Campaign\Filament\Forms\Components\CampaignDateTimeInput;
 use AdvisingApp\Campaign\Models\CampaignAction;
 use AdvisingApp\Engagement\Filament\Actions\LoadEmailTemplateAction;
+use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
 use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
@@ -155,6 +156,7 @@ class EngagementBatchEmailBlock extends CampaignActionBlock
                     ->channel(NotificationChannel::Email)
                     ->mergeTags(Engagement::getMergeTags(withUserTags: false)),
             ]),
+            EngagementAttachmentsInput::make(),
             CampaignDateTimeInput::make(),
         ];
     }
