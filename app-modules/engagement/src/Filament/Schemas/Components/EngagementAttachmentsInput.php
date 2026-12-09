@@ -37,6 +37,7 @@
 namespace AdvisingApp\Engagement\Filament\Schemas\Components;
 
 use AdvisingApp\Engagement\Models\EmailTemplate;
+use AdvisingApp\Engagement\Models\EngagementSentAttachment;
 use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use Closure;
@@ -45,6 +46,7 @@ use Filament\Support\Components\Attributes\Exposed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Renderless;
@@ -52,6 +54,7 @@ use Livewire\Facades\GenerateSignedUploadUrlFacade;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use LogicException;
 use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media as SpatieMedia;
 use Throwable;
 
 class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
@@ -185,6 +188,43 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
         }
 
         return $uploadedFiles;
+    }
+
+    /**
+     * Campaign and workflow emails keep the step files they were sent with, so a removed file that an email has been
+     * sent with is moved out of the collection instead of being deleted.
+     *
+     * Each file's row is locked first. An email recording the file holds a key share lock on that row until its
+     * transaction commits, so the lock waits for it and the check then sees the email's record.
+     */
+    public function deleteAbandonedFiles(): void
+    {
+        if (! $this->isDeletable()) {
+            return;
+        }
+
+        $uuids = array_map(Str::lower(...), array_keys(Arr::wrap($this->getRawState())));
+
+        $this->getScopedMedia()
+            ->reject(static fn (SpatieMedia $media): bool => in_array(Str::lower($media->uuid), $uuids, strict: true))
+            ->each(static function (SpatieMedia $media): void {
+                DB::transaction(static function () use ($media): void {
+                    $lockedMedia = Media::query()->whereKey($media->getKey())->lockForUpdate()->first();
+
+                    if (! $lockedMedia) {
+                        return;
+                    }
+
+                    if (! EngagementSentAttachment::query()->whereBelongsTo($lockedMedia)->exists()) {
+                        $lockedMedia->delete();
+
+                        return;
+                    }
+
+                    $lockedMedia->collection_name = 'sent_attachments';
+                    $lockedMedia->save();
+                });
+            });
     }
 
     /**

@@ -44,6 +44,7 @@ use AdvisingApp\Workflow\Models\WorkflowEngagementEmailDetails;
 use AdvisingApp\Workflow\Models\WorkflowRun;
 use AdvisingApp\Workflow\Models\WorkflowRunStep;
 use AdvisingApp\Workflow\Models\WorkflowTrigger;
+use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -226,6 +227,7 @@ it('creates an engagement with the correct email_type from workflow details', fu
 });
 
 it('sends the workflow step attachments with the email, including after the step is deleted', function (): void {
+    EmailAttachmentsFeature::activate();
     Storage::fake('s3');
 
     $student = Student::factory()->create();
