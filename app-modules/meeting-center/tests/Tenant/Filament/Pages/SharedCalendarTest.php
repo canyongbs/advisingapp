@@ -341,8 +341,9 @@ test("`SharedCalendar` 'All Groups' control selects every group", function (): v
             'selectedGroupIds' => [],
             'hidePast' => false,
         ])
-        ->assertSee('All Groups')
+        ->assertFormFieldVisible('selectedGroupIds', 'form')
         ->call('addAllGroupsToSelection')
+        ->assertDispatched('refresh-group-events', groupFilter: 'selected', selectedGroupIds: $selectedGroupIds, hidePast: false)
         ->assertSet('data.groupFilter', 'selected')
         ->assertSet('data.selectedGroupIds', $selectedGroupIds)
         ->assertCountTableRecords(2)
