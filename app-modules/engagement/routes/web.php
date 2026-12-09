@@ -34,6 +34,11 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Engagement\Http\Controllers\EngagementAttachmentDownloadController;
 use AdvisingApp\Engagement\Http\Controllers\EngagementFileDownloadController;
 
 Route::middleware(['web', 'auth'])->get('/file/{file}/download', EngagementFileDownloadController::class)->name('engagement-file-download');
+
+Route::middleware(['web', 'auth'])
+    ->get('/engagements/{engagement}/attachments/{media:uuid}/download', EngagementAttachmentDownloadController::class)
+    ->name('engagement-attachment-download');
