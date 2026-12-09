@@ -41,7 +41,6 @@ use AdvisingApp\Alert\Contracts\AlertPresetConfiguration;
 use AdvisingApp\Alert\Filament\Forms\Components\EnrollmentStatusesSelect;
 use AdvisingApp\Alert\Presets\Handlers\Concerns\QueriesEnrollmentStatuses;
 use AdvisingApp\Alert\Presets\Handlers\Contracts\AlertPresetHandler;
-use App\Features\EnrollmentStatusFeature;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -75,7 +74,7 @@ class CourseWithdrawalPresetHandler implements AlertPresetHandler
 
     public function getStudentAlertQuery(?AlertPresetConfiguration $configuration): Builder
     {
-        $withdrawalEnrollmentStatuses = ($configuration instanceof CourseWithdrawalAlertConfiguration) && EnrollmentStatusFeature::active()
+        $withdrawalEnrollmentStatuses = ($configuration instanceof CourseWithdrawalAlertConfiguration)
             ? $this->toComparableEnrollmentStatuses($configuration->withdrawal_enrollment_statuses)
             : [];
 
