@@ -103,8 +103,6 @@ class Concern extends Model implements Auditable, CanTriggerAutoSubscription, Ha
      * @param Collection<string, string> $old
      * @param Collection<string, string> $new
      * @param Collection<int, array<string, mixed>> $pending
-     *
-     * @return void
      */
     public function processCustomHistories(string $event, Collection $old, Collection $new, Collection $pending): void
     {

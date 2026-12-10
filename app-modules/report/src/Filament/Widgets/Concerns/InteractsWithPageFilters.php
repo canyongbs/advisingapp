@@ -103,8 +103,6 @@ trait InteractsWithPageFilters
      *
      * @param Builder<TModel> $query
      * @param string $groupId
-     *
-     * @return void
      */
     public function groupFilter(Builder $query, string $groupId): void
     {

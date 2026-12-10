@@ -223,8 +223,6 @@ class WorkflowStepsRelationManager extends RelationManager
     /**
      * @param WorkflowActionBlock $block
      * @param array<string, mixed> $data
-     *
-     * @return WorkflowDetails|null
      */
     private function createWorkflowDetails(WorkflowActionBlock $block, array $data): ?WorkflowDetails
     {

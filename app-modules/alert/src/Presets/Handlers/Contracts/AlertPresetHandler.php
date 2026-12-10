@@ -58,8 +58,6 @@ interface AlertPresetHandler
 
     /**
      * @param AlertPresetConfiguration|null $configuration
-     *
-     * @return Builder
      */
     public function getStudentAlertQuery(?AlertPresetConfiguration $configuration): Builder;
 }
