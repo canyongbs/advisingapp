@@ -80,5 +80,10 @@
     },
     "allowScripts": {
         "esbuild@0.28.2": true
+    },
+    "overrides": {
+        "@tailwindcss/typography": {
+            "postcss-selector-parser": "^6.1.5"
+        }
     }
 }
