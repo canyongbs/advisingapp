@@ -69,9 +69,6 @@ use Livewire\Component;
 
 class SendEmailAction
 {
-    /**
-     * @param string $view
-     */
     public static function make(string $view): Action
     {
         return Action::make('send_email')
@@ -107,9 +104,6 @@ class SendEmailAction
         ];
     }
 
-    /**
-     * @param string $view
-     */
     protected static function getContactInformationStep(string $view): Step
     {
         return Step::make('Recipient Details')
@@ -154,9 +148,6 @@ class SendEmailAction
             ]);
     }
 
-    /**
-     * @param string $view
-     */
     protected static function getContentStep(string $view): Step
     {
         return Step::make('Message Details')
@@ -394,9 +385,6 @@ class SendEmailAction
         return "{$prospect->display_name} (Prospect) - {$prospect->primaryEmailAddress?->address}";
     }
 
-    /**
-     * @param string $view
-     */
     protected static function updateBodyAndRouteId(Get $get, Set $set, mixed $record, string $view): void
     {
         $educatable = self::resolveRecipient($get('recipient_type'), $get('recipient_id'));

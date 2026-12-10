@@ -342,7 +342,6 @@ class GenerateFormKitSchema
 
     /**
      * @param array<string, mixed> $component
-     * @param Submissible|SubmissibleStep $submissible
      *
      * @return array<string, mixed>
      */

@@ -44,8 +44,6 @@ class ProspectStatusSort implements Sort
 {
     /**
      * @param Builder<Prospect> $query
-     * @param bool $descending
-     * @param string $property
      *
      * @return Builder<Prospect>
      */

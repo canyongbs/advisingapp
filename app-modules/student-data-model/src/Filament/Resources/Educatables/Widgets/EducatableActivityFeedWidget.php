@@ -161,8 +161,6 @@ class EducatableActivityFeedWidget extends Widget implements HasActions, HasForm
     }
 
     /**
-     * @param Model $record
-     *
      * @return string
      */
     protected function getEngagementDescription(Model $record): string
