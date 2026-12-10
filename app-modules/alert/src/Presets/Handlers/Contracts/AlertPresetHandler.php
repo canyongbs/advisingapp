@@ -56,8 +56,5 @@ interface AlertPresetHandler
      */
     public function getConfigurationModel(): ?string;
 
-    /**
-     * @return Builder
-     */
     public function getStudentAlertQuery(?AlertPresetConfiguration $configuration): Builder;
 }

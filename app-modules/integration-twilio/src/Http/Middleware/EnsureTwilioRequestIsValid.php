@@ -46,8 +46,6 @@ class EnsureTwilioRequestIsValid
 {
     /**
      * @param  Request  $request
-     *
-     * @return mixed
      */
     public function handle($request, Closure $next): mixed
     {

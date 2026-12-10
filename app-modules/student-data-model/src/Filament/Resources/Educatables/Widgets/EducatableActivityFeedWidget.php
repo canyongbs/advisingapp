@@ -160,9 +160,6 @@ class EducatableActivityFeedWidget extends Widget implements HasActions, HasForm
         return $query->tap(new WithoutArchivedTaskTimelines());
     }
 
-    /**
-     * @return string
-     */
     protected function getEngagementDescription(Model $record): string
     {
         /** @var Engagement $record */

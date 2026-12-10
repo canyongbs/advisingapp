@@ -111,8 +111,6 @@ class TaskCampaignActionJob extends ExecuteCampaignActionOnEducatableJob
 
     /**
      * @param array<int, string> $ids
-     *
-     * @return void
      */
     private function syncConfidentialAccess(Task $task, string $relationship, array $ids): void
     {
