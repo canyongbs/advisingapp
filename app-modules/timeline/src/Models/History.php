@@ -45,8 +45,8 @@ use Illuminate\Support\Collection;
 use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
 
 /**
- * @property array $new
- * @property array $old
+ * @property array<string, mixed> $new
+ * @property array<string, mixed> $old
  */
 abstract class History extends Model
 {
@@ -75,6 +75,9 @@ abstract class History extends Model
         return $this->morphTo();
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getFormattedValueForKey(string $key): array
     {
         return [
@@ -84,6 +87,9 @@ abstract class History extends Model
         ];
     }
 
+    /**
+     * @return Collection<string, array<string, mixed>>
+     */
     public function getFormattedValues(): Collection
     {
         return collect($this->new)
@@ -91,6 +97,9 @@ abstract class History extends Model
             ->mapWithKeys(fn (string $key): array => [$key => $this->getFormattedValueForKey($key)]);
     }
 
+    /**
+     * @return Attribute<Collection<string, non-empty-array<string, mixed>>, never>
+     */
     public function formatted(): Attribute
     {
         return Attribute::get(fn () => $this->getFormattedValues()->filter());
