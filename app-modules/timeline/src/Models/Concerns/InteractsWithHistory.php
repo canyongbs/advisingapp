@@ -57,21 +57,15 @@ trait InteractsWithHistory
     }
 
     /**
-     * @param string $event
      * @param Collection<string, string> $old
      * @param Collection<string, string> $new
      * @param Collection<int, array<string, mixed>> $pending
-     *
-     * @return void
      */
     public function processCustomHistories(string $event, Collection $old, Collection $new, Collection $pending): void {}
 
     /**
-     * @param string $event
      * @param Collection<string, string> $old
      * @param Collection<string, string> $new
-     *
-     * @return void
      */
     public function processHistory(string $event, Collection $old, Collection $new): void
     {
@@ -87,12 +81,9 @@ trait InteractsWithHistory
     }
 
     /**
-     * @param string $event
      * @param Collection<string, string> $old
      * @param Collection<string, string> $new
      * @param Collection<int, array<string, mixed>> $pending
-     *
-     * @return void
      */
     public function recordHistory(string $event, Collection $old, Collection $new, Collection $pending): void
     {

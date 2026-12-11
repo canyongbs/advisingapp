@@ -103,9 +103,6 @@ enum AlertPreset: string implements HasLabel
         };
     }
 
-    /**
-     * @return AlertPresetHandler
-     */
     public function getHandler(): AlertPresetHandler
     {
         return match ($this) {

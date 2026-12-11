@@ -53,9 +53,6 @@ class SendEventRegistrationFormEmailAutoReply implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    /**
-     * @param ?EmailAutoReplyDeliveryPreference $requiredDeliveryPreference
-     */
     public function __construct(
         public EventAttendee $attendee,
         public ?EmailAutoReplyDeliveryPreference $requiredDeliveryPreference = null,

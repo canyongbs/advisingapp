@@ -43,7 +43,6 @@ class FailIfBatchCancelled
     /**
      * Process the job.
      *
-     * @param  ExecuteCampaignActionOnEducatableJob  $job
      * @param  callable  $next
      */
     public function handle(ExecuteCampaignActionOnEducatableJob $job, $next): void

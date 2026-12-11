@@ -58,8 +58,6 @@ class ApplicationSubmissionNotification extends Notification implements ShouldQu
     use Queueable;
 
     /**
-     * @param Application $application
-     * @param ApplicationSubmission $applicationSubmission
      * @param array<int, string> $channels
      */
     public function __construct(
