@@ -37,6 +37,9 @@
 namespace AdvisingApp\Notification\Models\Contracts;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Notifications\Notification;
 
 /**
  * @phpstan-require-extends Model
@@ -45,16 +48,42 @@ use Illuminate\Database\Eloquent\Model;
  */
 interface CanBeNotified
 {
+    /**
+     * @param mixed $instance
+     *
+     * @return void
+     */
     public function notify($instance);
 
+    /**
+     * @param mixed $instance
+     * @param array<int, string>|null $channels
+     *
+     * @return void
+     */
     public function notifyNow($instance, ?array $channels = null);
 
+    /**
+     * @param string $driver
+     * @param Notification|null $notification
+     *
+     * @return mixed
+     */
     public function routeNotificationFor($driver, $notification = null);
 
+    /**
+     * @return MorphMany<DatabaseNotification, covariant Model>
+     */
     public function notifications();
 
+    /**
+     * @return MorphMany<DatabaseNotification, covariant Model>
+     */
     public function readNotifications();
 
+    /**
+     * @return MorphMany<DatabaseNotification, covariant Model>
+     */
     public function unreadNotifications();
 
     public function canReceiveEmail(): bool;

@@ -75,12 +75,12 @@ class AiStats extends StatsOverviewReportWidget
                 }),
                 maxPrecision: 2,
             )),
-            Stat::make('Exchanges', Cache::tags(["{{$this->cacheTag}}"])->remember('ai-exchanges', now()->addHours(24), function (): int|string {
+            Stat::make('Exchanges', Cache::tags(["{{$this->cacheTag}}"])->remember('ai-exchanges', now()->addHours(24), function (): string|false {
                 $count = TrackedEventCount::where('type', TrackedEventType::AiExchange)->first()?->count;
 
                 return ! is_null($count) ? Number::abbreviate($count, maxPrecision: 2) : 'N/A';
             })),
-            Stat::make('New Exchanges', Cache::tags(["{{$this->cacheTag}}"])->remember('ai-new-exchanges', now()->addHours(24), function (): int|string {
+            Stat::make('New Exchanges', Cache::tags(["{{$this->cacheTag}}"])->remember('ai-new-exchanges', now()->addHours(24), function (): string|false {
                 return Number::abbreviate(
                     TrackedEvent::query()
                         ->where('type', TrackedEventType::AiExchange)
@@ -89,7 +89,7 @@ class AiStats extends StatsOverviewReportWidget
                     maxPrecision: 2
                 );
             })),
-            Stat::make('Saved Conversations', Cache::tags(["{{$this->cacheTag}}"])->remember('ai-saved-conversations', now()->addHours(24), function (): int|string {
+            Stat::make('Saved Conversations', Cache::tags(["{{$this->cacheTag}}"])->remember('ai-saved-conversations', now()->addHours(24), function (): string|false {
                 $count = TrackedEventCount::where('type', TrackedEventType::AiThreadSaved)->first()?->count;
 
                 return ! is_null($count) ? Number::abbreviate($count, maxPrecision: 2) : 'N/A';
