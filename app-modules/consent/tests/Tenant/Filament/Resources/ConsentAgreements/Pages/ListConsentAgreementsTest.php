@@ -34,12 +34,17 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Consent\Filament\Resources\ConsentAgreements\Pages\ListConsentAgreements;
+use AdvisingApp\Ai\Livewire\UserAgreementsTable;
+use AdvisingApp\Authorization\Enums\LicenseType;
+use AdvisingApp\Consent\Enums\ConsentAgreementType;
 use AdvisingApp\Consent\Models\ConsentAgreement;
+use Filament\Actions\Action;
+use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
+use function Pest\Laravel\actingAs;
 use function Tests\asSuperAdmin;
 
 it('allows updating a consent agreement with the same title as the current record', function (): void {
@@ -47,7 +52,7 @@ it('allows updating a consent agreement with the same title as the current recor
 
     $consentAgreement = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
 
-    Livewire::test(ListConsentAgreements::class)
+    Livewire::test(UserAgreementsTable::class)
         ->callAction(TestAction::make('edit')->table($consentAgreement), data: [
             'title' => 'AI Usage Agreement',
         ])
@@ -59,7 +64,7 @@ it('does not allow updating a consent agreement with a title longer than 255 cha
 
     $consentAgreement = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
 
-    Livewire::test(ListConsentAgreements::class)
+    Livewire::test(UserAgreementsTable::class)
         ->callAction(TestAction::make('edit')->table($consentAgreement), data: [
             'title' => str_repeat('a', 256),
         ])
@@ -74,7 +79,7 @@ it('does not allow updating a consent agreement to a title matching another cons
     ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
     $consentAgreement = ConsentAgreement::factory()->create(['title' => 'Data Privacy Agreement']);
 
-    Livewire::test(ListConsentAgreements::class)
+    Livewire::test(UserAgreementsTable::class)
         ->callAction(TestAction::make('edit')->table($consentAgreement), data: [
             'title' => 'ai usage agreement',
         ])
@@ -91,11 +96,40 @@ it('allows updating a consent agreement to a title freed up by a soft-deleted co
 
     $consentAgreement = ConsentAgreement::factory()->create(['title' => 'Data Privacy Agreement']);
 
-    Livewire::test(ListConsentAgreements::class)
+    Livewire::test(UserAgreementsTable::class)
         ->callAction(TestAction::make('edit')->table($consentAgreement), data: [
             'title' => 'ai usage agreement',
         ])
         ->assertHasNoActionErrors();
 
     expect($consentAgreement->refresh()->title)->toBe('ai usage agreement');
+});
+
+it('hides the edit action for a view-only user', function (): void {
+    $user = user(
+        licenses: [LicenseType::ConversationalAi],
+        permissions: ['settings.view-any'],
+    );
+
+    actingAs($user);
+
+    $consentAgreement = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
+
+    Livewire::test(UserAgreementsTable::class)
+        ->assertActionHidden(TestAction::make(EditAction::class)->table($consentAgreement));
+});
+
+it('shows a warning modal before saving consent agreement edits', function (): void {
+    asSuperAdmin();
+
+    $consentAgreement = ConsentAgreement::factory()->create([
+        'title' => 'AI Usage Agreement',
+        'type' => ConsentAgreementType::AzureOpenAI,
+    ]);
+
+    Livewire::test(UserAgreementsTable::class)
+        ->assertActionExists(TestAction::make('edit')->table($consentAgreement), checkActionUsing: fn (Action $action): bool => str_contains(
+            (string) $action->getModalDescription(),
+            "reset everyone's consents",
+        ));
 });

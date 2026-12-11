@@ -34,17 +34,25 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Clusters;
+namespace AdvisingApp\Ai\Livewire;
 
-use App\Enums\NavigationGroup;
-use Filament\Clusters\Cluster;
-use UnitEnum;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Concerns\InteractsWithForms;
+use Filament\Forms\Contracts\HasForms;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Illuminate\Contracts\View\View;
+use Livewire\Component;
 
-class ArtificialIntelligence extends Cluster
+abstract class BaseArtificialIntelligenceTable extends Component implements HasActions, HasForms, HasTable
 {
-    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
+    use InteractsWithActions;
+    use InteractsWithForms;
+    use InteractsWithTable;
 
-    protected static ?int $navigationSort = 20;
-
-    protected static ?string $title = 'Artificial Intelligence';
+    public function render(): View
+    {
+        return view('ai::livewire.artificial-intelligence-table');
+    }
 }

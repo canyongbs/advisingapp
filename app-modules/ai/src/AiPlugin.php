@@ -36,8 +36,13 @@
 
 namespace AdvisingApp\Ai;
 
+use AdvisingApp\Ai\Enums\ArtificialIntelligenceTab;
+use AdvisingApp\Ai\Filament\Pages\ArtificialIntelligence;
+use AdvisingApp\Ai\Filament\Resources\PromptTypes\PromptTypeResource;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Route;
 
 class AiPlugin implements Plugin
 {
@@ -56,7 +61,49 @@ class AiPlugin implements Plugin
             ->discoverPages(
                 in: __DIR__ . '/Filament/Pages',
                 for: 'AdvisingApp\\Ai\\Filament\\Pages'
-            );
+            )
+            ->discoverLivewireComponents(
+                in: __DIR__ . '/Livewire',
+                for: 'AdvisingApp\\Ai\\Livewire'
+            )
+            ->authenticatedTenantRoutes(function (): void {
+                Route::prefix('artificial-intelligence/prompt-types')
+                    ->group(function (): void {
+                        Route::get('/', fn (): RedirectResponse => redirect()->to(
+                            ArtificialIntelligence::getUrl([
+                                ...request()->query(),
+                                'tab' => ArtificialIntelligenceTab::PromptTypes->value,
+                            ]),
+                        ));
+
+                        Route::get('/create', fn (): RedirectResponse => redirect()->to(
+                            PromptTypeResource::getUrl('create', request()->query()),
+                        ));
+
+                        Route::get('/{record}', fn (string $record): RedirectResponse => redirect()->to(
+                            PromptTypeResource::getUrl('view', [
+                                ...request()->query(),
+                                'record' => $record,
+                            ]),
+                        ));
+
+                        Route::get('/{record}/edit', fn (string $record): RedirectResponse => redirect()->to(
+                            PromptTypeResource::getUrl('edit', [
+                                ...request()->query(),
+                                'record' => $record,
+                            ]),
+                        ));
+                    });
+
+                foreach (['consent-agreements', 'user-agreement'] as $segment) {
+                    Route::get("artificial-intelligence/{$segment}", fn (): RedirectResponse => redirect()->to(
+                        ArtificialIntelligence::getUrl([
+                            ...request()->query(),
+                            'tab' => ArtificialIntelligenceTab::UserAgreement->value,
+                        ]),
+                    ));
+                }
+            });
     }
 
     public function boot(Panel $panel): void {}
