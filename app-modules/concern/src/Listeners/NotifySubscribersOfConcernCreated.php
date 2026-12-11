@@ -41,9 +41,9 @@ use AdvisingApp\Concern\Notifications\ConcernCreatedNotification;
 use AdvisingApp\Notification\Models\Subscription;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 
-class NotifySubscribersOfConcernCreated implements ShouldQueue
+class NotifySubscribersOfConcernCreated implements ShouldQueueAfterCommit
 {
     public function handle(ConcernCreated $event): void
     {

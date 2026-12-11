@@ -39,9 +39,9 @@ namespace AdvisingApp\Notification\Listeners;
 use AdvisingApp\Notification\Actions\SubscriptionCreate;
 use AdvisingApp\Notification\Events\TriggeredAutoSubscription;
 use AdvisingApp\Notification\Models\Contracts\Subscribable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 
-class CreateAutoSubscription implements ShouldQueue
+class CreateAutoSubscription implements ShouldQueueAfterCommit
 {
     public function handle(TriggeredAutoSubscription $event): void
     {
