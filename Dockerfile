@@ -273,7 +273,7 @@ RUN mkdir -p /var/www/html /composer \
 WORKDIR /var/www/html
 
 # Install JS package management
-ENV NVM_VERSION=v0.41.0
+ENV NVM_VERSION=v0.42.0
 # If we change this version, remember to also update the .nvmrc file
 ENV NODE_VERSION=24.24.0
 ENV NPM_VERSION=^11.21.3
