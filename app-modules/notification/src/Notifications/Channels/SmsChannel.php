@@ -257,7 +257,7 @@ class SmsChannel
             } catch (Throwable $exception) {
                 report($exception);
             }
-        } catch (NotificationQuotaExceeded $exception) {
+        } catch (NotificationQuotaExceeded) {
             $smsMessage->events()->create([
                 'type' => SmsMessageEventType::RateLimited,
                 'payload' => [],

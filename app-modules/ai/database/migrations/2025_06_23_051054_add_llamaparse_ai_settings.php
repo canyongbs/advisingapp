@@ -44,13 +44,13 @@ return new class () extends SettingsMigration {
         DB::transaction(function (): void {
             try {
                 $this->migrator->add('ai.llamaparse_model_name');
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $this->migrator->add('ai.llamaparse_api_key', encrypted: true);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
         });

@@ -43,31 +43,31 @@ return new class () extends SettingsMigration {
     {
         try {
             $this->migrator->add('ai.open_ai_gpt_5_nano_model_name');
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_5_nano_base_uri', config('integration-open-ai.gpt_5_nano_base_uri'), encrypted: true);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_5_nano_api_key', config('integration-open-ai.gpt_5_nano_api_key'), encrypted: true);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_5_nano_model', config('integration-open-ai.gpt_5_nano_model'), encrypted: true);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_5_nano_applicable_features', []);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
     }

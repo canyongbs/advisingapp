@@ -44,13 +44,13 @@ return new class () extends SettingsMigration {
         $this->migrator->inGroup('ai-custom-advisor', function (SettingsBlueprint $blueprint): void {
             try {
                 $blueprint->add('allow_selection_of_model', true);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $blueprint->add('preselected_model', null);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
         });

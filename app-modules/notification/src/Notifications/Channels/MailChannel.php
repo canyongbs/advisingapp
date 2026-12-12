@@ -246,7 +246,7 @@ class MailChannel extends BaseMailChannel
             }
 
             return $sentMessage ?? null;
-        } catch (NotificationQuotaExceeded $exception) {
+        } catch (NotificationQuotaExceeded) {
             $emailMessage->events()->create([
                 'type' => EmailMessageEventType::RateLimited,
                 'payload' => [],

@@ -103,7 +103,7 @@ abstract class ProfilePage extends Page
             $this->handleRecordUpdate($this->getUser(), $data);
 
             $this->callHook('afterSave');
-        } catch (Halt $exception) {
+        } catch (Halt) {
             return;
         }
 

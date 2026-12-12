@@ -97,7 +97,7 @@ class FetchCustomerAdvisorFileParsingResults implements ShouldQueue, TenantAware
                 fileId: $this->file->file_id,
                 mimeType: $this->file->mime_type,
             );
-        } catch (FileParsingFailedException $exception) {
+        } catch (FileParsingFailedException) {
             $this->notifyUser(FileParsingError::Generic);
             $this->file->delete();
 

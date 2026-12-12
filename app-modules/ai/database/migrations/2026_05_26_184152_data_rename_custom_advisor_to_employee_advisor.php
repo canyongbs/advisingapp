@@ -100,7 +100,7 @@ return new class () extends SettingsMigration {
     {
         try {
             $this->migrator->rename($from, $to);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
     }
@@ -114,7 +114,7 @@ return new class () extends SettingsMigration {
                     $values,
                 ));
             });
-        } catch (SettingDoesNotExist $exception) {
+        } catch (SettingDoesNotExist) {
             // do nothing
         }
     }

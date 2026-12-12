@@ -58,7 +58,7 @@ return new class () extends SettingsMigration {
         foreach ($this->properties as $property) {
             try {
                 $this->migrator->add($property, encrypted: true);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // Do nothing
             }
         }

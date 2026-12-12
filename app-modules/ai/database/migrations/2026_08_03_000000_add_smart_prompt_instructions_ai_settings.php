@@ -42,7 +42,7 @@ return new class () extends SettingsMigration {
     {
         try {
             $this->migrator->add('ai.smart_prompt_instructions', []);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
     }

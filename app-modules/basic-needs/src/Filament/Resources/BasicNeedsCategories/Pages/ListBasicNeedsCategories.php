@@ -100,7 +100,7 @@ class ListBasicNeedsCategories extends ListRecords
                                 try {
                                     $record->delete();
                                     $successfullyDeleted++;
-                                } catch (SoftDeleteContraintViolationException $exception) {
+                                } catch (SoftDeleteContraintViolationException) {
                                     $unsuccessfullyDeleted++;
                                 }
                             }
