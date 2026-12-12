@@ -61,10 +61,10 @@ $mountComponent = function (TextEntry | TextColumn | ColorColumn | IconColumn $c
 };
 
 $components = [
-    'text entry' => fn () => $mountComponent(TextEntry::make('value')),
-    'text column' => fn () => $mountComponent(TextColumn::make('value')),
-    'color column' => fn () => $mountComponent(ColorColumn::make('value')),
-    'icon column' => fn () => $mountComponent(IconColumn::make('value')),
+    'text entry' => fn (): TextEntry|\Filament\Tables\Columns\TextColumn|\Filament\Tables\Columns\ColorColumn|\Filament\Tables\Columns\IconColumn => $mountComponent(TextEntry::make('value')),
+    'text column' => fn (): TextEntry|\Filament\Tables\Columns\TextColumn|\Filament\Tables\Columns\ColorColumn|\Filament\Tables\Columns\IconColumn => $mountComponent(TextColumn::make('value')),
+    'color column' => fn (): TextEntry|\Filament\Tables\Columns\TextColumn|\Filament\Tables\Columns\ColorColumn|\Filament\Tables\Columns\IconColumn => $mountComponent(ColorColumn::make('value')),
+    'icon column' => fn (): TextEntry|\Filament\Tables\Columns\TextColumn|\Filament\Tables\Columns\ColorColumn|\Filament\Tables\Columns\IconColumn => $mountComponent(IconColumn::make('value')),
 ];
 
 it('renders N/A for missing display values', function (TextEntry | TextColumn | ColorColumn | IconColumn $component, mixed $state): void {

@@ -47,7 +47,7 @@ use function Tests\setEnterpriseAiEnabled;
 
 beforeEach(function (): void {
     $csvDownloader = Mockery::mock(CsvDownloader::class);
-    $csvDownloader->shouldReceive('__invoke')->andReturn(response()->streamDownload(fn () => print ('test,data'), 'test-export.csv'));
+    $csvDownloader->shouldReceive('__invoke')->andReturn(response()->streamDownload(fn (): int => print ('test,data'), 'test-export.csv'));
 
     app()->instance(CsvDownloader::class, $csvDownloader);
 });

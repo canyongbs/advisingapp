@@ -51,17 +51,14 @@ use Illuminate\Support\Str;
  *
  * @param  array<int, array<string, mixed>>  $sentMessages
  */
-function recordFailedJobRetriesInto(array &$sentMessages): void
-{
+$recordFailedJobRetriesInto = function (array &$sentMessages): void {
     $sqs = Mockery::mock(SqsClient::class);
     $sqs->shouldReceive('sendMessage')->andReturnUsing(function (array $message) use (&$sentMessages): Result {
         $sentMessages[] = $message;
 
         return new Result(['MessageId' => 'message-id']);
     });
-
     assert($sqs instanceof SqsClient);
-
     QueueFacade::extend('recording-sqs', fn (): ConnectorInterface => new class ($sqs) implements ConnectorInterface {
         public function __construct(private SqsClient $sqs) {}
 
@@ -73,37 +70,30 @@ function recordFailedJobRetriesInto(array &$sentMessages): void
             return new TenantFairSqsQueue($this->sqs, 'default', 'https://sqs.us-east-1.amazonaws.com/123456789012', '', false, config('queue.connections.sqs.overflow'));
         }
     });
-
     config(['queue.connections.recording-sqs' => ['driver' => 'recording-sqs']]);
-}
+};
 
 /**
  * Pushes the job the way a dispatch would, so the payload carries the current tenant, and logs it as failed.
  *
  * @param  array<int, array<string, mixed>>  $sentMessages
  */
-function failJob(object $job, array &$sentMessages): string
-{
+$failJob = function (object $job, array &$sentMessages): string {
     QueueFacade::connection('recording-sqs')->push($job);
-
     $payload = array_pop($sentMessages)['MessageBody'];
-
     assert(is_string($payload));
-
     app('queue.failer')->log('recording-sqs', 'default', $payload, new RuntimeException('Failed.'));
-
     $failedJobId = json_decode($payload, true)['uuid'];
-
     assert(is_string($failedJobId));
 
     return $failedJobId;
-}
+};
 
-it('retries a landlord failed job and removes it from the landlord failed jobs', function (): void {
+it('retries a landlord failed job and removes it from the landlord failed jobs', function () use ($recordFailedJobRetriesInto, $failJob): void {
     $sentMessages = [];
-    recordFailedJobRetriesInto($sentMessages);
+    $recordFailedJobRetriesInto($sentMessages);
 
-    $failedJobId = failJob(new LoadTestJob(0), $sentMessages);
+    $failedJobId = $failJob(new LoadTestJob(0), $sentMessages);
 
     app(RetryFailedJobs::class)([$failedJobId]);
 
@@ -113,13 +103,13 @@ it('retries a landlord failed job and removes it from the landlord failed jobs',
         ->and(app('queue.failer')->find($failedJobId))->toBeNull();
 });
 
-it('retries landlord failed jobs from inside a tenant and leaves that tenant current', function (): void {
+it('retries landlord failed jobs from inside a tenant and leaves that tenant current', function () use ($recordFailedJobRetriesInto, $failJob): void {
     $sentMessages = [];
-    recordFailedJobRetriesInto($sentMessages);
+    $recordFailedJobRetriesInto($sentMessages);
 
     $tenant = Tenant::query()->first();
 
-    $failedJobId = failJob(new LoadTestJob(0), $sentMessages);
+    $failedJobId = $failJob(new LoadTestJob(0), $sentMessages);
 
     $tenantAfterRetry = $tenant->execute(function () use ($failedJobId): ?Tenant {
         app(RetryFailedJobs::class)([$failedJobId]);
@@ -132,14 +122,14 @@ it('retries landlord failed jobs from inside a tenant and leaves that tenant cur
         ->and($tenantAfterRetry?->getKey())->toBe($tenant->getKey());
 });
 
-it("retries a tenant's failed job in the tenant's message group and removes it from the tenant's failed jobs", function (): void {
+it("retries a tenant's failed job in the tenant's message group and removes it from the tenant's failed jobs", function () use ($recordFailedJobRetriesInto, $failJob): void {
     $sentMessages = [];
-    recordFailedJobRetriesInto($sentMessages);
+    $recordFailedJobRetriesInto($sentMessages);
 
     $tenant = Tenant::query()->first();
 
-    $failedJobId = $tenant->execute(function () use (&$sentMessages): string {
-        return failJob(new PruneStaleCacheTags(), $sentMessages);
+    $failedJobId = $tenant->execute(function () use (&$sentMessages, $failJob): string {
+        return $failJob(new PruneStaleCacheTags(), $sentMessages);
     });
 
     app(RetryFailedJobs::class)([$failedJobId], $tenant);
@@ -150,9 +140,9 @@ it("retries a tenant's failed job in the tenant's message group and removes it f
         ->and(Tenant::current())->toBeNull();
 });
 
-it('skips failed jobs that no longer exist', function (): void {
+it('skips failed jobs that no longer exist', function () use ($recordFailedJobRetriesInto): void {
     $sentMessages = [];
-    recordFailedJobRetriesInto($sentMessages);
+    $recordFailedJobRetriesInto($sentMessages);
 
     app(RetryFailedJobs::class)([(string) Str::uuid()]);
 

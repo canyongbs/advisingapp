@@ -62,16 +62,13 @@ use Illuminate\Support\Str;
  * @param array<int, array<string, mixed>> $sentMessages
  * @param array<int, array<string, mixed>> $deletedMessages
  */
-function tenantFairSqsQueueRecordingInto(array &$sentMessages, array &$deletedMessages = []): QueueContract
-{
+$tenantFairSqsQueueRecordingInto = function (array &$sentMessages, array &$deletedMessages = []): QueueContract {
     $sqs = Mockery::mock(SqsClient::class);
-
     $sqs->shouldReceive('sendMessage')->andReturnUsing(function (array $message) use (&$sentMessages): Result {
         $sentMessages[] = $message;
 
         return new Result(['MessageId' => 'message-' . count($sentMessages)]);
     });
-
     $sqs->shouldReceive('sendMessageBatch')->andReturnUsing(function (array $batch) use (&$sentMessages): Result {
         array_push($sentMessages, ...$batch['Entries']);
 
@@ -82,7 +79,6 @@ function tenantFairSqsQueueRecordingInto(array &$sentMessages, array &$deletedMe
             ),
         ]);
     });
-
     $sqs->shouldReceive('receiveMessage')->andReturnUsing(function () use (&$sentMessages): Result {
         $lastSentMessage = end($sentMessages);
 
@@ -97,15 +93,12 @@ function tenantFairSqsQueueRecordingInto(array &$sentMessages, array &$deletedMe
             ],
         ]);
     });
-
     $sqs->shouldReceive('deleteMessage')->andReturnUsing(function (array $message) use (&$deletedMessages): Result {
         $deletedMessages[] = $message;
 
         return new Result([]);
     });
-
     assert($sqs instanceof SqsClient);
-
     $queue = new TenantFairSqsQueue(
         $sqs,
         'default',
@@ -118,13 +111,12 @@ function tenantFairSqsQueueRecordingInto(array &$sentMessages, array &$deletedMe
     $queue->setConnectionName('sqs');
 
     return $queue;
-}
+};
 
 /**
  * Swaps S3 for one in-memory store per tenant (keyed `landlord` without one).
  */
-function fakeTenantFairSqsOverflowStorage(): SqsOverflowStorage
-{
+$fakeTenantFairSqsOverflowStorage = function (): SqsOverflowStorage {
     $storage = new class () extends SqsOverflowStorage {
         /**
          * @var array<string, Repository>
@@ -136,22 +128,20 @@ function fakeTenantFairSqsOverflowStorage(): SqsOverflowStorage
             return $this->stores[$tenantId ?? 'landlord'] ??= Cache::repository(new ArrayStore());
         }
     };
-
     app()->instance(SqsOverflowStorage::class, $storage);
 
     return $storage;
-}
+};
 
-function largeQueuedClosure(): CallQueuedClosure
-{
+$largeQueuedClosure = function (): CallQueuedClosure {
     $padding = str_repeat('a', SqsQueue::MAX_SQS_PAYLOAD_SIZE);
 
-    return CallQueuedClosure::create(static fn () => $padding);
-}
+    return CallQueuedClosure::create(static fn (): string => $padding);
+};
 
-it('tags jobs pushed from a tenant context with the tenant as the message group', function (): void {
+it('tags jobs pushed from a tenant context with the tenant as the message group', function () use ($tenantFairSqsQueueRecordingInto): void {
     $sentMessages = [];
-    $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+    $queue = $tenantFairSqsQueueRecordingInto($sentMessages);
 
     $job = CallQueuedClosure::create(static fn (): null => null);
 
@@ -163,9 +153,9 @@ it('tags jobs pushed from a tenant context with the tenant as the message group'
         ->and($sentMessages[0]['MessageGroupId'])->toBe($tenant->getKey());
 });
 
-it('keeps the message group set on the job', function (): void {
+it('keeps the message group set on the job', function () use ($tenantFairSqsQueueRecordingInto): void {
     $sentMessages = [];
-    $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+    $queue = $tenantFairSqsQueueRecordingInto($sentMessages);
 
     $job = CallQueuedClosure::create(static fn (): null => null)->onGroup('explicit-group');
 
@@ -174,9 +164,9 @@ it('keeps the message group set on the job', function (): void {
     expect($sentMessages[0]['MessageGroupId'])->toBe('explicit-group');
 });
 
-it('does not set a message group on jobs pushed outside a tenant context', function (): void {
+it('does not set a message group on jobs pushed outside a tenant context', function () use ($tenantFairSqsQueueRecordingInto): void {
     $sentMessages = [];
-    $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+    $queue = $tenantFairSqsQueueRecordingInto($sentMessages);
 
     Tenant::forgetCurrent();
 
@@ -185,9 +175,9 @@ it('does not set a message group on jobs pushed outside a tenant context', funct
     expect($sentMessages[0])->not->toHaveKey('MessageGroupId');
 });
 
-it('tags every job in a batch with the tenant as the message group', function (): void {
+it('tags every job in a batch with the tenant as the message group', function () use ($tenantFairSqsQueueRecordingInto): void {
     $sentMessages = [];
-    $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+    $queue = $tenantFairSqsQueueRecordingInto($sentMessages);
 
     $jobs = [
         CallQueuedClosure::create(static fn (): null => null),
@@ -202,26 +192,26 @@ it('tags every job in a batch with the tenant as the message group', function ()
         ->and(array_column($sentMessages, 'MessageGroupId'))->toBe([$tenant->getKey(), $tenant->getKey()]);
 });
 
-describe('overflow', function (): void {
-    it('keeps payloads under 1 MiB in the message', function (): void {
+describe('overflow', function () use ($tenantFairSqsQueueRecordingInto, $fakeTenantFairSqsOverflowStorage, $largeQueuedClosure): void {
+    it('keeps payloads under 1 MiB in the message', function () use ($tenantFairSqsQueueRecordingInto): void {
         $sentMessages = [];
-        $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+        $queue = $tenantFairSqsQueueRecordingInto($sentMessages);
 
         $padding = str_repeat('a', SqsQueue::MAX_SQS_PAYLOAD_SIZE - 10000);
-        $job = CallQueuedClosure::create(static fn () => $padding);
+        $job = CallQueuedClosure::create(static fn (): string => $padding);
 
         Tenant::query()->first()->execute(fn () => $queue->push($job));
 
         expect(json_decode($sentMessages[0]['MessageBody'], true))->toHaveKey('uuid');
     });
 
-    it('stores a payload of 1 MiB or more under the dispatching tenant and names the tenant in the message', function (): void {
-        $overflowStorage = fakeTenantFairSqsOverflowStorage();
+    it('stores a payload of 1 MiB or more under the dispatching tenant and names the tenant in the message', function () use ($fakeTenantFairSqsOverflowStorage, $tenantFairSqsQueueRecordingInto, $largeQueuedClosure): void {
+        $overflowStorage = $fakeTenantFairSqsOverflowStorage();
 
         $sentMessages = [];
-        $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+        $queue = $tenantFairSqsQueueRecordingInto($sentMessages);
 
-        $job = largeQueuedClosure();
+        $job = $largeQueuedClosure();
 
         $tenant = Tenant::query()->first();
 
@@ -235,15 +225,15 @@ describe('overflow', function (): void {
             ->and($overflowStorage->store(null)->get($body['@pointer']))->toBeNull();
     });
 
-    it('stores a payload of 1 MiB or more from a landlord context under the landlord', function (): void {
-        $overflowStorage = fakeTenantFairSqsOverflowStorage();
+    it('stores a payload of 1 MiB or more from a landlord context under the landlord', function () use ($fakeTenantFairSqsOverflowStorage, $tenantFairSqsQueueRecordingInto, $largeQueuedClosure): void {
+        $overflowStorage = $fakeTenantFairSqsOverflowStorage();
 
         $sentMessages = [];
-        $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+        $queue = $tenantFairSqsQueueRecordingInto($sentMessages);
 
         Tenant::forgetCurrent();
 
-        $queue->push(largeQueuedClosure());
+        $queue->push($largeQueuedClosure());
 
         $body = json_decode($sentMessages[0]['MessageBody'], true);
 
@@ -252,14 +242,14 @@ describe('overflow', function (): void {
             ->and($overflowStorage->store(Tenant::query()->first()->getKey())->get($body['@pointer']))->toBeNull();
     });
 
-    it('stores large payloads sent in a batch under the dispatching tenant', function (): void {
-        $overflowStorage = fakeTenantFairSqsOverflowStorage();
+    it('stores large payloads sent in a batch under the dispatching tenant', function () use ($fakeTenantFairSqsOverflowStorage, $tenantFairSqsQueueRecordingInto, $largeQueuedClosure): void {
+        $overflowStorage = $fakeTenantFairSqsOverflowStorage();
 
         $sentMessages = [];
-        $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+        $queue = $tenantFairSqsQueueRecordingInto($sentMessages);
 
         $jobs = [
-            largeQueuedClosure(),
+            $largeQueuedClosure(),
             CallQueuedClosure::create(static fn (): null => null),
         ];
 
@@ -274,7 +264,7 @@ describe('overflow', function (): void {
             ->and(json_decode($sentMessages[1]['MessageBody'], true))->toHaveKey('uuid');
     });
 
-    it('fails the dispatch without sending the message when the payload cannot be stored', function (): void {
+    it('fails the dispatch without sending the message when the payload cannot be stored', function () use ($tenantFairSqsQueueRecordingInto, $largeQueuedClosure): void {
         app()->instance(SqsOverflowStorage::class, new class () extends SqsOverflowStorage {
             public function store(?string $tenantId): Repository
             {
@@ -288,9 +278,9 @@ describe('overflow', function (): void {
         });
 
         $sentMessages = [];
-        $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+        $queue = $tenantFairSqsQueueRecordingInto($sentMessages);
 
-        $job = largeQueuedClosure();
+        $job = $largeQueuedClosure();
 
         expect(fn () => Tenant::query()->first()->execute(fn () => $queue->push($job)))
             ->toThrow(RuntimeException::class, 'could not be offloaded');
@@ -298,14 +288,14 @@ describe('overflow', function (): void {
         expect($sentMessages)->toBeEmpty();
     });
 
-    it('reads a large tenant payload back from a landlord context and deletes it with the job', function (): void {
-        $overflowStorage = fakeTenantFairSqsOverflowStorage();
+    it('reads a large tenant payload back from a landlord context and deletes it with the job', function () use ($fakeTenantFairSqsOverflowStorage, $tenantFairSqsQueueRecordingInto, $largeQueuedClosure): void {
+        $overflowStorage = $fakeTenantFairSqsOverflowStorage();
 
         $sentMessages = [];
         $deletedMessages = [];
-        $queue = tenantFairSqsQueueRecordingInto($sentMessages, $deletedMessages);
+        $queue = $tenantFairSqsQueueRecordingInto($sentMessages, $deletedMessages);
 
-        $job = largeQueuedClosure();
+        $job = $largeQueuedClosure();
 
         $tenant = Tenant::query()->first();
 
@@ -329,15 +319,15 @@ describe('overflow', function (): void {
             ->and($overflowStorage->store($tenant->getKey())->get($pointer))->toBeNull();
     });
 
-    it('round-trips a large landlord payload through S3', function (): void {
+    it('round-trips a large landlord payload through S3', function () use ($tenantFairSqsQueueRecordingInto, $largeQueuedClosure): void {
         Storage::fake('sqs-overflow');
 
         $sentMessages = [];
-        $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+        $queue = $tenantFairSqsQueueRecordingInto($sentMessages);
 
         Tenant::forgetCurrent();
 
-        $queue->push(largeQueuedClosure());
+        $queue->push($largeQueuedClosure());
 
         expect(Storage::disk('sqs-overflow')->allFiles())->toHaveCount(1);
 
@@ -353,18 +343,18 @@ describe('overflow', function (): void {
     });
 });
 
-it('pops messages as tenant fair SQS jobs', function (): void {
+it('pops messages as tenant fair SQS jobs', function () use ($tenantFairSqsQueueRecordingInto): void {
     $sentMessages = [];
-    $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+    $queue = $tenantFairSqsQueueRecordingInto($sentMessages);
 
     $queue->push(CallQueuedClosure::create(static fn (): null => null));
 
     expect($queue->pop())->toBeInstanceOf(TenantFairSqsJob::class);
 });
 
-it('pops nothing when the queue is empty', function (): void {
+it('pops nothing when the queue is empty', function () use ($tenantFairSqsQueueRecordingInto): void {
     $sentMessages = [];
-    $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+    $queue = $tenantFairSqsQueueRecordingInto($sentMessages);
 
     expect($queue->pop())->toBeNull();
 });

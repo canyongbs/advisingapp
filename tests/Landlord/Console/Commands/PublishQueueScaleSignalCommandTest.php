@@ -44,73 +44,66 @@ use function Pest\Laravel\artisan;
 /**
  * @param  array<string, mixed>  $summary
  */
-function fakeClusterSummary(array $summary): void
-{
+$fakeClusterSummary = function (array $summary): void {
     config(['queue-autoscale.cluster.enabled' => true]);
-
     $store = Mockery::mock(ClusterStoreContract::class);
     $store->shouldReceive('summary')->andReturn($summary);
-
     app()->instance(ClusterStoreContract::class, $store);
     app()->forgetInstance(LaravelQueueAutoscale::class);
-}
+};
 
-function fakeCloudWatch(): MockInterface
-{
+$fakeCloudWatch = function (): MockInterface {
     $cloudWatch = Mockery::mock(CloudWatchClient::class);
-
     app()->instance(CloudWatchClient::class, $cloudWatch);
 
     return $cloudWatch;
-}
+};
 
 /**
  * @param  array<string, mixed>  $arguments
  *
  * @return array<string, int>
  */
-function publishedMetricValues(array $arguments): array
-{
+$publishedMetricValues = function (array $arguments): array {
     $metricData = $arguments['MetricData'];
-
     assert(is_array($metricData));
 
     return collect($metricData)->mapWithKeys(fn (array $metric): array => [$metric['MetricName'] => $metric['Value']])->all();
-}
+};
 
-it('publishes the required workers, capacity and deficit from the cluster summary', function (): void {
-    fakeClusterSummary(['required_workers' => 518, 'total_worker_capacity' => 17]);
+it('publishes the required workers, capacity and deficit from the cluster summary', function () use ($fakeClusterSummary, $fakeCloudWatch, $publishedMetricValues): void {
+    $fakeClusterSummary(['required_workers' => 518, 'total_worker_capacity' => 17]);
 
-    fakeCloudWatch()->shouldReceive('putMetricData')->once()->withArgs(function (array $arguments): bool {
+    $fakeCloudWatch()->shouldReceive('putMetricData')->once()->withArgs(function (array $arguments) use ($publishedMetricValues): bool {
         return $arguments['Namespace'] === 'CanyonGBS/QueueAutoscale'
-            && publishedMetricValues($arguments) === ['RequiredWorkers' => 518, 'WorkerCapacity' => 17, 'WorkerCapacityDeficit' => 501];
+            && $publishedMetricValues($arguments) === ['RequiredWorkers' => 518, 'WorkerCapacity' => 17, 'WorkerCapacityDeficit' => 501];
     });
 
     artisan('queue:autoscale:publish-scale-signal')->assertSuccessful();
 });
 
-it('clamps the deficit at zero when capacity covers demand', function (): void {
-    fakeClusterSummary(['required_workers' => 20, 'total_worker_capacity' => 51]);
+it('clamps the deficit at zero when capacity covers demand', function () use ($fakeClusterSummary, $fakeCloudWatch, $publishedMetricValues): void {
+    $fakeClusterSummary(['required_workers' => 20, 'total_worker_capacity' => 51]);
 
-    fakeCloudWatch()->shouldReceive('putMetricData')->once()->withArgs(
-        fn (array $arguments): bool => publishedMetricValues($arguments)['WorkerCapacityDeficit'] === 0,
+    $fakeCloudWatch()->shouldReceive('putMetricData')->once()->withArgs(
+        fn (array $arguments): bool => $publishedMetricValues($arguments)['WorkerCapacityDeficit'] === 0,
     );
 
     artisan('queue:autoscale:publish-scale-signal')->assertSuccessful();
 });
 
-it('publishes nothing when no cluster summary is available', function (): void {
-    fakeClusterSummary([]);
+it('publishes nothing when no cluster summary is available', function () use ($fakeClusterSummary, $fakeCloudWatch): void {
+    $fakeClusterSummary([]);
 
-    fakeCloudWatch()->shouldNotReceive('putMetricData');
+    $fakeCloudWatch()->shouldNotReceive('putMetricData');
 
     artisan('queue:autoscale:publish-scale-signal')->assertSuccessful();
 });
 
-it('fails when the cluster summary is missing the worker counts', function (): void {
-    fakeClusterSummary(['manager_count' => 3]);
+it('fails when the cluster summary is missing the worker counts', function () use ($fakeClusterSummary, $fakeCloudWatch): void {
+    $fakeClusterSummary(['manager_count' => 3]);
 
-    fakeCloudWatch()->shouldNotReceive('putMetricData');
+    $fakeCloudWatch()->shouldNotReceive('putMetricData');
 
     artisan('queue:autoscale:publish-scale-signal')->assertFailed();
 });

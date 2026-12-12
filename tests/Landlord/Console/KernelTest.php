@@ -64,8 +64,7 @@ use Spatie\Health\Checks\Check;
 use Spatie\Health\Checks\Checks\ScheduleCheck;
 use Spatie\Health\Facades\Health;
 
-function assertEveryMinuteTasksPushed(): void
-{
+$assertEveryMinuteTasksPushed = function (): void {
     Queue::assertPushed(GatherAndDispatchSesS3InboundEmails::class);
     Queue::assertPushed(DispatchDeliverEngagementsForEachTenant::class);
     Queue::assertPushed(DispatchExecuteCampaignActionsForEachTenant::class);
@@ -73,17 +72,17 @@ function assertEveryMinuteTasksPushed(): void
     Queue::assertPushed(DispatchAutomaticallyEndCustomerAdvisorsForEachTenant::class);
     Queue::assertPushed(DispatchFetchAiFilesParsingResultsForEachTenant::class);
     Queue::assertPushed(DispatchHealthChecksForEachTenant::class);
-}
+};
 
-describe('schedule', function (): void {
-    it('dispatches the tenant fan-out orchestrators on a daily run', function (): void {
+describe('schedule', function () use ($assertEveryMinuteTasksPushed): void {
+    it('dispatches the tenant fan-out orchestrators on a daily run', function () use ($assertEveryMinuteTasksPushed): void {
         Queue::fake();
 
         travelTo(now()->startOfMonth()->addDays(14)->startOfDay());
 
         artisan('schedule:run');
 
-        assertEveryMinuteTasksPushed();
+        $assertEveryMinuteTasksPushed();
 
         Queue::assertPushed(DispatchSyncCalendarsForEachTenant::class);
         Queue::assertPushed(DispatchUploadFilesToVectorStoresForEachTenant::class);
@@ -109,14 +108,14 @@ describe('schedule', function (): void {
         Queue::assertPushed(DispatchUpdateCurrentCustomerAdvisorLinksForEachTenant::class);
     });
 
-    it('dispatches only the per-minute tasks on an off-cadence minute', function (): void {
+    it('dispatches only the per-minute tasks on an off-cadence minute', function () use ($assertEveryMinuteTasksPushed): void {
         Queue::fake();
 
         travelTo(now()->startOfDay()->setTime(10, 7));
 
         artisan('schedule:run');
 
-        assertEveryMinuteTasksPushed();
+        $assertEveryMinuteTasksPushed();
 
         Queue::assertNotPushed(DispatchSyncCalendarsForEachTenant::class);
         Queue::assertNotPushed(DispatchUploadFilesToVectorStoresForEachTenant::class);
@@ -131,14 +130,14 @@ describe('schedule', function (): void {
         Queue::assertNotPushed(PruneQueueMonitorJob::class);
     });
 
-    it('dispatches the fifteen-minute orchestrators on a fifteen-minute boundary', function (): void {
+    it('dispatches the fifteen-minute orchestrators on a fifteen-minute boundary', function () use ($assertEveryMinuteTasksPushed): void {
         Queue::fake();
 
         travelTo(now()->startOfDay()->setTime(10, 15));
 
         artisan('schedule:run');
 
-        assertEveryMinuteTasksPushed();
+        $assertEveryMinuteTasksPushed();
 
         Queue::assertPushed(DispatchSyncCalendarsForEachTenant::class);
         Queue::assertPushed(DispatchUploadFilesToVectorStoresForEachTenant::class);

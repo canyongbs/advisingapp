@@ -43,10 +43,9 @@ use Illuminate\Bus\PendingBatch;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-function storedBatch(): Batch
-{
+$storedBatch = function (): Batch {
     return app(BatchRepository::class)->store(new PendingBatch(app(), new Collection()));
-}
+};
 
 it('resolves the batch repository to the Postgres implementation', function (): void {
     expect(app(BatchRepository::class))->toBeInstanceOf(PostgresBatchRepository::class)
@@ -61,10 +60,10 @@ it("follows the tenant's batching connection", function (): void {
     expect($connectionName)->toBe(config('multitenancy.tenant_database_connection_name'));
 });
 
-it('decrements pending jobs and returns the post-update counts', function (): void {
+it('decrements pending jobs and returns the post-update counts', function () use ($storedBatch): void {
     $repository = app(BatchRepository::class);
 
-    $batch = storedBatch();
+    $batch = $storedBatch();
 
     $repository->incrementTotalJobs($batch->id, 2);
 
@@ -84,10 +83,10 @@ it('decrements pending jobs and returns the post-update counts', function (): vo
         ->and($fresh?->failedJobIds)->toBe([]);
 });
 
-it('records a failed job id once while counting every failure', function (): void {
+it('records a failed job id once while counting every failure', function () use ($storedBatch): void {
     $repository = app(BatchRepository::class);
 
-    $batch = storedBatch();
+    $batch = $storedBatch();
 
     $repository->incrementTotalJobs($batch->id, 1);
 
@@ -103,10 +102,10 @@ it('records a failed job id once while counting every failure', function (): voi
         ->and($fresh?->failedJobIds)->toBe(['job-1']);
 });
 
-it('removes a failed job id when the job completes on retry', function (): void {
+it('removes a failed job id when the job completes on retry', function () use ($storedBatch): void {
     $repository = app(BatchRepository::class);
 
-    $batch = storedBatch();
+    $batch = $storedBatch();
 
     $repository->incrementTotalJobs($batch->id, 2);
     $repository->incrementFailedJobs($batch->id, 'job-1');
@@ -117,10 +116,10 @@ it('removes a failed job id when the job completes on retry', function (): void 
     expect($repository->find($batch->id)?->failedJobIds)->toBe(['job-2']);
 });
 
-it('leaves the failed job ids untouched when an unlisted job completes', function (): void {
+it('leaves the failed job ids untouched when an unlisted job completes', function () use ($storedBatch): void {
     $repository = app(BatchRepository::class);
 
-    $batch = storedBatch();
+    $batch = $storedBatch();
 
     $repository->incrementTotalJobs($batch->id, 2);
     $repository->incrementFailedJobs($batch->id, 'job-1');
