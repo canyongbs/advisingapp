@@ -97,13 +97,13 @@ function sqsOverflowStorageWithTenantDisk(string $tenantId, Filesystem $disk): v
     });
 }
 
-it('reads an inline payload from the message body', function () {
+it('reads an inline payload from the message body', function (): void {
     $job = tenantFairSqsJobWithBody('{"uuid":"inline"}');
 
     expect($job->getRawBody())->toBe('{"uuid":"inline"}');
 });
 
-it('reads an offloaded payload from the S3 root of the tenant named in the message', function () {
+it('reads an offloaded payload from the S3 root of the tenant named in the message', function (): void {
     $tenant = Tenant::query()->first();
 
     $tenantDisk = Storage::fake('tenant-sqs-overflow');
@@ -121,7 +121,7 @@ it('reads an offloaded payload from the S3 root of the tenant named in the messa
         ->and(Storage::disk('sqs-overflow')->allFiles())->toBeEmpty();
 });
 
-it('deletes the message and throws when its offloaded payload is missing', function () {
+it('deletes the message and throws when its offloaded payload is missing', function (): void {
     Storage::fake('sqs-overflow');
 
     $job = tenantFairSqsJobWithBody(
@@ -133,7 +133,7 @@ it('deletes the message and throws when its offloaded payload is missing', funct
         ->and($job->isDeleted())->toBeTrue();
 });
 
-it('deletes the message and throws when the tenant named in the message no longer exists', function () {
+it('deletes the message and throws when the tenant named in the message no longer exists', function (): void {
     $job = tenantFairSqsJobWithBody(
         json_encode([
             '@pointer' => 'laravel:sqs-payloads:' . Str::uuid(),

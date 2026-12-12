@@ -46,7 +46,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::create('team_user', function (Blueprint $table) {
+        Schema::create('team_user', function (Blueprint $table): void {
             $table->id();
             $table->foreignUuid('team_id')
                 ->constrained('teams');

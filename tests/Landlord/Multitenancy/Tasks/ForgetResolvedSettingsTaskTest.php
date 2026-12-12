@@ -38,7 +38,7 @@ use App\Enums\SubscriptionStatus;
 use App\Models\Tenant;
 use App\Settings\LicenseSettings;
 
-it('resolves fresh settings after switching to another tenant', function () {
+it('resolves fresh settings after switching to another tenant', function (): void {
     $firstTenant = Tenant::query()->firstOrFail();
 
     $secondTenant = Tenant::factory()->create([
@@ -63,7 +63,7 @@ it('resolves fresh settings after switching to another tenant', function () {
     $secondTenant->delete();
 });
 
-it('resolves fresh settings after returning to the landlord', function () {
+it('resolves fresh settings after returning to the landlord', function (): void {
     $tenant = Tenant::query()->firstOrFail();
 
     $tenant->makeCurrent();

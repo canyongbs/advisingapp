@@ -47,7 +47,7 @@ return new class () extends Migration {
             return;
         }
 
-        Schema::create('students', function (Blueprint $table) {
+        Schema::create('students', function (Blueprint $table): void {
             $table->string('sisid')->primary();
             $table->string('otherid')->nullable();
             $table->string('first')->nullable();

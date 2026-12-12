@@ -38,7 +38,7 @@ use AdvisingApp\Prospect\Models\Prospect;
 use App\Support\AuthenticationCodeRateLimiter;
 use Illuminate\Validation\ValidationException;
 
-it('allows the first code request and blocks a rapid second request for the same target', function () {
+it('allows the first code request and blocks a rapid second request for the same target', function (): void {
     $rateLimiter = new AuthenticationCodeRateLimiter();
 
     $prospect = Prospect::factory()->create();
@@ -50,7 +50,7 @@ it('allows the first code request and blocks a rapid second request for the same
         ->toThrow(ValidationException::class);
 });
 
-it('scopes the code-request cooldown per target', function () {
+it('scopes the code-request cooldown per target', function (): void {
     $rateLimiter = new AuthenticationCodeRateLimiter();
 
     $prospect = Prospect::factory()->create();
@@ -65,7 +65,7 @@ it('scopes the code-request cooldown per target', function () {
     $rateLimiter->ensureCanRequestCode($otherProspect, 'application:1');
 })->throwsNoExceptions();
 
-it('atomically allows the first code request and blocks a rapid second request for the same target', function () {
+it('atomically allows the first code request and blocks a rapid second request for the same target', function (): void {
     $rateLimiter = new AuthenticationCodeRateLimiter();
 
     $prospect = Prospect::factory()->create();
@@ -76,7 +76,7 @@ it('atomically allows the first code request and blocks a rapid second request f
         ->toThrow(ValidationException::class);
 });
 
-it('scopes the atomic code-request cooldown per target and scope', function () {
+it('scopes the atomic code-request cooldown per target and scope', function (): void {
     $rateLimiter = new AuthenticationCodeRateLimiter();
 
     $prospect = Prospect::factory()->create();

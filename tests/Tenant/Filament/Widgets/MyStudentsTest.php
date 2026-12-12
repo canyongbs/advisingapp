@@ -46,7 +46,7 @@ function mySubscribedStudentsStat(): string
     return (string) (new MyStudents())->getStats()[0]->getValue();
 }
 
-it('does not count subscriptions to archived students', function () {
+it('does not count subscriptions to archived students', function (): void {
     $user = User::factory()->licensed(Student::getLicenseType())->create();
 
     asSuperAdmin($user);

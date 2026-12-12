@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::create('case_feedback', function (Blueprint $table) {
+        Schema::create('case_feedback', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('case_id')->constrained()->cascadeOnDelete();
             $table->string('assignee_type');

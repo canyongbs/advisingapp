@@ -57,7 +57,7 @@ function tenantFailedJobOn(?string $connection = null, ?CarbonInterface $failedA
     ]);
 }
 
-it("lists only the current tenant's failed jobs under the tenant's name", function () {
+it("lists only the current tenant's failed jobs under the tenant's name", function (): void {
     asSuperAdmin();
 
     $tenantFailedJob = tenantFailedJobOn();
@@ -73,7 +73,7 @@ it("lists only the current tenant's failed jobs under the tenant's name", functi
         ->and(FailedJob::on('landlord')->whereKey($landlordFailedJob->getKey())->exists())->toBeTrue();
 });
 
-it('lists the most recently recorded failed jobs first by default', function () {
+it('lists the most recently recorded failed jobs first by default', function (): void {
     asSuperAdmin();
 
     $firstRecordedFailedJob = tenantFailedJobOn(failedAt: now());
@@ -83,7 +83,7 @@ it('lists the most recently recorded failed jobs first by default', function () 
         ->assertCanSeeTableRecords([$lastRecordedFailedJob, $firstRecordedFailedJob], inOrder: true);
 });
 
-it("retries a failed job in the current tenant's context", function () {
+it("retries a failed job in the current tenant's context", function (): void {
     asSuperAdmin();
 
     $failedJob = tenantFailedJobOn();
@@ -99,7 +99,7 @@ it("retries a failed job in the current tenant's context", function () {
         ->assertNotified('Job queued for retry.');
 });
 
-it('retries the selected failed jobs together', function () {
+it('retries the selected failed jobs together', function (): void {
     asSuperAdmin();
 
     $failedJobs = collect([tenantFailedJobOn(), tenantFailedJobOn()]);
@@ -117,7 +117,7 @@ it('retries the selected failed jobs together', function () {
         ->assertNotified('2 jobs queued for retry.');
 });
 
-it("forgets a failed job from the current tenant's failed jobs", function () {
+it("forgets a failed job from the current tenant's failed jobs", function (): void {
     asSuperAdmin();
 
     $failedJob = tenantFailedJobOn();
@@ -131,7 +131,7 @@ it("forgets a failed job from the current tenant's failed jobs", function () {
     expect(FailedJob::query()->whereKey($failedJob->getKey())->exists())->toBeFalse();
 });
 
-it('shows the full exception in the failed job details', function () {
+it('shows the full exception in the failed job details', function (): void {
     asSuperAdmin();
 
     $failedJob = tenantFailedJobOn();

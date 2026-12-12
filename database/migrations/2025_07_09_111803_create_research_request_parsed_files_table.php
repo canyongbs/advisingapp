@@ -41,7 +41,7 @@ use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::create('research_request_parsed_files', function (Blueprint $table) {
+        Schema::create('research_request_parsed_files', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('research_request_id')->constrained()->cascadeOnDelete();
             $table->dateTime('uploaded_at');

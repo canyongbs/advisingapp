@@ -36,7 +36,7 @@
 
 use App\Support\QueueAutoscale\DefaultWorkerProfile;
 
-it('gives workers a drain window that covers the longest job', function () {
+it('gives workers a drain window that covers the longest job', function (): void {
     $workers = (new DefaultWorkerProfile())->resolve()['workers'];
 
     assert(is_array($workers));

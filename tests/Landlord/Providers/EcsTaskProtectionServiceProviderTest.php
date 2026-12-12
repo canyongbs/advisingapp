@@ -48,7 +48,7 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     // The other JobProcessing listeners need a full job payload, so only this provider's listener is kept.
     Event::forget(JobProcessing::class);
 
@@ -60,7 +60,7 @@ beforeEach(function () {
 });
 
 // Teardown refreshes the tenant database, whose queued listeners now also reach the protector.
-afterEach(function () {
+afterEach(function (): void {
     app()->forgetInstance(EcsTaskProtector::class);
 });
 
@@ -75,7 +75,7 @@ function jobProcessingWithTimeout(?int $timeout): JobProcessing
     return new JobProcessing('sqs', $job);
 }
 
-it('protects the ECS task while a job with a long timeout runs', function (int $timeout) {
+it('protects the ECS task while a job with a long timeout runs', function (int $timeout): void {
     $protector = Mockery::mock(EcsTaskProtector::class);
     $protector->shouldReceive('protectForJobTimeout')->once()->with($timeout);
     app()->instance(EcsTaskProtector::class, $protector);
@@ -86,7 +86,7 @@ it('protects the ECS task while a job with a long timeout runs', function (int $
     'above the threshold' => 1140,
 ]);
 
-it('protects the ECS task for a job without its own timeout using the worker timeout for its queue', function () {
+it('protects the ECS task for a job without its own timeout using the worker timeout for its queue', function (): void {
     $protector = Mockery::mock(EcsTaskProtector::class);
     $protector->shouldReceive('protectForJobTimeout')->once()->with(600);
     app()->instance(EcsTaskProtector::class, $protector);
@@ -94,7 +94,7 @@ it('protects the ECS task for a job without its own timeout using the worker tim
     event(jobProcessingWithTimeout(null));
 });
 
-it('does not protect the ECS task for a short job timeout', function () {
+it('does not protect the ECS task for a short job timeout', function (): void {
     $protector = Mockery::mock(EcsTaskProtector::class);
     $protector->shouldNotReceive('protectForJobTimeout');
     app()->instance(EcsTaskProtector::class, $protector);
@@ -102,7 +102,7 @@ it('does not protect the ECS task for a short job timeout', function () {
     event(jobProcessingWithTimeout(99));
 });
 
-it('does not protect the ECS task for a job run in-process rather than by a queue worker', function (?int $timeout) {
+it('does not protect the ECS task for a job run in-process rather than by a queue worker', function (?int $timeout): void {
     $protector = Mockery::mock(EcsTaskProtector::class);
     $protector->shouldNotReceive('protectForJobTimeout');
     app()->instance(EcsTaskProtector::class, $protector);
@@ -113,7 +113,7 @@ it('does not protect the ECS task for a job run in-process rather than by a queu
     'without its own timeout' => null,
 ]);
 
-it('does not protect the ECS task for a job without its own timeout when the worker timeout is short', function () {
+it('does not protect the ECS task for a job without its own timeout when the worker timeout is short', function (): void {
     config(['queue-autoscale.queues.short-timeout-queue' => ['workers' => ['timeout_seconds' => 60]]]);
 
     $protector = Mockery::mock(EcsTaskProtector::class);
@@ -129,7 +129,7 @@ it('does not protect the ECS task for a job without its own timeout when the wor
     event(new JobProcessing('sqs', $job));
 });
 
-it('resolves the worker timeout of an SQS job by its queue name rather than its queue URL', function () {
+it('resolves the worker timeout of an SQS job by its queue name rather than its queue URL', function (): void {
     config([
         'queue.connections.sqs.suffix' => '-production',
         'queue-autoscale.queues.long-timeout-queue' => ['workers' => ['timeout_seconds' => 1140]],
@@ -160,7 +160,7 @@ it('resolves the worker timeout of an SQS job by its queue name rather than its 
     event(new JobProcessing('sqs', $job));
 });
 
-it('gives up on ECS API calls that hang instead of waiting forever', function () {
+it('gives up on ECS API calls that hang instead of waiting forever', function (): void {
     $client = app(EcsClient::class);
     $httpOptions = new ArrayObject();
 

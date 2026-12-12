@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::create('taggables', function (Blueprint $table) {
+        Schema::create('taggables', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('tag_id')->constrained('tags');
             $table->string('taggable_id');

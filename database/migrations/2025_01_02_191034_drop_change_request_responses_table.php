@@ -46,7 +46,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::create('change_request_responses', function (Blueprint $table) {
+        Schema::create('change_request_responses', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('change_request_id')->constrained('change_requests')->cascadeOnDelete();
             $table->foreignUuid('user_id')->constrained('users');

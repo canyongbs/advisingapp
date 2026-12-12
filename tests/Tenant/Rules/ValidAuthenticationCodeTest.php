@@ -44,7 +44,7 @@ use Illuminate\Validation\Validator as ValidatorInstance;
 
 use function Pest\Laravel\seed;
 
-beforeEach(function () {
+beforeEach(function (): void {
     seed(ApplicationSubmissionStateSeeder::class);
 });
 
@@ -56,13 +56,13 @@ function validateAuthenticationCode(ApplicationAuthentication $authentication, s
     );
 }
 
-it('passes for the correct code', function () {
+it('passes for the correct code', function (): void {
     $authentication = ApplicationAuthentication::factory()->create(['code' => Hash::make('123456')]);
 
     expect(validateAuthenticationCode($authentication, '123456')->passes())->toBeTrue();
 });
 
-it('fails for an incorrect code', function () {
+it('fails for an incorrect code', function (): void {
     $authentication = ApplicationAuthentication::factory()->create(['code' => Hash::make('123456')]);
 
     $validator = validateAuthenticationCode($authentication, '654321');
@@ -71,7 +71,7 @@ it('fails for an incorrect code', function () {
     expect($validator->errors()->first('code'))->toBe('The provided code is invalid.');
 });
 
-it('locks the record after the maximum failed attempts and then rejects even the correct code', function () {
+it('locks the record after the maximum failed attempts and then rejects even the correct code', function (): void {
     $authentication = ApplicationAuthentication::factory()->create(['code' => Hash::make('123456')]);
 
     foreach (range(1, AuthenticationCodeRateLimiter::MAX_ATTEMPTS) as $attempt) {
@@ -84,7 +84,7 @@ it('locks the record after the maximum failed attempts and then rejects even the
     expect($validator->errors()->first('code'))->toBe('Too many invalid attempts. Please request a new code.');
 });
 
-it('clears the failed-attempt counter after a successful validation', function () {
+it('clears the failed-attempt counter after a successful validation', function (): void {
     $authentication = ApplicationAuthentication::factory()->create(['code' => Hash::make('123456')]);
 
     foreach (range(1, AuthenticationCodeRateLimiter::MAX_ATTEMPTS - 1) as $attempt) {

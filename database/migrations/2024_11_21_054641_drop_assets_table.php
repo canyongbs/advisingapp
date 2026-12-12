@@ -46,7 +46,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::create('assets', function (Blueprint $table) {
+        Schema::create('assets', function (Blueprint $table): void {
             $table->uuid('id')->primary();
 
             $table->string('serial_number');

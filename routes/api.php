@@ -43,7 +43,7 @@ use Spatie\Health\Http\Controllers\HealthCheckJsonResultsController;
 
 Route::middleware([
     CheckOlympusKey::class,
-])->group(function () {
+])->group(function (): void {
     Route::post('/azure-sso/update', UpdateAzureSsoSettingsController::class)
         ->name('azure-sso.update');
 

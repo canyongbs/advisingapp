@@ -41,7 +41,7 @@ use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::table('research_request_parsed_files', function (Blueprint $table) {
+        Schema::table('research_request_parsed_files', function (Blueprint $table): void {
             $table->dropForeign(['media_id']);
 
             $table->foreign('media_id')
@@ -53,7 +53,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::table('research_request_parsed_files', function (Blueprint $table) {
+        Schema::table('research_request_parsed_files', function (Blueprint $table): void {
             $table->dropForeign(['media_id']);
 
             $table->foreign('media_id')

@@ -41,14 +41,14 @@ use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::table('pipelines', function (Blueprint $table) {
+        Schema::table('pipelines', function (Blueprint $table): void {
             $table->foreignUuid('project_id')->nullable()->constrained()->cascadeOnDelete();
         });
     }
 
     public function down(): void
     {
-        Schema::table('pipelines', function (Blueprint $table) {
+        Schema::table('pipelines', function (Blueprint $table): void {
             $table->dropConstrainedForeignId('project_id');
         });
     }

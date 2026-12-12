@@ -67,15 +67,15 @@ return new class () extends Migration {
 
     public function up(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             collect($this->guards)
                 ->each(fn (string $guard) => $this->deletePermissions(array_keys($this->permissions), $guard));
 
-            Schema::table('pipelines', function (Blueprint $table) {
+            Schema::table('pipelines', function (Blueprint $table): void {
                 $table->dropConstrainedForeignId('project_id');
             });
 
-            Schema::table('tasks', function (Blueprint $table) {
+            Schema::table('tasks', function (Blueprint $table): void {
                 $table->dropConstrainedForeignId('project_id');
             });
 
@@ -103,9 +103,9 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             collect($this->guards)
-                ->each(function (string $guard) {
+                ->each(function (string $guard): void {
                     $permissions = Arr::except($this->permissions, keys: DB::table('permissions')
                         ->where('guard_name', $guard)
                         ->pluck('name')
@@ -114,7 +114,7 @@ return new class () extends Migration {
                     $this->createPermissions($permissions, $guard);
                 });
 
-            Schema::create('projects', function (Blueprint $table) {
+            Schema::create('projects', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->string('name')->unique();
                 $table->longText('description')->nullable();
@@ -123,7 +123,7 @@ return new class () extends Migration {
                 $table->softDeletes();
             });
 
-            Schema::create('project_files', function (Blueprint $table) {
+            Schema::create('project_files', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('project_id')->constrained('projects');
                 $table->string('description');
@@ -132,7 +132,7 @@ return new class () extends Migration {
                 $table->softDeletes();
             });
 
-            Schema::create('project_milestone_statuses', function (Blueprint $table) {
+            Schema::create('project_milestone_statuses', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->string('name');
                 $table->string('description')->nullable();
@@ -140,7 +140,7 @@ return new class () extends Migration {
                 $table->softDeletes();
             });
 
-            Schema::create('project_milestones', function (Blueprint $table) {
+            Schema::create('project_milestones', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->string('title')->unique();
                 $table->string('description')->nullable();
@@ -152,35 +152,35 @@ return new class () extends Migration {
                 $table->softDeletes();
             });
 
-            Schema::create('project_manager_users', function (Blueprint $table) {
+            Schema::create('project_manager_users', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('project_id')->constrained()->cascadeOnDelete();
                 $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
                 $table->timestamps();
             });
 
-            Schema::create('project_manager_teams', function (Blueprint $table) {
+            Schema::create('project_manager_teams', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('project_id')->constrained()->cascadeOnDelete();
                 $table->foreignUuid('team_id')->constrained()->cascadeOnDelete();
                 $table->timestamps();
             });
 
-            Schema::create('project_auditor_users', function (Blueprint $table) {
+            Schema::create('project_auditor_users', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('project_id')->constrained()->cascadeOnDelete();
                 $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
                 $table->timestamps();
             });
 
-            Schema::create('project_auditor_teams', function (Blueprint $table) {
+            Schema::create('project_auditor_teams', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('project_id')->constrained()->cascadeOnDelete();
                 $table->foreignUuid('team_id')->constrained()->cascadeOnDelete();
                 $table->timestamps();
             });
 
-            Schema::create('confidential_task_projects', function (Blueprint $table) {
+            Schema::create('confidential_task_projects', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->foreignUuid('task_id')->constrained()->cascadeOnDelete();
@@ -189,11 +189,11 @@ return new class () extends Migration {
                 $table->timestamps();
             });
 
-            Schema::table('pipelines', function (Blueprint $table) {
+            Schema::table('pipelines', function (Blueprint $table): void {
                 $table->foreignUuid('project_id')->nullable()->constrained()->cascadeOnDelete();
             });
 
-            Schema::table('tasks', function (Blueprint $table) {
+            Schema::table('tasks', function (Blueprint $table): void {
                 $table->foreignUuid('project_id')->nullable()->constrained('projects');
             });
         });

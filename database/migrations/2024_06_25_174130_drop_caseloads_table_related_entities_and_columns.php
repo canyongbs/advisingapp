@@ -43,7 +43,7 @@ return new class () extends Migration {
     // @phpstan-ignore Common.multipleMigrationChangesNotWrappedInTransaction
     public function up(): void
     {
-        Schema::table('campaigns', function (Blueprint $table) {
+        Schema::table('campaigns', function (Blueprint $table): void {
             if (Schema::hasColumn('campaigns', 'caseload_id')) {
                 $table->dropColumn('caseload_id');
             }
@@ -62,14 +62,14 @@ return new class () extends Migration {
     // @phpstan-ignore Common.multipleMigrationChangesNotWrappedInTransaction
     public function down(): void
     {
-        Schema::table('campaigns', function (Blueprint $table) {
+        Schema::table('campaigns', function (Blueprint $table): void {
             $table->foreignUuid('caseload_id')->nullable()->constrained('caseloads');
 
             $table->dropForeign('segment_id');
             $table->foreignUuid('segment_id')->nullable()->change()->constrained('segments');
         });
 
-        Schema::create('caseloads', function (Blueprint $table) {
+        Schema::create('caseloads', function (Blueprint $table): void {
             $table->uuid('id')->primary();
 
             $table->string('name');
@@ -85,7 +85,7 @@ return new class () extends Migration {
             $table->softDeletes();
         });
 
-        Schema::create('caseload_subjects', function (Blueprint $table) {
+        Schema::create('caseload_subjects', function (Blueprint $table): void {
             $table->uuid('id')->primary();
 
             $table->string('subject_id');

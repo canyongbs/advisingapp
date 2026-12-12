@@ -62,7 +62,7 @@ use function Tests\setStudentManagementEnabled;
 
 // Access Control Tests
 
-it('is gated with proper access control', function () {
+it('is gated with proper access control', function (): void {
     $user = User::factory()->create();
 
     actingAs($user);
@@ -74,7 +74,7 @@ it('is gated with proper access control', function () {
     get(ImportExport::getUrl())->assertSuccessful();
 });
 
-it('forbids the page when student editing is disabled and the user only has record sync access', function () {
+it('forbids the page when student editing is disabled and the user only has record sync access', function (): void {
     $settings = app(ManageStudentConfigurationSettings::class);
     $settings->is_enabled = false;
     $settings->save();
@@ -87,7 +87,7 @@ it('forbids the page when student editing is disabled and the user only has reco
     get(ImportExport::getUrl())->assertForbidden();
 });
 
-it('allows the page when student editing is enabled and the user only has record sync access', function () {
+it('allows the page when student editing is enabled and the user only has record sync access', function (): void {
     $settings = app(ManageStudentConfigurationSettings::class);
     $settings->is_enabled = true;
     $settings->save();
@@ -136,7 +136,7 @@ it('forbids the page while Student Management is disabled and the user only has 
     get(ImportExport::getUrl())->assertForbidden();
 });
 
-it('renders the import/export page', function () {
+it('renders the import/export page', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('export_hub.view-any');
 
@@ -149,7 +149,7 @@ it('renders the import/export page', function () {
 
 // Import Tab Tests
 
-it('renders the import table', function () {
+it('renders the import table', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('export_hub.view-any');
 
@@ -159,7 +159,7 @@ it('renders the import table', function () {
         ->assertSuccessful();
 });
 
-it('displays import records in the import table', function () {
+it('displays import records in the import table', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('export_hub.view-any');
 
@@ -177,7 +177,7 @@ it('displays import records in the import table', function () {
         ->assertCanSeeTableRecords([$import]);
 });
 
-it('shows download button when import is completed and file exists and user has permission', function () {
+it('shows download button when import is completed and file exists and user has permission', function (): void {
     Storage::fake('s3');
 
     $user = User::factory()->create();
@@ -201,7 +201,7 @@ it('shows download button when import is completed and file exists and user has 
         ->assertTableActionVisible('download', $import);
 });
 
-it('hides download button when import is not completed', function () {
+it('hides download button when import is not completed', function (): void {
     Storage::fake('s3');
 
     $user = User::factory()->create();
@@ -224,7 +224,7 @@ it('hides download button when import is not completed', function () {
         ->assertTableActionHidden('download', $import);
 });
 
-it('hides download button when import file does not exist on disk', function () {
+it('hides download button when import file does not exist on disk', function (): void {
     Storage::fake('s3');
 
     $user = User::factory()->create();
@@ -246,7 +246,7 @@ it('hides download button when import file does not exist on disk', function () 
         ->assertTableActionHidden('download', $import);
 });
 
-it('hides download button when user lacks export_hub.import permission', function () {
+it('hides download button when user lacks export_hub.import permission', function (): void {
     Storage::fake('s3');
 
     $user = User::factory()->create();
@@ -271,7 +271,7 @@ it('hides download button when user lacks export_hub.import permission', functio
 
 // Export Tab Tests
 
-it('displays export records in the export table', function () {
+it('displays export records in the export table', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('export_hub.view-any');
 
@@ -289,7 +289,7 @@ it('displays export records in the export table', function () {
         ->assertCanSeeTableRecords([$export]);
 });
 
-it('shows the export download button when the export is completed and the user has permission', function () {
+it('shows the export download button when the export is completed and the user has permission', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('export_hub.view-any');
     $user->givePermissionTo('export_hub.import');
@@ -309,7 +309,7 @@ it('shows the export download button when the export is completed and the user h
         ->assertTableActionVisible('download', $export);
 });
 
-it('hides the export download button when the export is not completed', function () {
+it('hides the export download button when the export is not completed', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('export_hub.view-any');
     $user->givePermissionTo('export_hub.import');
@@ -328,7 +328,7 @@ it('hides the export download button when the export is not completed', function
         ->assertTableActionHidden('download', $export);
 });
 
-it('hides the export download button when the user lacks the export_hub.import permission', function () {
+it('hides the export download button when the user lacks the export_hub.import permission', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('export_hub.view-any');
 
@@ -349,7 +349,7 @@ it('hides the export download button when the user lacks the export_hub.import p
 
 // Student Sync Tab Tests
 
-it('does not show student sync tab when student editing is disabled', function () {
+it('does not show student sync tab when student editing is disabled', function (): void {
     $settings = app(ManageStudentConfigurationSettings::class);
     $settings->is_enabled = false;
     $settings->save();
@@ -365,7 +365,7 @@ it('does not show student sync tab when student editing is disabled', function (
         ->assertDontSeeText('Student Sync');
 });
 
-it('does not show student sync tab when user lacks record_sync.view-any permission', function () {
+it('does not show student sync tab when user lacks record_sync.view-any permission', function (): void {
     $settings = app(ManageStudentConfigurationSettings::class);
     $settings->is_enabled = true;
     $settings->save();
@@ -380,7 +380,7 @@ it('does not show student sync tab when user lacks record_sync.view-any permissi
         ->assertDontSeeText('Student Sync');
 });
 
-it('shows student sync tab when student editing is enabled and user has permission', function () {
+it('shows student sync tab when student editing is enabled and user has permission', function (): void {
     $settings = app(ManageStudentConfigurationSettings::class);
     $settings->is_enabled = true;
     $settings->save();
@@ -398,7 +398,7 @@ it('shows student sync tab when student editing is enabled and user has permissi
 
 // Active Tab Tests
 
-it('defaults the active tab to import when the user has export hub access', function () {
+it('defaults the active tab to import when the user has export hub access', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('export_hub.view-any');
 
@@ -408,7 +408,7 @@ it('defaults the active tab to import when the user has export hub access', func
         ->assertSet('activeTab', 'import');
 });
 
-it('keeps an authorized requested tab selected', function () {
+it('keeps an authorized requested tab selected', function (): void {
     $settings = app(ManageStudentConfigurationSettings::class);
     $settings->is_enabled = true;
     $settings->save();
@@ -427,7 +427,7 @@ it('keeps an authorized requested tab selected', function () {
         ->assertDontSeeLivewire(ExportsTable::class);
 });
 
-it('falls back to the first visible tab for an unknown tab', function () {
+it('falls back to the first visible tab for an unknown tab', function (): void {
     $settings = app(ManageStudentConfigurationSettings::class);
     $settings->is_enabled = true;
     $settings->save();
@@ -445,7 +445,7 @@ it('falls back to the first visible tab for an unknown tab', function () {
         ->assertDontSeeLivewire(ExportsTable::class);
 });
 
-it('does not render a tab the user cannot access', function (string $tab, string $table) {
+it('does not render a tab the user cannot access', function (string $tab, string $table): void {
     $settings = app(ManageStudentConfigurationSettings::class);
     $settings->is_enabled = true;
     $settings->save();
@@ -464,7 +464,7 @@ it('does not render a tab the user cannot access', function (string $tab, string
     'export' => ['export', ExportsTable::class],
 ]);
 
-it('syncs the active tab into the component state when switching tabs', function () {
+it('syncs the active tab into the component state when switching tabs', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('export_hub.view-any');
 
@@ -476,7 +476,7 @@ it('syncs the active tab into the component state when switching tabs', function
         ->assertSet('activeTab', 'export');
 });
 
-it('marks the active tab as current', function () {
+it('marks the active tab as current', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('export_hub.view-any');
 
@@ -495,8 +495,8 @@ it('marks the active tab as current', function () {
     expect($activeLabel)->toContain('Export');
 });
 
-describe('enterprise ai', function () {
-    it('hides Enterprise AI exports from the export table while Enterprise AI is disabled', function () {
+describe('enterprise ai', function (): void {
+    it('hides Enterprise AI exports from the export table while Enterprise AI is disabled', function (): void {
         $user = User::factory()->create();
         $user->givePermissionTo('export_hub.view-any');
 
@@ -527,7 +527,7 @@ describe('enterprise ai', function () {
             ->assertCanNotSeeTableRecords([$enterpriseAiExport]);
     });
 
-    it('hides Enterprise AI imports from the import table while Enterprise AI is disabled', function () {
+    it('hides Enterprise AI imports from the import table while Enterprise AI is disabled', function (): void {
         $user = User::factory()->create();
         $user->givePermissionTo('export_hub.view-any');
 

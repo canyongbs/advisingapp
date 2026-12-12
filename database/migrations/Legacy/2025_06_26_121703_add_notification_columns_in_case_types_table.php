@@ -41,7 +41,7 @@ use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::table('case_types', function (Blueprint $table) {
+        Schema::table('case_types', function (Blueprint $table): void {
             $table->boolean('is_managers_case_created_email_enabled')->default(false);
             $table->boolean('is_managers_case_created_notification_enabled')->default(false);
             $table->boolean('is_managers_case_assigned_email_enabled')->default(false);
@@ -78,7 +78,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::table('case_types', function (Blueprint $table) {
+        Schema::table('case_types', function (Blueprint $table): void {
             $table->dropColumn([
                 'is_managers_case_created_email_enabled',
                 'is_managers_case_created_notification_enabled',

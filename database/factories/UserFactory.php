@@ -94,7 +94,7 @@ class UserFactory extends Factory
      */
     public function licensed(LicenseType | array $licenseTypes): static
     {
-        return $this->afterCreating(function (User $user) use ($licenseTypes) {
+        return $this->afterCreating(function (User $user) use ($licenseTypes): void {
             foreach (Arr::wrap($licenseTypes) as $licenseType) {
                 $user->licenses()->create(['type' => $licenseType]);
             }

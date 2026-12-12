@@ -41,14 +41,14 @@ use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::table('research_requests', function (Blueprint $table) {
+        Schema::table('research_requests', function (Blueprint $table): void {
             $table->jsonb('links')->nullable();
         });
     }
 
     public function down(): void
     {
-        Schema::table('research_requests', function (Blueprint $table) {
+        Schema::table('research_requests', function (Blueprint $table): void {
             $table->dropColumn('links');
         });
     }

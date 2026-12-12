@@ -43,14 +43,14 @@ use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['cache.stores.landlord' => ['driver' => 'array']]);
     Cache::purge('landlord');
 
     config(['queue.queues' => ['advisingapp-default']]);
 });
 
-it('charts each known queue under its name', function () {
+it('charts each known queue under its name', function (): void {
     $now = now()->getTimestamp();
 
     app(WorkerCountHistory::class)->record('advisingapp-default', 3, $now - 60);

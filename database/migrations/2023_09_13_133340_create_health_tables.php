@@ -46,7 +46,7 @@ return new class () extends Migration {
     {
         $tableName = EloquentHealthResultStore::getHistoryItemInstance()->getTable();
 
-        Schema::create($tableName, function (Blueprint $table) {
+        Schema::create($tableName, function (Blueprint $table): void {
             $table->id();
 
             $table->string('check_name');
@@ -62,7 +62,7 @@ return new class () extends Migration {
             $table->timestamps();
         });
 
-        Schema::table($tableName, function (Blueprint $table) {
+        Schema::table($tableName, function (Blueprint $table): void {
             $table->index('created_at');
             $table->index('batch');
         });

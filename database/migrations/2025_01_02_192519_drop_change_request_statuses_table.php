@@ -46,7 +46,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::create('change_request_statuses', function (Blueprint $table) {
+        Schema::create('change_request_statuses', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name');
             $table->string('classification');

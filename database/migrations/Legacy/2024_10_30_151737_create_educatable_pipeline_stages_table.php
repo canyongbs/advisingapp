@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::create('educatable_pipeline_stages', function (Blueprint $table) {
+        Schema::create('educatable_pipeline_stages', function (Blueprint $table): void {
             $table->foreignUuid('pipeline_id')->constrained()->onDelete('cascade');
             $table->foreignUuid('pipeline_stage_id')->constrained()->onDelete('cascade');
             $table->string('educatable_type');

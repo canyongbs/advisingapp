@@ -85,7 +85,7 @@ function sqsOverflowStorageOnS3(Closure $respond, array &$requests = []): SqsOve
     };
 }
 
-it('uses the landlord S3 root without a tenant', function () {
+it('uses the landlord S3 root without a tenant', function (): void {
     $disk = app(SqsOverflowStorage::class)->disk(null);
 
     assert($disk instanceof FilesystemAdapter);
@@ -96,7 +96,7 @@ it('uses the landlord S3 root without a tenant', function () {
     ]);
 });
 
-it('uses the S3 root of the tenant without making the tenant current', function () {
+it('uses the S3 root of the tenant without making the tenant current', function (): void {
     $tenant = Tenant::query()->first();
     $s3Filesystem = $tenant->config->s3Filesystem;
 
@@ -116,7 +116,7 @@ it('uses the S3 root of the tenant without making the tenant current', function 
         ->and(Tenant::current())->toBeNull();
 });
 
-it('stores payloads under the `sqs-overflow` directory of the disk', function () {
+it('stores payloads under the `sqs-overflow` directory of the disk', function (): void {
     Storage::fake('sqs-overflow');
 
     $store = app(SqsOverflowStorage::class)->store(null);
@@ -132,7 +132,7 @@ it('stores payloads under the `sqs-overflow` directory of the disk', function ()
     expect(Storage::disk('sqs-overflow')->allFiles())->toBeEmpty();
 });
 
-it('has no disk or payloads for a tenant that no longer exists', function () {
+it('has no disk or payloads for a tenant that no longer exists', function (): void {
     $missingTenantId = (string) Str::uuid();
 
     expect(app(SqsOverflowStorage::class)->disk($missingTenantId))->toBeNull()

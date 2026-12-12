@@ -93,7 +93,7 @@ function userWithSuperAdmin(bool $isSuperAdmin): User
     return $user;
 }
 
-it('records the current tenant on monitored jobs', function () {
+it('records the current tenant on monitored jobs', function (): void {
     $tenant = Tenant::query()->first();
 
     $jobMonitor = $tenant->execute(fn (): JobMonitor => JobMonitor::factory()->create());
@@ -101,7 +101,7 @@ it('records the current tenant on monitored jobs', function () {
     expect($jobMonitor->refresh()->getAttribute('tenant_id'))->toBe($tenant->getKey());
 });
 
-it('records no tenant on jobs monitored outside a tenant context', function () {
+it('records no tenant on jobs monitored outside a tenant context', function (): void {
     Tenant::forgetCurrent();
 
     $jobMonitor = JobMonitor::factory()->create();
@@ -109,8 +109,8 @@ it('records no tenant on jobs monitored outside a tenant context', function () {
     expect($jobMonitor->refresh()->getAttribute('tenant_id'))->toBeNull();
 });
 
-describe('worker count sampling', function () {
-    beforeEach(function () {
+describe('worker count sampling', function (): void {
+    beforeEach(function (): void {
         config(['cache.stores.landlord' => ['driver' => 'array']]);
         Cache::purge('landlord');
 
@@ -118,7 +118,7 @@ describe('worker count sampling', function () {
         Event::forget(ClusterSummaryPublished::class);
     });
 
-    it('samples the cluster-wide count from the cluster summary in cluster mode', function () {
+    it('samples the cluster-wide count from the cluster summary in cluster mode', function (): void {
         config(['queue-autoscale.cluster.enabled' => true]);
 
         bootQueueObservabilityServiceProvider();
@@ -127,7 +127,7 @@ describe('worker count sampling', function () {
         expect(app(WorkerCountHistory::class)->queues())->toBe(['cluster-wide']);
     });
 
-    it('samples scaling decisions in single-host mode', function () {
+    it('samples scaling decisions in single-host mode', function (): void {
         config(['queue-autoscale.cluster.enabled' => false]);
 
         bootQueueObservabilityServiceProvider();
@@ -137,7 +137,7 @@ describe('worker count sampling', function () {
     });
 });
 
-it('only lets super admins through the queue package endpoints', function (Closure $user, bool $allowed) {
+it('only lets super admins through the queue package endpoints', function (Closure $user, bool $allowed): void {
     $request = requestFrom($user());
 
     expect(LaravelQueueMonitor::check($request))->toBe($allowed)

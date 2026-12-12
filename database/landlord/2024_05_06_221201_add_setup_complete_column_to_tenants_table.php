@@ -41,14 +41,14 @@ use Illuminate\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::table('tenants', function (Blueprint $table) {
+        Schema::table('tenants', function (Blueprint $table): void {
             $table->boolean('setup_complete')->default(false);
         });
     }
 
     public function down(): void
     {
-        Schema::table('tenants', function (Blueprint $table) {
+        Schema::table('tenants', function (Blueprint $table): void {
             $table->dropColumn('setup_complete');
         });
     }

@@ -45,7 +45,7 @@ use Sentry\Tracing\TransactionContext;
 $traceId = '771a43a4192642f0b136d5159a501700';
 $spanId = '8a3e9c0f5b2d4a1e';
 
-it('lets a job queued under an unsampled request get its own sampling decision', function () use ($traceId, $spanId) {
+it('lets a job queued under an unsampled request get its own sampling decision', function () use ($traceId, $spanId): void {
     $payload = [
         'sentry_trace_parent_data' => "{$traceId}-{$spanId}-0",
         'sentry_baggage_data' => "sentry-trace_id={$traceId},sentry-sample_rate=0.05,sentry-sampled=false,sentry-sample_rand=0.42",
@@ -85,7 +85,7 @@ it('samples jobs queued under unsampled requests at their own rate', function ()
     expect($sampledJobs)->not->toBeEmpty();
 });
 
-it('leaves the trace alone when the request was sampled or had not decided', function (string $traceParent) {
+it('leaves the trace alone when the request was sampled or had not decided', function (string $traceParent): void {
     expect((new ForgetUnsampledTraceDecision())('sqs', 'default', [
         'sentry_trace_parent_data' => $traceParent,
         'sentry_baggage_data' => 'sentry-sampled=true',
@@ -95,7 +95,7 @@ it('leaves the trace alone when the request was sampled or had not decided', fun
     'undecided' => ['771a43a4192642f0b136d5159a501700-8a3e9c0f5b2d4a1e'],
 ]);
 
-it('leaves payloads without Sentry trace data alone', function () {
+it('leaves payloads without Sentry trace data alone', function (): void {
     expect((new ForgetUnsampledTraceDecision())('sqs', 'default', ['job' => 'Example']))->toBe([])
         ->and((new ForgetUnsampledTraceDecision())('sqs', 'default', null))->toBe([]);
 });

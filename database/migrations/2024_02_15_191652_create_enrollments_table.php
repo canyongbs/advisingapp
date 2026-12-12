@@ -47,7 +47,7 @@ return new class () extends Migration {
             return;
         }
 
-        Schema::create('enrollments', function (Blueprint $table) {
+        Schema::create('enrollments', function (Blueprint $table): void {
             $table->string('sisid');
             $table->string('acad_career');
             $table->string('division');

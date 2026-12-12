@@ -55,7 +55,7 @@ function landlordFailedJobOn(?string $connection = null): FailedJob
     ]);
 }
 
-it("lists only the landlord's failed jobs", function () {
+it("lists only the landlord's failed jobs", function (): void {
     asSuperAdmin();
 
     $landlordFailedJob = landlordFailedJobOn('landlord');
@@ -66,7 +66,7 @@ it("lists only the landlord's failed jobs", function () {
         ->assertCountTableRecords(1);
 });
 
-it("retries a failed job in the landlord's context", function () {
+it("retries a failed job in the landlord's context", function (): void {
     asSuperAdmin();
 
     $failedJob = landlordFailedJobOn('landlord');
@@ -80,7 +80,7 @@ it("retries a failed job in the landlord's context", function () {
         ->assertNotified('Job queued for retry.');
 });
 
-it("forgets a failed job from the landlord's failed jobs", function () {
+it("forgets a failed job from the landlord's failed jobs", function (): void {
     asSuperAdmin();
 
     $failedJob = landlordFailedJobOn('landlord');

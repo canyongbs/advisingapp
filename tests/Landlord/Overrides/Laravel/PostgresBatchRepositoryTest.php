@@ -48,12 +48,12 @@ function storedBatch(): Batch
     return app(BatchRepository::class)->store(new PendingBatch(app(), new Collection()));
 }
 
-it('resolves the batch repository to the Postgres implementation', function () {
+it('resolves the batch repository to the Postgres implementation', function (): void {
     expect(app(BatchRepository::class))->toBeInstanceOf(PostgresBatchRepository::class)
         ->and(app(DatabaseBatchRepository::class))->toBeInstanceOf(PostgresBatchRepository::class);
 });
 
-it("follows the tenant's batching connection", function () {
+it("follows the tenant's batching connection", function (): void {
     $tenant = Tenant::query()->first();
 
     $connectionName = $tenant->execute(fn (): ?string => app(BatchRepository::class)->getConnection()->getName());
@@ -61,7 +61,7 @@ it("follows the tenant's batching connection", function () {
     expect($connectionName)->toBe(config('multitenancy.tenant_database_connection_name'));
 });
 
-it('decrements pending jobs and returns the post-update counts', function () {
+it('decrements pending jobs and returns the post-update counts', function (): void {
     $repository = app(BatchRepository::class);
 
     $batch = storedBatch();
@@ -84,7 +84,7 @@ it('decrements pending jobs and returns the post-update counts', function () {
         ->and($fresh?->failedJobIds)->toBe([]);
 });
 
-it('records a failed job id once while counting every failure', function () {
+it('records a failed job id once while counting every failure', function (): void {
     $repository = app(BatchRepository::class);
 
     $batch = storedBatch();
@@ -103,7 +103,7 @@ it('records a failed job id once while counting every failure', function () {
         ->and($fresh?->failedJobIds)->toBe(['job-1']);
 });
 
-it('removes a failed job id when the job completes on retry', function () {
+it('removes a failed job id when the job completes on retry', function (): void {
     $repository = app(BatchRepository::class);
 
     $batch = storedBatch();
@@ -117,7 +117,7 @@ it('removes a failed job id when the job completes on retry', function () {
     expect($repository->find($batch->id)?->failedJobIds)->toBe(['job-2']);
 });
 
-it('leaves the failed job ids untouched when an unlisted job completes', function () {
+it('leaves the failed job ids untouched when an unlisted job completes', function (): void {
     $repository = app(BatchRepository::class);
 
     $batch = storedBatch();
@@ -134,7 +134,7 @@ it('leaves the failed job ids untouched when an unlisted job completes', functio
         ->and($fresh?->failedJobs)->toBe(1);
 });
 
-it('returns zero counts for a batch that does not exist', function () {
+it('returns zero counts for a batch that does not exist', function (): void {
     $counts = app(BatchRepository::class)->decrementPendingJobs((string) Str::uuid(), 'job-1');
 
     expect($counts->pendingJobs)->toBe(0)

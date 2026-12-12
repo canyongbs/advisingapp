@@ -50,7 +50,7 @@ class CreateOneTimeOperationsLandlordTable extends Migration
 
     public function up(): void
     {
-        Schema::create($this->name, function (Blueprint $table) {
+        Schema::create($this->name, function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name')->unique();
             $table->string('dispatched');
