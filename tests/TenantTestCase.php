@@ -55,7 +55,7 @@ abstract class TenantTestCase extends TestCase
         Tenant::first()->makeCurrent();
     }
 
-    protected function refreshTestDatabase()
+    protected function refreshTestDatabase(): void
     {
         if (! RefreshDatabaseState::$migrated) {
             $this->createLandlordTestingEnvironment();
