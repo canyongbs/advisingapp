@@ -44,7 +44,7 @@ return new class () extends SettingsMigration {
         DB::transaction(function (): void {
             // TODO: When we eventually have a paradigm for validating and retrieving license data, change this to both default to null, nothing passed into the second argument
 
-            $this->migrator->addEncrypted('license.license_key', null);
+            $this->migrator->addEncrypted('license.license_key');
             $this->migrator->addEncrypted(
                 'license.data',
                 [

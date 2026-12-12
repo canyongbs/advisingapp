@@ -41,7 +41,7 @@ return new class () extends SettingsMigration {
     public function up(): void
     {
         $this->migrator->add('student_information_system.is_enabled', false);
-        $this->migrator->add('student_information_system.sis_system', null);
+        $this->migrator->add('student_information_system.sis_system');
     }
 
     // @phpstan-ignore Common.multipleMigrationChangesNotWrappedInTransaction

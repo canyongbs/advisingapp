@@ -42,25 +42,25 @@ return new class () extends SettingsMigration {
     public function up(): void
     {
         try {
-            $this->migrator->add('institution.ipeds_id', null);
+            $this->migrator->add('institution.ipeds_id');
         } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
-            $this->migrator->add('institution.name', null);
+            $this->migrator->add('institution.name');
         } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
-            $this->migrator->add('institution.dark_logo', null);
+            $this->migrator->add('institution.dark_logo');
         } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
-            $this->migrator->add('institution.light_logo', null);
+            $this->migrator->add('institution.light_logo');
         } catch (SettingAlreadyExists) {
             // do nothing
         }

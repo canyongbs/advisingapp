@@ -153,9 +153,9 @@ return new class () extends SettingsMigration {
                     $this->createPermissions($permissions, $guard);
                 });
 
-            $this->migrator->add('ai_research_assistant.discovery_model', null);
-            $this->migrator->add('ai_research_assistant.research_model', null);
-            $this->migrator->add('ai_research_assistant.context', null);
+            $this->migrator->add('ai_research_assistant.discovery_model');
+            $this->migrator->add('ai_research_assistant.research_model');
+            $this->migrator->add('ai_research_assistant.context');
             $this->migrator->add('ai_research_assistant.reasoning_effort', 'high');
 
             Schema::create('data_advisors', function (Blueprint $table): void {

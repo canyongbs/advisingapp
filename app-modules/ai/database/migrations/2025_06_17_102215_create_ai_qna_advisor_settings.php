@@ -49,19 +49,19 @@ return new class () extends SettingsMigration {
             }
 
             try {
-                $blueprint->add('preselected_model', null);
+                $blueprint->add('preselected_model');
             } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
-                $blueprint->add('instructions', null);
+                $blueprint->add('instructions');
             } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
-                $blueprint->add('background_information', null);
+                $blueprint->add('background_information');
             } catch (SettingAlreadyExists) {
                 // do nothing
             }
