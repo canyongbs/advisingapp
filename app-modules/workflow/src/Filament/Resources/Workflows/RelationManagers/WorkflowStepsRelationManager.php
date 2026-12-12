@@ -227,7 +227,7 @@ class WorkflowStepsRelationManager extends RelationManager
     {
         $transformedData = $block->beforeCreate($data);
 
-        $action = match ($block->type()) {
+        return match ($block->type()) {
             'workflow_engagement_email_details' => WorkflowEngagementEmailDetails::create([
                 'channel' => $transformedData['channel'],
                 'email_type' => $transformedData['email_type'],
@@ -260,7 +260,5 @@ class WorkflowStepsRelationManager extends RelationManager
             ]),
             default => null,
         };
-
-        return $action;
     }
 }
