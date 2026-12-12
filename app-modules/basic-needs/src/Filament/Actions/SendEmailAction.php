@@ -256,7 +256,7 @@ class SendEmailAction
 
         $recipientRoute = $recipient->emailAddresses()->find($data['recipient_route_id'] ?? null)?->address;
 
-        $engagement = app(CreateEngagement::class)->execute(new EngagementCreationData(
+        app(CreateEngagement::class)->execute(new EngagementCreationData(
             user: auth()->user(),
             recipient: $recipient,
             channel: $channel,

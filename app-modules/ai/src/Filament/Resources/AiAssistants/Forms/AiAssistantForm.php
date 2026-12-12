@@ -43,7 +43,6 @@ use AdvisingApp\Ai\Settings\AiEmployeeAdvisorSettings;
 use AdvisingApp\Authorization\Models\UserGroup;
 use App\Filament\Forms\Components\AvatarUploadOrAiGenerator;
 use App\Filament\Forms\Components\UserSelect;
-use App\Models\User;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -61,9 +60,6 @@ class AiAssistantForm
 {
     public function form(Schema | Component $form): Schema | Component
     {
-        /** @var User $user */
-        $user = auth()->user();
-
         return $form
             ->schema([
                 AvatarUploadOrAiGenerator::make(),
