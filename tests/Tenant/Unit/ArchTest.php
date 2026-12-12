@@ -57,10 +57,10 @@ $modulesPath = dirname(__DIR__, 3) . '/app-modules';
 $modules = (new ModuleRegistry(
     modules_path: $modulesPath,
     modules_loader: fn () => collect(glob($modulesPath . '/*/composer.json'))
-        ->map(fn (string $path) => ModuleConfig::fromComposerFile(
+        ->map(fn (string $path): ModuleConfig => ModuleConfig::fromComposerFile(
             new SplFileInfo($path, dirname($path), $path)
         ))
-        ->keyBy(fn (ModuleConfig $module) => $module->name),
+        ->keyBy(fn (ModuleConfig $module): string => $module->name),
 ))->modules();
 
 $modules->each(function (ModuleConfig $module) use ($legacyV4UuidModels): void {
@@ -147,6 +147,6 @@ test('product_admin. permission strings only appear in database/migrations', fun
     Assert::assertEmpty(
         $matches,
         "The permission string [product_admin.] should only appear in database/migrations, but was found in: \n" .
-            implode("\n", array_map(fn (SplFileInfo $file) => $file->getRelativePathname(), $matches)),
+            implode("\n", array_map(fn (SplFileInfo $file): string => $file->getRelativePathname(), $matches)),
     );
 });

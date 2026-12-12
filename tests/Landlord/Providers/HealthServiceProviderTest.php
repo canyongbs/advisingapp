@@ -44,8 +44,8 @@ use Spatie\Health\Jobs\HealthQueueJob;
 it('wires the schedule and queue heartbeats to the shared health cache store', function (): void {
     $checks = Health::registeredChecks();
 
-    $scheduleCheck = $checks->first(fn (Check $check) => $check instanceof ScheduleCheck);
-    $queueCheck = $checks->first(fn (Check $check) => $check instanceof QueueCheck);
+    $scheduleCheck = $checks->first(fn (Check $check): bool => $check instanceof ScheduleCheck);
+    $queueCheck = $checks->first(fn (Check $check): bool => $check instanceof QueueCheck);
 
     assert($scheduleCheck instanceof ScheduleCheck);
     assert($queueCheck instanceof QueueCheck);
@@ -71,7 +71,7 @@ it('processes the queue heartbeat job at the landlord level and writes the share
     // Mirrors the scheduler: without `not_tenant_aware_jobs`, the worker deletes this tenant-less job before it runs.
     Tenant::forgetCurrent();
 
-    $queueCheck = Health::registeredChecks()->first(fn (Check $check) => $check instanceof QueueCheck);
+    $queueCheck = Health::registeredChecks()->first(fn (Check $check): bool => $check instanceof QueueCheck);
 
     assert($queueCheck instanceof QueueCheck);
 

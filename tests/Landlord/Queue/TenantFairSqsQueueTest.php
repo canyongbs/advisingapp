@@ -153,7 +153,7 @@ it('tags jobs pushed from a tenant context with the tenant as the message group'
     $sentMessages = [];
     $queue = tenantFairSqsQueueRecordingInto($sentMessages);
 
-    $job = CallQueuedClosure::create(static fn () => null);
+    $job = CallQueuedClosure::create(static fn (): null => null);
 
     $tenant = Tenant::query()->first();
 
@@ -167,7 +167,7 @@ it('keeps the message group set on the job', function (): void {
     $sentMessages = [];
     $queue = tenantFairSqsQueueRecordingInto($sentMessages);
 
-    $job = CallQueuedClosure::create(static fn () => null)->onGroup('explicit-group');
+    $job = CallQueuedClosure::create(static fn (): null => null)->onGroup('explicit-group');
 
     Tenant::query()->first()->execute(fn () => $queue->push($job));
 
@@ -180,7 +180,7 @@ it('does not set a message group on jobs pushed outside a tenant context', funct
 
     Tenant::forgetCurrent();
 
-    $queue->push(CallQueuedClosure::create(static fn () => null));
+    $queue->push(CallQueuedClosure::create(static fn (): null => null));
 
     expect($sentMessages[0])->not->toHaveKey('MessageGroupId');
 });
@@ -190,8 +190,8 @@ it('tags every job in a batch with the tenant as the message group', function ()
     $queue = tenantFairSqsQueueRecordingInto($sentMessages);
 
     $jobs = [
-        CallQueuedClosure::create(static fn () => null),
-        CallQueuedClosure::create(static fn () => null),
+        CallQueuedClosure::create(static fn (): null => null),
+        CallQueuedClosure::create(static fn (): null => null),
     ];
 
     $tenant = Tenant::query()->first();
@@ -260,7 +260,7 @@ describe('overflow', function (): void {
 
         $jobs = [
             largeQueuedClosure(),
-            CallQueuedClosure::create(static fn () => null),
+            CallQueuedClosure::create(static fn (): null => null),
         ];
 
         $tenant = Tenant::query()->first();
@@ -357,7 +357,7 @@ it('pops messages as tenant fair SQS jobs', function (): void {
     $sentMessages = [];
     $queue = tenantFairSqsQueueRecordingInto($sentMessages);
 
-    $queue->push(CallQueuedClosure::create(static fn () => null));
+    $queue->push(CallQueuedClosure::create(static fn (): null => null));
 
     expect($queue->pop())->toBeInstanceOf(TenantFairSqsJob::class);
 });

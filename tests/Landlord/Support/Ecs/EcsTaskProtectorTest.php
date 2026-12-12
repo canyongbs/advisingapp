@@ -175,7 +175,7 @@ it('does not report protection ECS refuses while it waits to stop a protected ta
 it('reports failed protection requests without throwing', function () use ($directory): void {
     Exceptions::fake();
     config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
-    Http::fake(fn () => throw new ConnectionException('connection refused'));
+    Http::fake(fn (): never => throw new ConnectionException('connection refused'));
 
     (new EcsTaskProtector($directory))->protectForJobTimeout(600);
 

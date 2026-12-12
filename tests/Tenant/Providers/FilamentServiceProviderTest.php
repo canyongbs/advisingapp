@@ -107,11 +107,11 @@ it('preserves non-missing values and their presentation', function (TextEntry | 
 
     expect($component->toEmbeddedHtml())->toContain($expected)->not->toContain('N/A');
 })->with([
-    'text entry' => fn () => [TextEntry::make('value'), 'Available', 'Available'],
-    'text column' => fn () => [TextColumn::make('value'), 'Available', 'Available'],
-    'color column' => fn () => [ColorColumn::make('value'), '#ff0000', '#ff0000'],
-    'false boolean icon' => fn () => [IconColumn::make('value')->boolean(), false, '<svg'],
-    'true boolean icon' => fn () => [IconColumn::make('value')->boolean(), true, '<svg'],
-    'formatted text' => fn () => [TextColumn::make('value')->formatStateUsing(fn (string $state): string => "Formatted {$state}"), 'Available', 'Formatted Available'],
-    'explicit default' => fn () => [TextColumn::make('value')->default('Default value'), null, 'Default value'],
+    'text entry' => fn (): array => [TextEntry::make('value'), 'Available', 'Available'],
+    'text column' => fn (): array => [TextColumn::make('value'), 'Available', 'Available'],
+    'color column' => fn (): array => [ColorColumn::make('value'), '#ff0000', '#ff0000'],
+    'false boolean icon' => fn (): array => [IconColumn::make('value')->boolean(), false, '<svg'],
+    'true boolean icon' => fn (): array => [IconColumn::make('value')->boolean(), true, '<svg'],
+    'formatted text' => fn (): array => [TextColumn::make('value')->formatStateUsing(fn (string $state): string => "Formatted {$state}"), 'Available', 'Formatted Available'],
+    'explicit default' => fn (): array => [TextColumn::make('value')->default('Default value'), null, 'Default value'],
 ]);

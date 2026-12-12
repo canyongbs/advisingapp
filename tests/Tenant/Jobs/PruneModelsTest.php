@@ -78,5 +78,5 @@ it('reports a failing model and still prunes the rest', function (): void {
 
     expect($job->laterPrunerRan)->toBeTrue();
 
-    Exceptions::assertReported(fn (RuntimeException $throw) => $throw->getMessage() === 'prune failed');
+    Exceptions::assertReported(fn (RuntimeException $throw): bool => $throw->getMessage() === 'prune failed');
 });

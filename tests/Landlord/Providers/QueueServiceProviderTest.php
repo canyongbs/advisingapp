@@ -72,7 +72,7 @@ it('stamps `pushedAt` on job payloads', function (): void {
         $payload = $event->job->payload();
     });
 
-    $job = CallQueuedClosure::create(static fn () => null);
+    $job = CallQueuedClosure::create(static fn (): null => null);
 
     $pushStartedAt = microtime(true);
 

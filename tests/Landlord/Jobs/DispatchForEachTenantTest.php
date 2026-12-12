@@ -149,7 +149,7 @@ it('reports the failure and continues dispatching for the remaining tenants', fu
 
     $dispatcher->handle();
 
-    Exceptions::assertReported(fn (RuntimeException $throw) => $throw->getMessage() === 'Boom');
+    Exceptions::assertReported(fn (RuntimeException $throw): bool => $throw->getMessage() === 'Boom');
 
     Queue::assertCount(1);
 
