@@ -102,6 +102,13 @@
             "minimumReleaseAgeBehaviour": "timestamp-optional"
         },
         {
+            "description": "GHCR provides no release timestamps; disable age gating so images aren't held indefinitely",
+            "matchDatasources": ["docker"],
+            "matchPackageNames": ["ghcr.io/**"],
+            "minimumReleaseAge": null,
+            "prCreation": "immediate"
+        },
+        {
             "description": "7-day cooldown for non-Docker dependency updates (supply-chain protection)",
             "matchDatasources": ["github-releases", "node-version", "npm"],
             "minimumReleaseAge": "7 days"
