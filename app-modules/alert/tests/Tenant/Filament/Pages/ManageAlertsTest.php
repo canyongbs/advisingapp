@@ -62,6 +62,7 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 beforeEach(function (): void {
     DB::statement('DROP VIEW IF EXISTS student_alerts');
@@ -120,6 +121,16 @@ describe('tabs and authorization', function () use ($getTabLabels): void {
         $settings = app(LicenseSettings::class);
         $settings->data->addons->earlyAlert = false;
         $settings->save();
+
+        $user = User::factory()->create();
+        $user->givePermissionTo('settings.view-any');
+        actingAs($user);
+
+        get(ManageAlerts::getUrl())->assertForbidden();
+    });
+
+    it('returns 403 while Student Management is disabled', function (): void {
+        setStudentManagementEnabled(false);
 
         $user = User::factory()->create();
         $user->givePermissionTo('settings.view-any');

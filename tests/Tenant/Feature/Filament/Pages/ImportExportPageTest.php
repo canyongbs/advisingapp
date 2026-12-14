@@ -39,6 +39,7 @@ use AdvisingApp\Ai\Filament\Imports\EmployeeAdvisorQuestionImporter;
 use AdvisingApp\Report\Filament\Exports\UserExporter;
 use AdvisingApp\StudentDataModel\Livewire\StudentDataImportsTable;
 use AdvisingApp\StudentDataModel\Settings\ManageStudentConfigurationSettings;
+use App\Enums\ImportExportTab;
 use App\Filament\Imports\UserImporter;
 use App\Filament\Pages\ImportExport;
 use App\Livewire\ExportsTable;
@@ -52,6 +53,7 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setStudentManagementEnabled;
 
 // Access Control Tests
 
@@ -91,6 +93,40 @@ it('allows the page when student editing is enabled and the user only has record
     actingAs($user);
 
     get(ImportExport::getUrl())->assertSuccessful();
+});
+
+it('hides the student sync tab while Student Management is disabled', function () {
+    $settings = app(ManageStudentConfigurationSettings::class);
+    $settings->is_enabled = true;
+    $settings->save();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo(['export_hub.view-any', 'record_sync.view-any']);
+
+    actingAs($user);
+
+    expect(ImportExportTab::StudentSync->canView())->toBeTrue();
+    get(ImportExport::getUrl())->assertSuccessful();
+
+    setStudentManagementEnabled(false);
+
+    expect(ImportExportTab::StudentSync->canView())->toBeFalse();
+    get(ImportExport::getUrl())->assertSuccessful();
+});
+
+it('forbids the page while Student Management is disabled and the user only has record sync access', function () {
+    $settings = app(ManageStudentConfigurationSettings::class);
+    $settings->is_enabled = true;
+    $settings->save();
+
+    setStudentManagementEnabled(false);
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('record_sync.view-any');
+
+    actingAs($user);
+
+    get(ImportExport::getUrl())->assertForbidden();
 });
 
 it('renders the import/export page', function () {

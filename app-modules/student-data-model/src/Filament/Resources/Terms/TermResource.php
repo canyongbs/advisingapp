@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\StudentDataModel\Filament\Resources\Terms;
 
+use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\StudentDataModel\Filament\Resources\Terms\Pages\ManageTerms;
 use AdvisingApp\StudentDataModel\Filament\Resources\Terms\Schemas\TermForm;
 use AdvisingApp\StudentDataModel\Filament\Resources\Terms\Tables\TermsTable;
@@ -60,6 +61,11 @@ class TermResource extends Resource
     protected static ?string $navigationLabel = 'Semester Order';
 
     protected static ?int $navigationSort = 40;
+
+    public static function canAccess(): bool
+    {
+        return LicenseType::RetentionCrm->isEnabled() && parent::canAccess();
+    }
 
     public static function form(Schema $schema): Schema
     {

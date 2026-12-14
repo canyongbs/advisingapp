@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\Alert\Enums;
 
+use AdvisingApp\Authorization\Enums\LicenseType;
 use App\Enums\Feature;
 use App\Models\User;
 use Filament\Support\Contracts\HasLabel;
@@ -48,6 +49,10 @@ enum EarlyAlertTab: string implements HasLabel
     public function canView(): bool
     {
         if (! Gate::check(Feature::EarlyAlert->getGateName())) {
+            return false;
+        }
+
+        if (! LicenseType::RetentionCrm->isEnabled()) {
             return false;
         }
 

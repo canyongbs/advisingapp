@@ -56,7 +56,9 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 it('can filter students by first generation', function (): void {
     Student::truncate();
@@ -418,4 +420,14 @@ describe('term attribute filter', function (): void {
         'Ellucian Ethos' => [true, SisSystem::EllucianEthos],
         'SIS disabled' => [false, SisSystem::ThesisElements],
     ]);
+});
+
+it('forbids the Students list while Student Management is disabled', function (): void {
+    asSuperAdmin();
+
+    get(ListStudents::getUrl())->assertSuccessful();
+
+    setStudentManagementEnabled(false);
+
+    get(ListStudents::getUrl())->assertForbidden();
 });
