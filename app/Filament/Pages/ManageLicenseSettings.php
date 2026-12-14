@@ -71,7 +71,6 @@ class ManageLicenseSettings extends SettingsPage
     {
         $isEnterpriseAiEnabled = fn (Get $get): bool => (bool) $get('data.addons.enterpriseAi');
         $isStudentManagementEnabled = fn (Get $get): bool => (bool) $get('data.addons.studentManagement');
-
         $isProspectManagementEnabled = fn (Get $get): bool => (bool) $get('data.addons.prospectManagement');
 
         return $schema
