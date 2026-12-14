@@ -72,6 +72,8 @@ class ManageLicenseSettings extends SettingsPage
         $isEnterpriseAiEnabled = fn (Get $get): bool => (bool) $get('data.addons.enterpriseAi');
         $isStudentManagementEnabled = fn (Get $get): bool => (bool) $get('data.addons.studentManagement');
 
+        $isProspectManagementEnabled = fn (Get $get): bool => (bool) $get('data.addons.prospectManagement');
+
         return $schema
             ->components([
                 TextInput::make('license_key')
@@ -135,7 +137,9 @@ class ManageLicenseSettings extends SettingsPage
                                 ->label('Recruitment CRM Seats')
                                 ->numeric()
                                 ->minValue(0)
-                                ->required(),
+                                ->required()
+                                ->visible($isProspectManagementEnabled)
+                                ->dehydratedWhenHidden(),
                             TextInput::make('data.limits.emails')
                                 ->label('Emails')
                                 ->numeric()
@@ -171,6 +175,9 @@ class ManageLicenseSettings extends SettingsPage
                                 ->label('My Appointments'),
                             Toggle::make('data.addons.studentManagement')
                                 ->label('Student Management')
+                                ->live(),
+                            Toggle::make('data.addons.prospectManagement')
+                                ->label('Prospect Management')
                                 ->live(),
                             Toggle::make('data.addons.enterpriseAi')
                                 ->label('Enterprise AI')
