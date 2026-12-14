@@ -156,6 +156,7 @@ class UtilizationMetricsApiController extends Controller
             ->all();
 
         $isEnterpriseAiEnabled = LicenseType::ConversationalAi->isEnabled();
+        $isStudentManagementEnabled = LicenseType::RetentionCrm->isEnabled();
 
         try {
             return response()->json([
@@ -166,7 +167,7 @@ class UtilizationMetricsApiController extends Controller
                     'saved_ai_chats' => $isEnterpriseAiEnabled ? AiThread::whereNotNull('name')->whereNotNUll('saved_at')->count() : 0,
                     'saved_prompts' => $isEnterpriseAiEnabled ? Prompt::count() : 0,
                     'prompts_inserted' => $isEnterpriseAiEnabled ? PromptUse::count() : 0,
-                    'retention_crm_users' => User::whereRelation('licenses', 'type', LicenseType::RetentionCrm)->count(),
+                    'retention_crm_users' => $isStudentManagementEnabled ? User::whereRelation('licenses', 'type', LicenseType::RetentionCrm)->count() : 0,
                     'recruitment_crm_users' => User::whereRelation('licenses', 'type', LicenseType::RecruitmentCrm)->count(),
                     'student_records' => Student::query()->tap(new WithoutArchivedStudents())->count(),
                     'prospect_records' => Prospect::count(),

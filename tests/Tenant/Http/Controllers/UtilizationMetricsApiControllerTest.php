@@ -52,6 +52,7 @@ use Illuminate\Http\Request;
 
 use function Pest\Laravel\getJson;
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setStudentManagementEnabled;
 
 /**
  * The metrics themselves are asserted by invoking the controller directly rather than over
@@ -174,6 +175,16 @@ it('reports zero for the AI metrics while Enterprise AI is disabled', function (
         ->saved_ai_chats->toBe(0)
         ->saved_prompts->toBe(0)
         ->prompts_inserted->toBe(0);
+});
+
+it('reports zero retention_crm_users while Student Management is disabled', function () use ($utilizationMetrics): void {
+    User::factory()->licensed(LicenseType::RetentionCrm)->create();
+
+    expect($utilizationMetrics())->retention_crm_users->toBe(1);
+
+    setStudentManagementEnabled(false);
+
+    expect($utilizationMetrics())->retention_crm_users->toBe(0);
 });
 
 describe('authorization', function () {
