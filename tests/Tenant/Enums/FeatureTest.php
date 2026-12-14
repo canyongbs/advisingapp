@@ -65,11 +65,11 @@ describe('importers and exporters', function () {
 });
 
 describe('student management gate', function () {
-    it('is allowed by default', function () {
+    it('is allowed by default', function (): void {
         expect(Gate::check('feature-student-management'))->toBeTrue();
     });
 
-    it('follows the stored addon', function () {
+    it('follows the stored addon', function (): void {
         setStudentManagementEnabled(false);
 
         expect(Gate::check('feature-student-management'))->toBeFalse();
