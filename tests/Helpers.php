@@ -79,6 +79,13 @@ function setStudentManagementEnabled(bool $enabled = true): void
     $settings->save();
 }
 
+function setProspectManagementEnabled(bool $enabled = true): void
+{
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->prospectManagement = $enabled;
+    $settings->save();
+}
+
 function setOrganizationSupportEnabled(bool $isEnabled): void
 {
     $settings = app(LicenseSettings::class);
