@@ -183,7 +183,7 @@ describe('student management', function (): void {
         expect($user->hasLicense(LicenseType::RetentionCrm))->toBeTrue();
     });
 
-    it('does not disable the `RecruitmentCrm` license type', function (): void {
+    it('keeps the `RecruitmentCrm` license type enabled while Student Management is disabled', function (): void {
         setStudentManagementEnabled(false);
 
         expect(LicenseType::RecruitmentCrm->isEnabled())->toBeTrue();

@@ -62,7 +62,7 @@ it('is gated with proper access control', function (): void {
         ->assertOk();
 });
 
-it('is forbidden for a token user with permission while Prospect Management is disabled', function (): void {
+it('forbids a token user with permission once Prospect Management is disabled', function (): void {
     $user = SystemUser::factory()->create();
     $user->givePermissionTo('prospect.view-any');
     Sanctum::actingAs($user, ['api']);
