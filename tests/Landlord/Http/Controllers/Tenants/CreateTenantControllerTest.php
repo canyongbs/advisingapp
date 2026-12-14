@@ -115,6 +115,7 @@ it('resolves the `studentManagement` addon from retention seats when it is omitt
     'omitted with seats' => [[], 5, true],
     'omitted without seats' => [[], 0, false],
     'provided false with seats' => [['studentManagement' => false], 5, false],
+    'provided true without seats' => [['studentManagement' => true], 0, true],
 ]);
 
 it('rejects a non-boolean `studentManagement` addon', function () use ($createTenantControllerRequest): void {

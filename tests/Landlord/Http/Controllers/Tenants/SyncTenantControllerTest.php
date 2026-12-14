@@ -209,6 +209,7 @@ describe('student management', function () use ($syncTenantControllerRequest): v
         'omitted with seats' => [[], 1, true],
         'omitted without seats' => [[], 0, false],
         'provided false with seats' => [['studentManagement' => false], 1, false],
+        'provided true without seats' => [['studentManagement' => true], 0, true],
     ]);
 
     it('accepts an omitted `studentManagement` addon', function () use ($syncTenantControllerRequest): void {
