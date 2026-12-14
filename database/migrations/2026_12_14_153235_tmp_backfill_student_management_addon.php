@@ -36,58 +36,81 @@
 
 use CanyonGBS\Common\Database\Migrations\Concerns\CanModifySettings;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
 
 return new class () extends Migration {
     use CanModifySettings;
 
     public function up(): void
     {
-        $this->updateSettings(
-            group: 'license',
-            name: 'data',
-            modifyPayload: function (mixed $data) {
-                if (! is_array($data)) {
+        DB::transaction(function (): void {
+            if (! $this->hasLicenseData()) {
+                return;
+            }
+
+            $this->updateSettings(
+                group: 'license',
+                name: 'data',
+                modifyPayload: function (mixed $data) {
+                    if (! is_array($data)) {
+                        return $data;
+                    }
+
+                    $addons = $data['addons'] ?? [];
+
+                    if (! is_array($addons)) {
+                        return $data;
+                    }
+
+                    if (array_key_exists('studentManagement', $addons) || array_key_exists('student_management', $addons)) {
+                        return $data;
+                    }
+
+                    $limits = is_array($data['limits'] ?? null) ? $data['limits'] : [];
+
+                    $data['addons'] = [
+                        ...$addons,
+                        'studentManagement' => (int) ($limits['retentionCrmSeats'] ?? $limits['retention_crm_seats'] ?? 0) > 0,
+                    ];
+
                     return $data;
-                }
-
-                $addons = $data['addons'] ?? [];
-
-                if (! is_array($addons)) {
-                    return $data;
-                }
-
-                if (array_key_exists('studentManagement', $addons) || array_key_exists('student_management', $addons)) {
-                    return $data;
-                }
-
-                $limits = is_array($data['limits'] ?? null) ? $data['limits'] : [];
-
-                $data['addons'] = [
-                    ...$addons,
-                    'studentManagement' => (int) ($limits['retentionCrmSeats'] ?? $limits['retention_crm_seats'] ?? 0) > 0,
-                ];
-
-                return $data;
-            },
-            isEncrypted: true,
-        );
+                },
+                isEncrypted: true,
+            );
+        });
     }
 
     public function down(): void
     {
-        $this->updateSettings(
-            group: 'license',
-            name: 'data',
-            modifyPayload: function (mixed $data) {
-                if (! is_array($data) || ! is_array($data['addons'] ?? null)) {
+        DB::transaction(function (): void {
+            if (! $this->hasLicenseData()) {
+                return;
+            }
+
+            $this->updateSettings(
+                group: 'license',
+                name: 'data',
+                modifyPayload: function (mixed $data) {
+                    if (! is_array($data) || ! is_array($data['addons'] ?? null)) {
+                        return $data;
+                    }
+
+                    unset($data['addons']['studentManagement'], $data['addons']['student_management']);
+
                     return $data;
-                }
+                },
+                isEncrypted: true,
+            );
+        });
+    }
 
-                unset($data['addons']['studentManagement'], $data['addons']['student_management']);
+    private function hasLicenseData(): bool
+    {
+        $payload = DB::table('settings')
+            ->where('group', 'license')
+            ->where('name', 'data')
+            ->value('payload');
 
-                return $data;
-            },
-            isEncrypted: true,
-        );
+        return $payload !== null && json_decode($payload) !== null;
     }
 };

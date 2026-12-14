@@ -546,13 +546,15 @@ describe('2026_12_14_153235_tmp_backfill_student_management_addon', function ():
         });
     });
 
-    it('leaves a null license.data untouched', function () use ($migrationName, $path, $store, $read): void {
-        isolatedMigration($migrationName, function () use ($path, $store, $read): void {
-            $store(null);
+    it('leaves a null license.data untouched', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            DB::table('settings')
+                ->where(['group' => 'license', 'name' => 'data'])
+                ->update(['payload' => json_encode(null)]);
 
             expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
 
-            expect($read())->toBeNull();
+            expect(DB::table('settings')->where(['group' => 'license', 'name' => 'data'])->value('payload'))->toBe('null');
         });
     });
 
