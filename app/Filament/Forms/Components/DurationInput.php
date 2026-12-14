@@ -97,8 +97,6 @@ class DurationInput
 
     /**
      * @param array{days?: int, hours: int, minutes: int} $data
-     *
-     * @return int
      */
     public static function mutateDataBeforeSave(array $data): int
     {

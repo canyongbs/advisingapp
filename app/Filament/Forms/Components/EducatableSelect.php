@@ -109,9 +109,6 @@ class EducatableSelect extends Component
         return $static;
     }
 
-    /**
-     * @param  ?string  $typeColumnName
-     */
     public static function studentKeyRule(?string $keyColumnName, ?Model $record, ?string $typeColumnName = null): Closure
     {
         return fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $keyColumnName, $record, $typeColumnName): void {

@@ -36,12 +36,43 @@
 
 use AdvisingApp\Engagement\Filament\Resources\EmailTemplates\Pages\EditEmailTemplate;
 use AdvisingApp\Engagement\Models\EmailTemplate;
+use App\Features\EmailAttachmentsFeature;
+use App\Models\Media;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
 
 beforeEach(function (): void {
     asSuperAdmin();
+});
+
+it('keeps the existing attachments of the email template when adding more', function (): void {
+    EmailAttachmentsFeature::activate();
+    Storage::fake('s3');
+
+    $template = EmailTemplate::factory()->create();
+
+    $existingAttachment = $template->addMedia(UploadedFile::fake()->createWithContent('Orientation Guide.txt', 'guide'))
+        ->usingName('Orientation Guide')
+        ->toMediaCollection('attachments');
+
+    Livewire::test(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
+        ->fillForm([
+            'attachments' => [
+                $existingAttachment->uuid => $existingAttachment->uuid,
+                UploadedFile::fake()->createWithContent('Campus Map.txt', 'map'),
+            ],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $attachments = $template->refresh()->getMedia('attachments');
+
+    expect($attachments->map(fn (Media $media): string => $media->getDownloadFilename())->all())
+        ->toEqualCanonicalizing(['Orientation Guide.txt', 'Campus Map.txt'])
+        ->and($attachments->pluck('uuid')->all())->toContain($existingAttachment->uuid);
 });
 
 it('does not allow renaming an email template to a name matching another non-deleted template case-insensitively', function (): void {

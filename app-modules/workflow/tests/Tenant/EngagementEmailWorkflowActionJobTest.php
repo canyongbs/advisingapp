@@ -44,8 +44,12 @@ use AdvisingApp\Workflow\Models\WorkflowEngagementEmailDetails;
 use AdvisingApp\Workflow\Models\WorkflowRun;
 use AdvisingApp\Workflow\Models\WorkflowRunStep;
 use AdvisingApp\Workflow\Models\WorkflowTrigger;
+use App\Features\EmailAttachmentsFeature;
+use App\Models\Media;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function (): void {
     Notification::fake();
@@ -220,4 +224,47 @@ it('creates an engagement with the correct email_type from workflow details', fu
         $student,
         EngagementNotification::class,
     );
+});
+
+it('sends the workflow step attachments with the email, including after the step is deleted', function (): void {
+    EmailAttachmentsFeature::activate();
+    Storage::fake('s3');
+
+    $student = Student::factory()->create();
+
+    $workflowRun = WorkflowRun::factory()->create([
+        'workflow_trigger_id' => WorkflowTrigger::factory(),
+        'related_type' => $student->getMorphClass(),
+        'related_id' => $student->getKey(),
+    ]);
+
+    $emailDetails = WorkflowEngagementEmailDetails::factory()->create([
+        'channel' => NotificationChannel::Email,
+    ]);
+
+    $emailDetails->addMedia(UploadedFile::fake()->createWithContent('Orientation Guide.pdf', 'guide'))
+        ->usingName('Orientation Guide')
+        ->toMediaCollection('attachments');
+
+    $workflowRunStep = WorkflowRunStep::factory()->withDetails($emailDetails)->create([
+        'workflow_run_id' => $workflowRun->getKey(),
+        'execute_at' => now(),
+        'delay_minutes' => 0,
+        'previous_workflow_run_step_id' => null,
+    ]);
+
+    (new EngagementEmailWorkflowActionJob($workflowRunStep))->handle();
+
+    $engagement = Engagement::query()->sole();
+
+    $mailMessage = (new EngagementNotification($engagement))->toMail($student);
+
+    expect(array_column($mailMessage->rawAttachments, 'name'))->toBe(['Orientation Guide.pdf'])
+        ->and(array_column($mailMessage->rawAttachments, 'data'))->toBe(['guide'])
+        ->and($engagement->getMedia('attachments'))->toBeEmpty();
+
+    $emailDetails->delete();
+
+    expect($engagement->refresh()->getAttachments()->map(fn (Media $media): string => $media->getDownloadFilename())->all())
+        ->toBe(['Orientation Guide.pdf']);
 });

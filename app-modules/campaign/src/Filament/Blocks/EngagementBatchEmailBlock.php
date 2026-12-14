@@ -40,6 +40,7 @@ use AdvisingApp\Campaign\Filament\Blocks\Actions\DraftEngagementBlockWithAi;
 use AdvisingApp\Campaign\Filament\Forms\Components\CampaignDateTimeInput;
 use AdvisingApp\Campaign\Models\CampaignAction;
 use AdvisingApp\Engagement\Filament\Actions\LoadEmailTemplateAction;
+use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
 use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
@@ -104,6 +105,7 @@ class EngagementBatchEmailBlock extends CampaignActionBlock
                     return Media::query()
                         ->where('uuid', $file)
                         ->where('model_type', (new EmailTemplate())->getMorphClass())
+                        ->where('collection_name', 'content')
                         ->first()
                         ?->getUrl();
                 })
@@ -115,6 +117,7 @@ class EngagementBatchEmailBlock extends CampaignActionBlock
                     return Media::query()
                         ->where('uuid', $file)
                         ->where('model_type', (new EmailTemplate())->getMorphClass())
+                        ->where('collection_name', 'content')
                         ->first()
                         ?->copy($record, 'body', 's3-public')
                         ->uuid;
@@ -155,6 +158,7 @@ class EngagementBatchEmailBlock extends CampaignActionBlock
                     ->channel(NotificationChannel::Email)
                     ->mergeTags(Engagement::getMergeTags(withUserTags: false)),
             ]),
+            EngagementAttachmentsInput::make(),
             CampaignDateTimeInput::make(),
         ];
     }

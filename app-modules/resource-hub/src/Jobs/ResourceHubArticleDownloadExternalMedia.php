@@ -67,6 +67,11 @@ class ResourceHubArticleDownloadExternalMedia implements ShouldQueue
         $this->resourceHubArticle::withoutEvents(fn () => $this->resourceHubArticle->save());
     }
 
+    /**
+     * @param string|array<int|string, mixed>|null $content
+     *
+     * @return array<int|string, mixed>
+     */
     public function processContentItem(string | array | null $content): array
     {
         if (isset($content['type']) && $content['type'] === 'image') {
@@ -75,7 +80,7 @@ class ResourceHubArticleDownloadExternalMedia implements ShouldQueue
             return $content;
         }
 
-        return collect($content)->map(function ($item) {
+        return collect($content)->map(function (mixed $item) {
             if (is_array($item)) {
                 return $this->processContentItem($item);
             }

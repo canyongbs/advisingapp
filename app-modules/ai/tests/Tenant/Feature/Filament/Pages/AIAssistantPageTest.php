@@ -1242,8 +1242,6 @@ describe('file parsing', function () use ($setUp): void {
             ->call('selectThread', $thread->toArray())
             ->instance();
 
-        assert($page instanceof InstitutionalAdvisor);
-
         $page->files = [$file->getKey()];
 
         return [$page, $file];

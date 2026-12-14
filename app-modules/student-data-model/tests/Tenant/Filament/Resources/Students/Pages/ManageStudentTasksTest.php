@@ -437,11 +437,7 @@ describe('row click', function () use ($createTaskUser): void {
 
         $component = Livewire::test(ManageStudentTasks::class, ['record' => $student->getKey()]);
 
-        $page = $component->instance();
-
-        assert($page instanceof ManageStudentTasks);
-
-        expect($page->getTable()->getRecordAction($task))->toBe('edit');
+        expect($component->instance()->getTable()->getRecordAction($task))->toBe('edit');
 
         $component->mountAction(TestAction::make('edit')->table($task))
             ->assertActionMounted(TestAction::make('edit')->table($task));
@@ -458,11 +454,7 @@ describe('row click', function () use ($createTaskUser): void {
 
         $component = Livewire::test(ManageStudentTasks::class, ['record' => $student->getKey()]);
 
-        $page = $component->instance();
-
-        assert($page instanceof ManageStudentTasks);
-
-        expect($page->getTable()->getRecordAction($task))->toBe('view');
+        expect($component->instance()->getTable()->getRecordAction($task))->toBe('view');
 
         $component->mountAction(TestAction::make('view')->table($task))
             ->assertActionMounted(TestAction::make('view')->table($task));

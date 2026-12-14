@@ -95,10 +95,32 @@ class MailMessage extends BaseMailMessage
         return $this;
     }
 
+    /**
+     * The sender the mailer uses: the message's own `from`, or the global `mail.from` that is configured for the
+     * current tenant when the message does not set one.
+     *
+     * @return array{address: ?string, name: ?string}
+     */
+    public function getSender(): array
+    {
+        if (filled($this->from)) {
+            return [
+                'address' => $this->from[0] ?? null,
+                'name' => $this->from[1] ?? null,
+            ];
+        }
+
+        return [
+            'address' => config('mail.from.address'),
+            'name' => config('mail.from.name'),
+        ];
+    }
+
     public function toArray(): array
     {
         return [
             'recipient_email_address' => $this->getRecipientEmailAddress(),
+            'from' => $this->getSender(),
             'level' => $this->level,
             'subject' => (string) $this->subject,
             'greeting' => $this->greeting,

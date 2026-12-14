@@ -44,8 +44,10 @@ use AdvisingApp\Notification\Tests\Fixtures\TestTransactionalNotification;
 use AdvisingApp\Prospect\Models\Prospect;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Settings\NotificationSettings;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Event;
+use Symfony\Component\Mime\Address;
 
 it('will create an EmailMessage for the notification', function (): void {
     $notifiable = User::factory()->create();
@@ -196,3 +198,35 @@ it('does not include unsubscribeUrl in viewData for transactional email', functi
         return ! str_contains($htmlBody, '/unsubscribe');
     });
 });
+
+it('records the sender the email was sent from', function (?string $fromName): void {
+    $settings = app(NotificationSettings::class);
+    $settings->from_name = $fromName;
+    $settings->save();
+
+    $notifiable = User::factory()->create();
+
+    Event::fake(MessageSent::class);
+
+    $notifiable->notify(new TestEmailNotification());
+
+    $sentFrom = null;
+
+    Event::assertDispatched(function (MessageSent $event) use (&$sentFrom): bool {
+        $sentFrom = $event->message->getFrom()[0];
+
+        return true;
+    });
+
+    assert($sentFrom instanceof Address);
+
+    expect(EmailMessage::sole()->content['from'])->toEqual([
+        'address' => $sentFrom->getAddress(),
+        'name' => $sentFrom->getName(),
+    ])
+        ->and($sentFrom->getAddress())->toBe(config('mail.from.address'))
+        ->and($sentFrom->getName())->toBe($fromName ?? config('mail.from.name'));
+})->with([
+    'notification settings from name' => ['Advising Team'],
+    'tenant from name' => [null],
+]);

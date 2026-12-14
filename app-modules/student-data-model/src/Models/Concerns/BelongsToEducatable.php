@@ -47,7 +47,6 @@ trait BelongsToEducatable
 {
     /**
      * @param Builder<Student|Prospect> $query
-     * @param string $relationship
      *
      * @return Builder<Student|Prospect>
      */

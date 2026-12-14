@@ -42,7 +42,6 @@ use AdvisingApp\Group\Models\Group;
 use AdvisingApp\Report\Abstract\Contracts\HasGroupModel;
 use AdvisingApp\Report\Filament\Forms\Components\LiveFilterBuilder;
 use AdvisingApp\Report\Filament\Tables\ReportGroupsTable;
-use AdvisingApp\StudentDataModel\Actions\ConvertLegacyEnrolledTermRules;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TableSelect;
 use Filament\Forms\Components\TextInput;
@@ -89,8 +88,8 @@ trait HasPopulationFilter
     abstract public function groupModel(): ?GroupModel;
 
     /**
-     * A live filter in the URL can predate changes to the group filters, which would otherwise be skipped and widen the population,
-     * so known legacy rules are converted, and a live filter that still uses a filter that no longer exists is cleared.
+     * A live filter in the URL can predate changes to the group filters, so a filter that uses a rule type that no longer exists
+     * is cleared to avoid silently widening the population.
      */
     public function mountHasPopulationFilter(): void
     {
@@ -99,11 +98,6 @@ trait HasPopulationFilter
         }
 
         $liveFilters = $this->getSelectedLiveFilters();
-
-        if ($this->getPopulationGroupModel() === GroupModel::Student) {
-            // TODO: Cleanup Task (matched-enrolled-terms): Remove this conversion and `ConvertLegacyEnrolledTermRules`, leaving the unavailable filter check below to handle any remaining legacy rules.
-            $liveFilters['queryBuilder']['rules'] = app(ConvertLegacyEnrolledTermRules::class)($liveFilters['queryBuilder']['rules']);
-        }
 
         $availableTypes = array_map(
             fn (Constraint $constraint): string => $constraint->getName(),
@@ -118,11 +112,7 @@ trait HasPopulationFilter
                 ->body('This report\'s live filter uses filters that are no longer available, so it has been removed. Please build the live filter again.')
                 ->warning()
                 ->send();
-
-            return;
         }
-
-        $this->population['liveFilters'] = $liveFilters;
     }
 
     /**

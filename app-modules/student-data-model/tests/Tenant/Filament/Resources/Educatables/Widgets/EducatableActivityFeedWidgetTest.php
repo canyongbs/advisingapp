@@ -50,11 +50,7 @@ $getTaskTimelineSubjects = function (Student $student): array {
         'viewUrl' => StudentResource::getUrl('view', ['record' => $student]),
     ]);
 
-    $widget = $component->instance();
-
-    assert($widget instanceof EducatableActivityFeedWidget);
-
-    return $widget->timelineRecords
+    return $component->instance()->timelineRecords
         ->map(fn (Timeline $timeline): mixed => $timeline->timelineable)
         ->filter(fn (mixed $timelineable): bool => $timelineable instanceof TaskHistory)
         ->map(fn (TaskHistory $history): string => $history->subject_id)

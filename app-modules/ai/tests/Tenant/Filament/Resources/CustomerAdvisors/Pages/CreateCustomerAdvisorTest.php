@@ -241,11 +241,8 @@ test('Create Customer Advisor groups the introductory message fields in their ow
 
     actingAs($user);
 
-    $createCustomerAdvisor = Livewire::test(CreateCustomerAdvisor::class)->instance();
-
-    assert($createCustomerAdvisor instanceof CreateCustomerAdvisor);
-
-    $components = $createCustomerAdvisor
+    $components = Livewire::test(CreateCustomerAdvisor::class)
+        ->instance()
         ->getSchema('form')
         ->getComponents(withOriginalKeys: true);
 

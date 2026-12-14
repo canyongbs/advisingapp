@@ -51,7 +51,7 @@ runs:
                 --health-interval 1s \
                 --health-timeout 5s \
                 --health-retries 30 \
-                postgres:15@sha256:6eb0add3b77c081df18aa518ce43df58fdcc40f2e6d868a6fd08038dc7acd425 \
+                postgres:15@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd \
                 -c max_locks_per_transaction=256 \
                 -c fsync=off \
                 -c synchronous_commit=off \
@@ -119,7 +119,7 @@ runs:
           shell: bash
           run: composer dump-autoload -q --no-ansi --no-interaction --optimize
 
-        - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
           with:
               node-version-file: '.nvmrc'
               cache: 'npm'

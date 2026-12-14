@@ -184,9 +184,6 @@ test('EditResourceHubStatus breadcrumbs link back to the Statuses tab', function
 
     $record = ResourceHubStatus::factory()->create();
 
-    $page = Livewire::test(EditResourceHubStatus::class, ['record' => $record->getRouteKey()])->instance();
-    assert($page instanceof EditResourceHubStatus);
-
-    expect($page->getBreadcrumbs())
+    expect(Livewire::test(EditResourceHubStatus::class, ['record' => $record->getRouteKey()])->instance()->getBreadcrumbs())
         ->toHaveKey(ResourceHub::getUrl(['tab' => ResourceHubTab::Statuses->value]));
 });

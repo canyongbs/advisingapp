@@ -38,6 +38,7 @@ namespace AdvisingApp\Alert\Tests\Tenant\Filament\Pages;
 
 use AdvisingApp\Alert\Configurations\CourseWithdrawalAlertConfiguration;
 use AdvisingApp\Alert\Configurations\LowEarnedCreditPercentageAlertConfiguration;
+use AdvisingApp\Alert\Database\Factories\Configurations\LowEarnedCreditPercentageAlertConfigurationFactory;
 use AdvisingApp\Alert\Enums\EarlyAlertTab;
 use AdvisingApp\Alert\Filament\Pages\ManageAlerts;
 use AdvisingApp\Alert\Jobs\RemoveAlertFiltersFromGroupsJob;
@@ -47,7 +48,7 @@ use AdvisingApp\Group\Enums\GroupModel;
 use AdvisingApp\Group\Enums\GroupType;
 use AdvisingApp\Group\Models\Group;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
-use App\Features\EnrollmentStatusFeature;
+use App\Features\ExcludeUnfinishedCourseEnrollmentsFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use DOMDocument;
@@ -470,8 +471,6 @@ describe('enrollment statuses', function (): void {
     };
 
     it('loads the excluded enrollment statuses into the form', function () use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         $alertConfig = $createLowEarnedCreditPercentageAlert(['Dropped', 'TransferOrNonCourse']);
 
         Livewire::test(ManageAlerts::class)
@@ -479,8 +478,6 @@ describe('enrollment statuses', function (): void {
     });
 
     it('offers the distinct statuses of the enrollments and those already selected as the enrollment status options', function () use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         Enrollment::factory()->create(['status' => 'Dropped']);
         Enrollment::factory()->create(['status' => 'Dropped']);
         Enrollment::factory()->create(['status' => 'dropped']);
@@ -507,8 +504,6 @@ describe('enrollment statuses', function (): void {
     });
 
     it('saves the excluded enrollment statuses', function () use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         Enrollment::factory()->create(['status' => 'Dropped']);
         Enrollment::factory()->create(['status' => 'Withdrawn']);
         Enrollment::factory()->create(['status' => '1']);
@@ -529,8 +524,6 @@ describe('enrollment statuses', function (): void {
     });
 
     it('saves clearing the excluded enrollment statuses', function () use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         $alertConfig = $createLowEarnedCreditPercentageAlert(['Dropped']);
 
         Livewire::test(ManageAlerts::class)
@@ -547,8 +540,6 @@ describe('enrollment statuses', function (): void {
     });
 
     it('requires a selected status that is no longer on any enrollment to be removed before saving', function () use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         Enrollment::factory()->create(['status' => 'Dropped']);
 
         $alertConfig = $createLowEarnedCreditPercentageAlert(['Dropped', 'No Longer Used']);
@@ -578,8 +569,6 @@ describe('enrollment statuses', function (): void {
     });
 
     it('does not save an excluded enrollment status that is not on any enrollment', function (string $status) use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::activate();
-
         Enrollment::factory()->create(['status' => 'Dropped']);
 
         $alertConfig = $createLowEarnedCreditPercentageAlert([]);
@@ -623,13 +612,63 @@ describe('enrollment statuses', function (): void {
 
         expect($configuration->refresh()->withdrawal_enrollment_statuses)->toBe(['Withdrawn']);
     });
+});
 
-    it('hides the enrollment statuses when `EnrollmentStatusFeature` is inactive', function () use ($createLowEarnedCreditPercentageAlert): void {
-        EnrollmentStatusFeature::deactivate();
+describe('unfinished course enrollments', function (): void {
+    beforeEach(function (): void {
+        asSuperAdmin();
+    });
 
-        $alertConfig = $createLowEarnedCreditPercentageAlert([]);
+    $createLowEarnedCreditPercentageAlert = function (bool $excludeUnfinishedCourseEnrollments): AlertConfiguration {
+        $config = LowEarnedCreditPercentageAlertConfiguration::factory()
+            ->when($excludeUnfinishedCourseEnrollments, fn (LowEarnedCreditPercentageAlertConfigurationFactory $factory): LowEarnedCreditPercentageAlertConfigurationFactory => $factory->excludingUnfinishedCourseEnrollments())
+            ->create(['minimum_earned_credit_percentage' => 60]);
+
+        return AlertConfiguration::factory()
+            ->state([
+                'preset' => AlertPreset::LowEarnedCreditPercentage,
+                'configuration_id' => $config->getKey(),
+                'configuration_type' => $config->getMorphClass(),
+            ])
+            ->create();
+    };
+
+    $getExcludeUnfinishedCourseEnrollments = function (AlertConfiguration $alertConfig): bool {
+        $configuration = $alertConfig->refresh()->configuration;
+        assert($configuration instanceof LowEarnedCreditPercentageAlertConfiguration);
+
+        return $configuration->exclude_unfinished_course_enrollments;
+    };
+
+    it('loads whether unfinished course enrollments are excluded into the form', function () use ($createLowEarnedCreditPercentageAlert): void {
+        $alertConfig = $createLowEarnedCreditPercentageAlert(true);
 
         Livewire::test(ManageAlerts::class)
-            ->assertFormFieldHidden("{$alertConfig->getKey()}.excluded_enrollment_statuses");
+            ->assertSet("data.{$alertConfig->getKey()}.exclude_unfinished_course_enrollments", true);
+    });
+
+    it('saves excluding unfinished course enrollments', function (bool $excludeUnfinishedCourseEnrollments) use ($createLowEarnedCreditPercentageAlert, $getExcludeUnfinishedCourseEnrollments): void {
+        $alertConfig = $createLowEarnedCreditPercentageAlert(! $excludeUnfinishedCourseEnrollments);
+
+        Livewire::test(ManageAlerts::class)
+            ->fillForm([
+                "{$alertConfig->getKey()}.exclude_unfinished_course_enrollments" => $excludeUnfinishedCourseEnrollments,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        expect($getExcludeUnfinishedCourseEnrollments($alertConfig))->toBe($excludeUnfinishedCourseEnrollments);
+    })->with([
+        'turning it on' => [true],
+        'turning it off' => [false],
+    ]);
+
+    it('hides excluding unfinished course enrollments when `ExcludeUnfinishedCourseEnrollmentsFeature` is inactive', function () use ($createLowEarnedCreditPercentageAlert): void {
+        ExcludeUnfinishedCourseEnrollmentsFeature::deactivate();
+
+        $alertConfig = $createLowEarnedCreditPercentageAlert(false);
+
+        Livewire::test(ManageAlerts::class)
+            ->assertFormFieldHidden("{$alertConfig->getKey()}.exclude_unfinished_course_enrollments");
     });
 });

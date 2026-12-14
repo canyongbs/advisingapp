@@ -152,9 +152,6 @@ test('CreateResourceHubStatus does not allow for duplicate names of non-deleted 
 test('CreateResourceHubStatus breadcrumbs link back to the Statuses tab', function (): void {
     asSuperAdmin();
 
-    $page = Livewire::test(CreateResourceHubStatus::class)->instance();
-    assert($page instanceof CreateResourceHubStatus);
-
-    expect($page->getBreadcrumbs())
+    expect(Livewire::test(CreateResourceHubStatus::class)->instance()->getBreadcrumbs())
         ->toHaveKey(ResourceHub::getUrl(['tab' => ResourceHubTab::Statuses->value]));
 });

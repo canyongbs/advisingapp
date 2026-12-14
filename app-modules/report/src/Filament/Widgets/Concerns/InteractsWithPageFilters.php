@@ -102,9 +102,6 @@ trait InteractsWithPageFilters
      * @template TModel of \Illuminate\Database\Eloquent\Model
      *
      * @param Builder<TModel> $query
-     * @param string $groupId
-     *
-     * @return void
      */
     public function groupFilter(Builder $query, string $groupId): void
     {

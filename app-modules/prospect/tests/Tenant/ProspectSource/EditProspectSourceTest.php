@@ -38,7 +38,6 @@ use AdvisingApp\Prospect\Filament\Resources\ProspectSources\ProspectSourceResour
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Tests\Tenant\ProspectSource\RequestFactories\EditProspectSourceRequestFactory;
-use App\Features\ProspectSourceAndStatusNameCitextFeature;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -185,26 +184,6 @@ test('does not allow updating a prospect source to a name matching another non-d
 });
 
 test('allows updating a prospect source to a name freed up by a soft-deleted prospect source case-insensitively', function (): void {
-    asSuperAdmin();
-
-    $deletedProspectSource = ProspectSource::factory()->create(['name' => 'Referral']);
-    $deletedProspectSource->delete();
-
-    $prospectSource = ProspectSource::factory()->create(['name' => 'Walk In']);
-
-    Livewire::test(EditProspectSource::class, [
-        'record' => $prospectSource->getRouteKey(),
-    ])
-        ->fillForm(['name' => 'referral'])
-        ->call('save')
-        ->assertHasNoFormErrors(['name']);
-
-    expect($prospectSource->refresh()->name)->toBe('referral');
-});
-
-test('does not enforce name uniqueness when editing before the citext migration activates', function (): void {
-    ProspectSourceAndStatusNameCitextFeature::deactivate();
-
     asSuperAdmin();
 
     $deletedProspectSource = ProspectSource::factory()->create(['name' => 'Referral']);

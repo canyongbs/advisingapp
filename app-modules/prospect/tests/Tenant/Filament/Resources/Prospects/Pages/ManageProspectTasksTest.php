@@ -138,8 +138,6 @@ it('opens the edit or view slide-over on row click depending on whether the user
 
     $page = Livewire::test(ManageProspectTasks::class, ['record' => $prospect->getKey()])->instance();
 
-    assert($page instanceof ManageProspectTasks);
-
     expect($page->getTable()->getRecordAction($ownTask))->toBe('edit')
         ->and($page->getTable()->getRecordAction($otherTask))->toBe('view');
 });

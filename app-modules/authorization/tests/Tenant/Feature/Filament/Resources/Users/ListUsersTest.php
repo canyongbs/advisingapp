@@ -558,11 +558,7 @@ describe('enterprise ai', function (): void {
         asSuperAdmin();
 
         $licenseFilterOptions = function (): array {
-            $listUsers = Livewire::test(ListUsers::class)->instance();
-
-            assert($listUsers instanceof ListUsers);
-
-            $licensesFilter = $listUsers->getTable()->getFilter('licenses');
+            $licensesFilter = Livewire::test(ListUsers::class)->instance()->getTable()->getFilter('licenses');
 
             assert($licensesFilter instanceof SelectFilter);
 

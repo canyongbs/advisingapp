@@ -44,7 +44,6 @@ use Illuminate\Support\Facades\DB;
 class PutStudentPrograms
 {
     /**
-     * @param Student $student
      * @param array<StudentProgramData>  $requestData
      */
     public function execute(Student $student, array $requestData): void

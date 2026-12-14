@@ -39,6 +39,7 @@ namespace AdvisingApp\Campaign\Models;
 use AdvisingApp\Audit\Models\Concerns\Auditable as AuditableTrait;
 use AdvisingApp\Campaign\Database\Factories\CampaignActionFactory;
 use AdvisingApp\Campaign\Enums\CampaignActionType;
+use AdvisingApp\Engagement\Models\Concerns\HasEmailAttachments;
 use App\Models\Media;
 use Filament\Forms\Components\RichEditor\FileAttachmentProviders\SpatieMediaLibraryFileAttachmentProvider;
 use Filament\Forms\Components\RichEditor\Models\Concerns\InteractsWithRichContent;
@@ -66,6 +67,7 @@ class CampaignAction extends Model implements Auditable, HasMedia, HasRichConten
     use HasVersion4Uuids;
     use UsesTenantConnection;
     use AuditableTrait;
+    use HasEmailAttachments;
 
     /** @use InteractsWithMedia<Media> */
     use InteractsWithMedia;
@@ -116,6 +118,11 @@ class CampaignAction extends Model implements Auditable, HasMedia, HasRichConten
     public function hasBeenExecuted(): bool
     {
         return ! is_null($this->execution_finished_at);
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->registerEmailAttachmentsMediaCollection();
     }
 
     public function setUpRichContent(): void

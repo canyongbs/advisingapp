@@ -43,7 +43,10 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 class UniqueSubscriptionRule implements DataAwareRule, ValidationRule
 {
-    protected $data = [];
+    /**
+     * @var array<string, mixed>
+     */
+    protected array $data = [];
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
@@ -58,6 +61,9 @@ class UniqueSubscriptionRule implements DataAwareRule, ValidationRule
         }
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
     public function setData(array $data): static
     {
         $this->data = $data;

@@ -48,8 +48,6 @@ class ChannelManager extends BaseChannelManager
      *
      * @param  Collection|array|mixed  $notifiables
      * @param  mixed  $notification
-     *
-     * @return void
      */
     public function send($notifiables, $notification): void
     {

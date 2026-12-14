@@ -113,11 +113,7 @@ it('shows the domains', function (): void {
 it('links each row to the organization\'s view page', function (): void {
     $organization = Organization::factory()->create();
 
-    $page = Livewire::test(ListOrganizations::class)->instance();
-
-    assert($page instanceof ListOrganizations);
-
-    expect($page->getTable()->getRecordUrl($organization))
+    expect(Livewire::test(ListOrganizations::class)->instance()->getTable()->getRecordUrl($organization))
         ->toBe(OrganizationResource::getUrl('view', ['record' => $organization]));
 });
 

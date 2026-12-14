@@ -116,11 +116,7 @@ it('exposes the advanced filtering population selector on the retention dashboar
         ->assertSet('population.type', 'saved')
         ->assertSet('population.groupId', (string) $group->getKey());
 
-    $dashboard = $component->instance();
-
-    assert($dashboard instanceof RetentionCrmDashboard);
-
-    expect($dashboard->getPopulationPayload())->toMatchArray([
+    expect($component->instance()->getPopulationPayload())->toMatchArray([
         'type' => 'saved',
         'groupId' => (string) $group->getKey(),
     ]);

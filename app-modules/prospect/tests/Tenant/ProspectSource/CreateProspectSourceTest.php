@@ -38,7 +38,6 @@ use AdvisingApp\Prospect\Filament\Resources\ProspectSources\ProspectSourceResour
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Tests\Tenant\ProspectSource\RequestFactories\CreateProspectSourceRequestFactory;
-use App\Features\ProspectSourceAndStatusNameCitextFeature;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -145,18 +144,4 @@ it('allows creating a prospect source whose name is freed up by a soft-deleted p
         'name' => 'referral',
         'deleted_at' => null,
     ]);
-});
-
-it('rejects creating a prospect source with a soft-deleted name before the citext migration activates', function (): void {
-    asSuperAdmin();
-
-    ProspectSourceAndStatusNameCitextFeature::deactivate();
-
-    $deletedProspectSource = ProspectSource::factory()->create(['name' => 'Referral']);
-    $deletedProspectSource->delete();
-
-    Livewire::test(CreateProspectSource::class)
-        ->fillForm(['name' => 'Referral'])
-        ->call('create')
-        ->assertHasFormErrors(['name' => 'unique']);
 });

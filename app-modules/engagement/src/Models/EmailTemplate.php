@@ -37,6 +37,7 @@
 namespace AdvisingApp\Engagement\Models;
 
 use AdvisingApp\Engagement\Database\Factories\EmailTemplateFactory;
+use AdvisingApp\Engagement\Models\Concerns\HasEmailAttachments;
 use AdvisingApp\Engagement\Observers\EmailTemplateObserver;
 use App\Models\Media;
 use App\Models\User;
@@ -64,6 +65,7 @@ class EmailTemplate extends Model implements HasMedia, HasRichContent
 
     use HasVersion4Uuids;
     use UsesTenantConnection;
+    use HasEmailAttachments;
 
     /** @use InteractsWithMedia<Media> */
     use InteractsWithMedia;
@@ -87,6 +89,11 @@ class EmailTemplate extends Model implements HasMedia, HasRichContent
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->registerEmailAttachmentsMediaCollection();
     }
 
     public function setUpRichContent(): void

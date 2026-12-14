@@ -152,9 +152,6 @@ test('CreateResourceHubQuality does not allow for duplicate names of non-deleted
 test('CreateResourceHubQuality breadcrumbs link back to the Qualities tab', function (): void {
     asSuperAdmin();
 
-    $page = Livewire::test(CreateResourceHubQuality::class)->instance();
-    assert($page instanceof CreateResourceHubQuality);
-
-    expect($page->getBreadcrumbs())
+    expect(Livewire::test(CreateResourceHubQuality::class)->instance()->getBreadcrumbs())
         ->toHaveKey(ResourceHub::getUrl(['tab' => ResourceHubTab::Qualities->value]));
 });

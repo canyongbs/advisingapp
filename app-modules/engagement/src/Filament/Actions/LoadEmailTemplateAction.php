@@ -36,12 +36,14 @@
 
 namespace AdvisingApp\Engagement\Filament\Actions;
 
+use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
 use AdvisingApp\Engagement\Models\EmailTemplate;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Database\Eloquent\Builder;
@@ -93,6 +95,15 @@ class LoadEmailTemplateAction
                         ? self::removeUnsupportedMergeTags($template->content, $supportedMergeTags)
                         : $template->content,
                 );
+
+                $attachmentsInput = $component->getContainer()->getComponent(
+                    fn (Component $sibling): bool => $sibling instanceof EngagementAttachmentsInput,
+                    withActions: false,
+                );
+
+                if ($attachmentsInput instanceof EngagementAttachmentsInput) {
+                    $attachmentsInput->addEmailTemplateAttachments($template);
+                }
             });
     }
 

@@ -38,7 +38,6 @@ use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\ProspectStatusResou
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectStatus;
 use AdvisingApp\Prospect\Tests\Tenant\ProspectStatus\RequestFactories\CreateProspectStatusRequestFactory;
-use App\Features\ProspectSourceAndStatusNameCitextFeature;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -146,18 +145,4 @@ it('allows creating a prospect status whose name is freed up by a soft-deleted p
         'name' => 'engaged',
         'deleted_at' => null,
     ]);
-});
-
-it('rejects creating a prospect status with a soft-deleted name before the citext migration activates', function (): void {
-    asSuperAdmin();
-
-    ProspectSourceAndStatusNameCitextFeature::deactivate();
-
-    $deletedProspectStatus = ProspectStatus::factory()->create(['name' => 'Engaged']);
-    $deletedProspectStatus->delete();
-
-    Livewire::test(CreateProspectStatus::class)
-        ->fillForm(['name' => 'Engaged'])
-        ->call('create')
-        ->assertHasFormErrors(['name' => 'unique']);
 });

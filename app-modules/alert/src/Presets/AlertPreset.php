@@ -103,9 +103,6 @@ enum AlertPreset: string implements HasLabel
         };
     }
 
-    /**
-     * @return AlertPresetHandler
-     */
     public function getHandler(): AlertPresetHandler
     {
         return match ($this) {
@@ -138,6 +135,7 @@ enum AlertPreset: string implements HasLabel
             self::LowEarnedCreditPercentage => [
                 'minimum_earned_credit_percentage' => 0,
                 'excluded_enrollment_statuses' => [],
+                'exclude_unfinished_course_enrollments' => false,
             ],
             self::CourseWithdrawal, self::MultipleCourseWithdrawals => [
                 'withdrawal_enrollment_statuses' => [],

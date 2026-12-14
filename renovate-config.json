@@ -10,6 +10,8 @@
     "repositories": ["canyongbs/advisingapp"],
     "enabledManagers": ["custom.regex", "docker-compose"],
     "reviewers": ["orrison"],
+    "prCreation": "not-pending",
+    "internalChecksAsSuccess": true,
     "vulnerabilityAlerts": {
         "enabled": true
     },
@@ -99,7 +101,8 @@
             "matchDatasources": ["docker"],
             "matchUpdateTypes": ["patch"],
             "isVulnerabilityAlert": true,
-            "minimumReleaseAge": "0 days"
+            "minimumReleaseAge": "0 days",
+            "prCreation": "immediate"
         },
         {
             "description": "7-day cooldown for non-Docker dependency updates (supply-chain protection)",
@@ -110,7 +113,8 @@
             "description": "No cooldown for security-related non-Docker updates",
             "matchDatasources": ["github-releases", "node-version", "npm"],
             "isVulnerabilityAlert": true,
-            "minimumReleaseAge": "0 days"
+            "minimumReleaseAge": "0 days",
+            "prCreation": "immediate"
         }
     ]
 }

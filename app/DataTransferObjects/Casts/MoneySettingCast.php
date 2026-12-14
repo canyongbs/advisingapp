@@ -41,6 +41,9 @@ use Spatie\LaravelSettings\SettingsCasts\SettingsCast;
 
 class MoneySettingCast implements SettingsCast
 {
+    /**
+     * @param mixed $payload
+     */
     public function get($payload): ?Money
     {
         if (blank($payload) || ! is_array($payload)) {
@@ -57,6 +60,11 @@ class MoneySettingCast implements SettingsCast
         return Money::parse($value, $currency);
     }
 
+    /**
+     * @param mixed $payload
+     *
+     * @return array{value: string, currency: string}|null
+     */
     public function set($payload): ?array
     {
         if (blank($payload) || ! ($payload instanceof Money)) {

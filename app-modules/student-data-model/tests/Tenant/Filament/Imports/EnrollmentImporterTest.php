@@ -36,12 +36,9 @@
 
 use AdvisingApp\StudentDataModel\Filament\Imports\EnrollmentImporter;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\EnrollmentStatusFeature;
 
 describe('status', function (): void {
     it('imports the `status` of an enrollment', function (): void {
-        EnrollmentStatusFeature::activate();
-
         $student = Student::factory()->create();
 
         EnrollmentImporter::test(options: ['sisid' => $student->getKey()])
@@ -52,8 +49,6 @@ describe('status', function (): void {
     });
 
     it('leaves the `status` empty for an enrollment imported without one', function (): void {
-        EnrollmentStatusFeature::activate();
-
         $student = Student::factory()->create();
 
         EnrollmentImporter::test(options: ['sisid' => $student->getKey()])

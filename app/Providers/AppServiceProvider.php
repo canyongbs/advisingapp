@@ -41,6 +41,7 @@ use AdvisingApp\Engagement\Jobs\CreateBatchedEngagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\Workflow\Jobs\EngagementEmailWorkflowActionJob;
 use AdvisingApp\Workflow\Jobs\EngagementSmsWorkflowActionJob;
+use App\Features\DesktopNotificationFeature;
 use App\Models\SystemUser;
 use App\Models\Tenant;
 use App\Notifications\ResetPasswordNotification;
@@ -51,6 +52,7 @@ use App\Overrides\Filament\Actions\Exports\Jobs\PrepareCsvExportOverride;
 use App\Overrides\Filament\Actions\Imports\Jobs\ImportCsvOverride;
 use App\Overrides\Laravel\StartSession as OverrideStartSession;
 use Aws\GeoPlaces\GeoPlacesClient;
+use CanyonGBS\Common\BrowserNotifications\BrowserNotificationsManager;
 use Exception;
 use Filament\Actions\Exports\Jobs\CreateXlsxFile;
 use Filament\Actions\Exports\Jobs\ExportCompletion;
@@ -59,6 +61,7 @@ use Filament\Actions\Exports\Jobs\PrepareCsvExport;
 use Filament\Actions\Imports\Jobs\ImportCsv;
 use Filament\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Session\Middleware\StartSession;
@@ -87,6 +90,10 @@ class AppServiceProvider extends ServiceProvider
     {
         PluginRegistry::register(ModularLivewirePlugin::class);
 
+        app(BrowserNotificationsManager::class)
+            ->availableUsing(fn (): bool => DesktopNotificationFeature::active())
+            ->iconUsing(fn (): string => asset('/images/default-favicon-251024.png'));
+
         $this->app->bind(ImportCsv::class, ImportCsvOverride::class);
         $this->app->bind(PrepareCsvExport::class, PrepareCsvExportOverride::class);
         $this->app->bind(ExportCsv::class, ExportCsvOverride::class);
@@ -94,7 +101,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(CreateXlsxFile::class, CreateXlsxFileOverride::class);
         $this->app->bind(ResetPassword::class, ResetPasswordNotification::class);
 
-        $this->app->scoped(StartSession::class, function ($app): OverrideStartSession {
+        $this->app->scoped(StartSession::class, function (Application $app): OverrideStartSession {
             return new OverrideStartSession($app->make(SessionManager::class), function () use ($app) {
                 return $app->make(CacheFactory::class);
             });
@@ -150,7 +157,7 @@ class AppServiceProvider extends ServiceProvider
             });
         });
 
-        $this->app->singleton('current-commit', function ($app): ?string {
+        $this->app->singleton('current-commit', function (): ?string {
             $commitProcess = Process::run('git log --pretty="%h" -n1 HEAD');
 
             if ($commitProcess->successful()) {
@@ -161,7 +168,7 @@ class AppServiceProvider extends ServiceProvider
             return null;
         });
 
-        $this->app->singleton('current-version', function ($app): ?string {
+        $this->app->singleton('current-version', function (): ?string {
             $gitVersion = Process::run('git describe --tags $(git rev-list --tags --max-count=1)');
 
             if ($gitVersion->successful()) {

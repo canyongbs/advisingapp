@@ -37,10 +37,10 @@
 namespace AdvisingApp\Form\Listeners;
 
 use AdvisingApp\Form\Events\FormSubmissionCreated;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Support\Facades\Cache;
 
-class ClearAuthorFormSubmissionCountCache implements ShouldQueue
+class ClearAuthorFormSubmissionCountCache implements ShouldQueueAfterCommit
 {
     public function handle(FormSubmissionCreated $event): void
     {

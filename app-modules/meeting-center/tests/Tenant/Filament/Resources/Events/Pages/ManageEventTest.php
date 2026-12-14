@@ -444,19 +444,13 @@ describe('registration form tab', function () use ($getNewRegistrationFormVersio
         $form->submissions()->delete();
 
         $component = Livewire::test(ManageEvent::class, ['record' => $event->getRouteKey()]);
-        $page = $component->instance();
-        assert($page instanceof ManageEvent);
-
-        $stepsBefore = count(data_get($page->registrationForm->getRawState(), 'eventRegistrationForm.steps', []));
+        $stepsBefore = count(data_get($component->instance()->registrationForm->getRawState(), 'eventRegistrationForm.steps', []));
 
         $component
             ->callAction(TestAction::make('add')->schemaComponent('eventRegistrationForm.steps', schema: 'registrationForm'))
             ->assertHasNoErrors();
 
-        $page = $component->instance();
-        assert($page instanceof ManageEvent);
-
-        expect(data_get($page->registrationForm->getRawState(), 'eventRegistrationForm.steps', []))
+        expect(data_get($component->instance()->registrationForm->getRawState(), 'eventRegistrationForm.steps', []))
             ->toHaveCount($stepsBefore + 1);
     });
 
@@ -473,10 +467,7 @@ describe('registration form tab', function () use ($getNewRegistrationFormVersio
         ]);
 
         $component = Livewire::test(ManageEvent::class, ['record' => $event->getRouteKey()]);
-        $page = $component->instance();
-        assert($page instanceof ManageEvent);
-
-        $steps = data_get($page->registrationForm->getRawState(), 'eventRegistrationForm.steps', []);
+        $steps = data_get($component->instance()->registrationForm->getRawState(), 'eventRegistrationForm.steps', []);
         $stepKey = array_key_first($steps);
         $steps[$stepKey]['label'] = 'Updated label';
         $steps[$stepKey]['description'] = 'Updated description';
@@ -668,10 +659,7 @@ describe('registration form tab', function () use ($getNewRegistrationFormVersio
             ->create(['form_id' => $form->getKey()]);
 
         $component = Livewire::test(ManageEvent::class, ['record' => $event->getRouteKey()]);
-        $page = $component->instance();
-        assert($page instanceof ManageEvent);
-
-        $steps = data_get($page->registrationForm->getRawState(), 'eventRegistrationForm.steps', []);
+        $steps = data_get($component->instance()->registrationForm->getRawState(), 'eventRegistrationForm.steps', []);
         $steps['newStepKey'] = [
             'label' => 'Brand New Step',
             'content' => [
@@ -735,8 +723,6 @@ describe('email auto reply tab', function () use ($richText): void {
         $page = Livewire::withQueryParams(['tab' => 'email-auto-reply'])
             ->test(ManageEvent::class, ['record' => $event->getRouteKey()])
             ->instance();
-
-        assert($page instanceof ManageEvent);
 
         $fieldNames = array_map(
             fn (Field $field): string => $field->getName(),

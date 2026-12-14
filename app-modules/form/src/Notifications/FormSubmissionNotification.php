@@ -58,8 +58,6 @@ class FormSubmissionNotification extends Notification implements ShouldQueue
     use Queueable;
 
     /**
-     * @param Form $form
-     * @param FormSubmission $formSubmission
      * @param array<int, string> $channels
      */
     public function __construct(

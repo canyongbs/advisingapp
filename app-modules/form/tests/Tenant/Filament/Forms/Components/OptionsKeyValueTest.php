@@ -85,11 +85,7 @@ it('hydrates options saved as a list of label and value rows', function (): void
         ['label' => 'Canada', 'value' => 'ca'],
     ]]);
 
-    $hostInstance = $host->instance();
-
-    assert($hostInstance instanceof OptionsKeyValueTestHost);
-
-    expect($hostInstance->getSchema('form')?->getRawState()['options'])->toBe([
+    expect($host->instance()->getSchema('form')?->getRawState()['options'])->toBe([
         ['key' => 'us', 'value' => 'United States'],
         ['key' => 'ca', 'value' => 'Canada'],
     ]);

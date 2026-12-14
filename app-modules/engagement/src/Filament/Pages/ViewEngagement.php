@@ -39,11 +39,13 @@ namespace AdvisingApp\Engagement\Filament\Pages;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Engagement\Enums\InboxTab;
 use AdvisingApp\Engagement\Filament\Actions\SendEngagementAction;
+use AdvisingApp\Engagement\Filament\Schemas\EngagementInfolist;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\Notification\Models\EmailMessageEvent;
 use AdvisingApp\Notification\Models\SmsMessageEvent;
 use App\Enums\Feature;
+use App\Features\EmailAttachmentsFeature;
 use App\Infolists\Components\EngagementBody;
 use App\Models\User;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -113,6 +115,11 @@ class ViewEngagement extends Page
 
     public function infolist(Schema $schema): Schema
     {
+        if (EmailAttachmentsFeature::active()) {
+            return EngagementInfolist::configure($schema)
+                ->record($this->record);
+        }
+
         return $schema
             ->components([
                 Tabs::make()

@@ -70,7 +70,7 @@ class TaskHistory extends History implements ProvidesATimeline
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, mixed>
      */
     public function getFormattedValueForKey(string $key): array
     {
@@ -130,7 +130,7 @@ class TaskHistory extends History implements ProvidesATimeline
     }
 
     /**
-     * @return Collection<string, string>
+     * @return Collection<string, array<string, mixed>>
      */
     public function getFormattedValues(): Collection
     {
