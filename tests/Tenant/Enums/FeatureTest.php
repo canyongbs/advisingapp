@@ -34,6 +34,12 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Group\Importers\ProspectGroupSubjectImporter;
+use AdvisingApp\Organization\Filament\Exports\OrganizationExporter;
+use AdvisingApp\Organization\Filament\Imports\OrganizationImporter;
+use AdvisingApp\Prospect\Imports\ProspectImporter;
+use AdvisingApp\Report\Filament\Exports\MostRecentProspectsExporter;
+use AdvisingApp\Report\Filament\Exports\ProspectExporter;
 use App\Enums\Feature;
 use Illuminate\Support\Facades\Gate;
 
@@ -96,7 +102,14 @@ describe('importers and exporters', function () {
 
         setProspectManagementEnabled(false);
 
-        expect(Feature::ProspectManagement->getImporterAndExporterClasses())->toHaveCount(6)
+        expect(Feature::ProspectManagement->getImporterAndExporterClasses())->toEqualCanonicalizing([
+            ProspectImporter::class,
+            ProspectGroupSubjectImporter::class,
+            ProspectExporter::class,
+            MostRecentProspectsExporter::class,
+            OrganizationImporter::class,
+            OrganizationExporter::class,
+        ])
             ->and(Feature::getDisabledImporterAndExporterClasses())->toContain(...Feature::ProspectManagement->getImporterAndExporterClasses());
     });
 });
