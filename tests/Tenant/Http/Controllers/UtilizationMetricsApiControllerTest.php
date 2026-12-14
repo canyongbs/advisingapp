@@ -52,6 +52,7 @@ use Illuminate\Http\Request;
 
 use function Pest\Laravel\getJson;
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setProspectManagementEnabled;
 use function Tests\setStudentManagementEnabled;
 
 /**
@@ -185,6 +186,18 @@ it('reports zero retention_crm_users while Student Management is disabled', func
     setStudentManagementEnabled(false);
 
     expect($utilizationMetrics())->retention_crm_users->toBe(0);
+});
+
+describe('prospect management', function () use ($utilizationMetrics): void {
+    it('reports zero recruitment_crm_users while Prospect Management is disabled', function () use ($utilizationMetrics): void {
+        User::factory()->licensed(LicenseType::RecruitmentCrm)->create();
+
+        expect($utilizationMetrics())->recruitment_crm_users->toBe(1);
+
+        setProspectManagementEnabled(false);
+
+        expect($utilizationMetrics())->recruitment_crm_users->toBe(0);
+    });
 });
 
 describe('authorization', function () {

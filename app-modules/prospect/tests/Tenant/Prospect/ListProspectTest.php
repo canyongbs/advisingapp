@@ -59,6 +59,7 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Tests\asSuperAdmin;
 use function Tests\setOrganizationSupportEnabled;
+use function Tests\setProspectManagementEnabled;
 
 // TODO: Write ListProspects page test
 //test('The correct details are displayed on the ListProspects page', function () {});
@@ -496,5 +497,26 @@ describe('when organization support is disabled', function (): void {
         Livewire::test(ListProspects::class)
             ->searchTable('Acme')
             ->assertCanNotSeeTableRecords([$prospect]);
+    });
+});
+
+describe('prospect management', function (): void {
+    it('forbids the list while Prospect Management is disabled even for a licensed user', function (): void {
+        $user = User::factory()->licensed(Prospect::getLicenseType())->create();
+        $user->givePermissionTo('prospect.view-any');
+
+        Prospect::factory()->create();
+
+        actingAs($user)
+            ->get(ProspectResource::getUrl('index'))
+            ->assertOk();
+
+        setProspectManagementEnabled(false);
+
+        expect($user->hasLicense(Prospect::getLicenseType()))->toBeFalse();
+
+        actingAs($user)
+            ->get(ProspectResource::getUrl('index'))
+            ->assertForbidden();
     });
 });
