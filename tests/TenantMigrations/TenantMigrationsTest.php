@@ -510,6 +510,16 @@ describe('2026_12_14_153235_tmp_backfill_student_management_addon', function ():
         });
     });
 
+    it('leaves an existing snake_case student_management value', function () use ($migrationName, $path, $store, $read): void {
+        isolatedMigration($migrationName, function () use ($path, $store, $read): void {
+            $store(['addons' => ['student_management' => false], 'limits' => ['retention_crm_seats' => 5]]);
+
+            expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
+
+            expect($read()['addons'])->toBe(['student_management' => false]);
+        });
+    });
+
     it('is a no-op on the second run', function () use ($migrationName, $path, $store, $read): void {
         isolatedMigration($migrationName, function () use ($path, $store, $read): void {
             $store(['addons' => ['onlineForms' => true], 'limits' => ['retentionCrmSeats' => 5]]);
