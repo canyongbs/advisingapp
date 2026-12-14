@@ -51,7 +51,7 @@ runs:
                 --health-interval 1s \
                 --health-timeout 5s \
                 --health-retries 30 \
-                postgres:15@sha256:6eb0add3b77c081df18aa518ce43df58fdcc40f2e6d868a6fd08038dc7acd425 \
+                postgres:15@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd \
                 -c max_locks_per_transaction=256 \
                 -c fsync=off \
                 -c synchronous_commit=off \
