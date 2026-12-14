@@ -39,6 +39,7 @@ use App\Settings\LicenseSettings;
 use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 beforeEach(function () {
     config(['app.allow_license_settings_editing' => true]);
@@ -76,5 +77,42 @@ describe('enterprise ai', function () {
         expect($licenseSettings->data->addons->enterpriseAi)->toBeFalse()
             ->and($licenseSettings->data->limits->conversationalAiSeats)->toBe(75)
             ->and($licenseSettings->data->addons->customerAdvisors)->toBeTrue();
+    });
+});
+
+describe('student management', function () {
+    it('shows the Student Management toggle with the stored value', function () {
+        setStudentManagementEnabled(false);
+
+        Livewire::test(ManageLicenseSettings::class)
+            ->assertFormSet(['data.addons.studentManagement' => false])
+            ->fillForm(['data.addons.studentManagement' => true])
+            ->assertFormSet(['data.addons.studentManagement' => true]);
+    });
+
+    it('shows the Retention seats only while Student Management is enabled', function () {
+        Livewire::test(ManageLicenseSettings::class)
+            ->fillForm(['data.addons.studentManagement' => true])
+            ->assertFormFieldVisible('data.limits.retentionCrmSeats')
+            ->fillForm(['data.addons.studentManagement' => false])
+            ->assertFormFieldHidden('data.limits.retentionCrmSeats')
+            ->fillForm(['data.addons.studentManagement' => true])
+            ->assertFormFieldVisible('data.limits.retentionCrmSeats');
+    });
+
+    it('keeps the Retention seats when saved while Student Management is disabled', function () {
+        $licenseSettings = app(LicenseSettings::class);
+        $licenseSettings->data->limits->retentionCrmSeats = 42;
+        $licenseSettings->save();
+
+        Livewire::test(ManageLicenseSettings::class)
+            ->fillForm(['data.addons.studentManagement' => false])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $licenseSettings->refresh();
+
+        expect($licenseSettings->data->addons->studentManagement)->toBeFalse()
+            ->and($licenseSettings->data->limits->retentionCrmSeats)->toBe(42);
     });
 });

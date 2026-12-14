@@ -70,6 +70,7 @@ class ManageLicenseSettings extends SettingsPage
     public function form(Schema $schema): Schema
     {
         $isEnterpriseAiEnabled = fn (Get $get): bool => (bool) $get('data.addons.enterpriseAi');
+        $isStudentManagementEnabled = fn (Get $get): bool => (bool) $get('data.addons.studentManagement');
 
         return $schema
             ->components([
@@ -127,7 +128,9 @@ class ManageLicenseSettings extends SettingsPage
                                 ->label('Student Success / Retention Seats')
                                 ->numeric()
                                 ->minValue(0)
-                                ->required(),
+                                ->required()
+                                ->visible($isStudentManagementEnabled)
+                                ->dehydratedWhenHidden(),
                             TextInput::make('data.limits.recruitmentCrmSeats')
                                 ->label('Recruitment CRM Seats')
                                 ->numeric()
@@ -166,6 +169,9 @@ class ManageLicenseSettings extends SettingsPage
                                 ->label('Event Management'),
                             Toggle::make('data.addons.scheduleAndAppointments')
                                 ->label('My Appointments'),
+                            Toggle::make('data.addons.studentManagement')
+                                ->label('Student Management')
+                                ->live(),
                             Toggle::make('data.addons.enterpriseAi')
                                 ->label('Enterprise AI')
                                 ->live(),
