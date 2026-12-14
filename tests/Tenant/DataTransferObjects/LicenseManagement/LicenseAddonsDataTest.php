@@ -74,3 +74,9 @@ describe('organization support', function (): void {
         'enabled' => [true],
     ]);
 });
+
+describe('student management', function (): void {
+    it('defaults studentManagement to true', function (): void {
+        expect((new LicenseAddonsData())->studentManagement)->toBeTrue();
+    });
+});

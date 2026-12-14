@@ -35,8 +35,10 @@
 */
 
 use App\Enums\Feature;
+use Illuminate\Support\Facades\Gate;
 
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setStudentManagementEnabled;
 
 describe('permission groups', function () {
     it('does not report any disabled permission groups while Enterprise AI is enabled', function () {
@@ -59,5 +61,17 @@ describe('importers and exporters', function () {
         setEnterpriseAiEnabled(false);
 
         expect(Feature::getDisabledImporterAndExporterClasses())->toContain(...Feature::EnterpriseAi->getImporterAndExporterClasses());
+    });
+});
+
+describe('student management gate', function () {
+    it('is allowed by default', function () {
+        expect(Gate::check('feature-student-management'))->toBeTrue();
+    });
+
+    it('follows the stored addon', function () {
+        setStudentManagementEnabled(false);
+
+        expect(Gate::check('feature-student-management'))->toBeFalse();
     });
 });
