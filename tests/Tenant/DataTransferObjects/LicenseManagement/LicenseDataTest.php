@@ -42,8 +42,7 @@ use App\DataTransferObjects\LicenseManagement\LicenseData;
  *
  * @return array<string, mixed>
  */
-function licenseDataPayload(bool $snake, array $limits, array $addons): array
-{
+$licenseDataPayload = function (bool $snake, array $limits, array $addons): array {
     return [
         $snake ? 'updated_at' : 'updatedAt' => now()->toIso8601String(),
         'subscription' => [
@@ -55,13 +54,13 @@ function licenseDataPayload(bool $snake, array $limits, array $addons): array
         'limits' => $limits,
         'addons' => $addons,
     ];
-}
+};
 
-it('resolves studentManagement from retention seats when the key is missing', function (bool $snake, ?int $seats, bool $expected): void {
+it('resolves studentManagement from retention seats when the key is missing', function (bool $snake, ?int $seats, bool $expected) use ($licenseDataPayload): void {
     $limits = $seats === null ? [] : [$snake ? 'retention_crm_seats' : 'retentionCrmSeats' => $seats];
     $addons = [$snake ? 'online_forms' : 'onlineForms' => true];
 
-    expect(LicenseData::from(licenseDataPayload($snake, $limits, $addons))->addons->studentManagement)->toBe($expected);
+    expect(LicenseData::from($licenseDataPayload($snake, $limits, $addons))->addons->studentManagement)->toBe($expected);
 })->with([
     'camel, 0 seats' => [false, 0, false],
     'camel, 5 seats' => [false, 5, true],
@@ -70,11 +69,11 @@ it('resolves studentManagement from retention seats when the key is missing', fu
     'no seats' => [false, null, false],
 ]);
 
-it('keeps studentManagement as provided', function (bool $snake, bool $provided, int $seats): void {
+it('keeps studentManagement as provided', function (bool $snake, bool $provided, int $seats) use ($licenseDataPayload): void {
     $limits = [$snake ? 'retention_crm_seats' : 'retentionCrmSeats' => $seats];
     $addons = [$snake ? 'student_management' : 'studentManagement' => $provided];
 
-    expect(LicenseData::from(licenseDataPayload($snake, $limits, $addons))->addons->studentManagement)->toBe($provided);
+    expect(LicenseData::from($licenseDataPayload($snake, $limits, $addons))->addons->studentManagement)->toBe($provided);
 })->with([
     'camel false, 5 seats' => [false, false, 5],
     'camel true, 0 seats' => [false, true, 0],
@@ -82,8 +81,8 @@ it('keeps studentManagement as provided', function (bool $snake, bool $provided,
     'snake true, 0 seats' => [true, true, 0],
 ]);
 
-it('leaves an existing LicenseData instance unchanged', function (): void {
-    $license = LicenseData::from(licenseDataPayload(false, ['retentionCrmSeats' => 5], ['studentManagement' => false]));
+it('leaves an existing LicenseData instance unchanged', function () use ($licenseDataPayload): void {
+    $license = LicenseData::from($licenseDataPayload(false, ['retentionCrmSeats' => 5], ['studentManagement' => false]));
 
     expect(LicenseData::from($license)->addons->studentManagement)->toBeFalse();
 });
