@@ -298,7 +298,7 @@ describe('attachments', function (): void {
         $sendEmail($student, [
             UploadedFile::fake()->create('First.pdf', 13 * 1024, 'application/pdf'),
             UploadedFile::fake()->create('Second.pdf', 13 * 1024, 'application/pdf'),
-        ])->assertHasFormErrors(['attachments']);
+        ])->assertHasFormErrors(['attachments' => 'The file attachments must not be larger than 25 MB in total.']);
 
         expect($student->engagements()->count())->toBe(0);
     });
@@ -380,7 +380,7 @@ describe('attachments', function (): void {
         $sendEmail($student, [
             $templateAttachment->uuid => $templateAttachment->uuid,
             UploadedFile::fake()->create('Second.pdf', 13 * 1024, 'application/pdf'),
-        ])->assertHasFormErrors(['attachments']);
+        ])->assertHasFormErrors(['attachments' => 'The file attachments must not be larger than 25 MB in total.']);
 
         expect($student->engagements()->count())->toBe(0);
     });
