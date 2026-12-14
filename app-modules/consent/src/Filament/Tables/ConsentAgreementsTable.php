@@ -38,8 +38,8 @@ namespace AdvisingApp\Consent\Filament\Tables;
 
 use AdvisingApp\Consent\Enums\ConsentAgreementType;
 use AdvisingApp\Consent\Models\ConsentAgreement;
-use Filament\Actions\Action;
 use App\Filament\Tables\Columns\IdColumn;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
