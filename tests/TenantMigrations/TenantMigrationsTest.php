@@ -57,6 +57,8 @@ use Illuminate\Support\Str;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
+use function Tests\readLicenseSettingsPayload;
+use function Tests\storeLicenseSettingsPayload;
 
 // Add tests for migration files here
 
