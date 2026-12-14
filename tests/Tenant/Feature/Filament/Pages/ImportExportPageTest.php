@@ -36,7 +36,9 @@
 
 use AdvisingApp\Ai\Filament\Exports\AssistantUtilizationExporter;
 use AdvisingApp\Ai\Filament\Imports\EmployeeAdvisorQuestionImporter;
+use AdvisingApp\Report\Filament\Exports\StudentExporter;
 use AdvisingApp\Report\Filament\Exports\UserExporter;
+use AdvisingApp\StudentDataModel\Filament\Imports\StudentImporter;
 use AdvisingApp\StudentDataModel\Livewire\StudentDataImportsTable;
 use AdvisingApp\StudentDataModel\Settings\ManageStudentConfigurationSettings;
 use App\Enums\ImportExportTab;
@@ -549,5 +551,38 @@ describe('enterprise ai', function () {
         Livewire::test(ImportsTable::class)
             ->assertCanSeeTableRecords([$otherImport])
             ->assertCanNotSeeTableRecords([$enterpriseAiImport]);
+    });
+});
+
+describe('student management', function (): void {
+    it('hides student exports and imports from the tables while Student Management is disabled', function (): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo('export_hub.view-any');
+
+        actingAs($user);
+
+        $export = new Export();
+        $export->user()->associate($user);
+        $export->file_name = 'test-export.csv';
+        $export->file_disk = 's3';
+        $export->exporter = StudentExporter::class;
+        $export->total_rows = 200;
+        $export->save();
+
+        $import = new Import();
+        $import->user()->associate($user);
+        $import->file_name = 'test-import.csv';
+        $import->file_path = '/tmp/test-import.csv';
+        $import->importer = StudentImporter::class;
+        $import->total_rows = 100;
+        $import->save();
+
+        Livewire::test(ExportsTable::class)->assertCanSeeTableRecords([$export]);
+        Livewire::test(ImportsTable::class)->assertCanSeeTableRecords([$import]);
+
+        setStudentManagementEnabled(false);
+
+        Livewire::test(ExportsTable::class)->assertCanNotSeeTableRecords([$export]);
+        Livewire::test(ImportsTable::class)->assertCanNotSeeTableRecords([$import]);
     });
 });
