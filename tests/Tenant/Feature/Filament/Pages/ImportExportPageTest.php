@@ -97,7 +97,7 @@ it('allows the page when student editing is enabled and the user only has record
     get(ImportExport::getUrl())->assertSuccessful();
 });
 
-it('hides the student sync tab while Student Management is disabled', function () {
+it('hides the student sync tab while Student Management is disabled', function (): void {
     $settings = app(ManageStudentConfigurationSettings::class);
     $settings->is_enabled = true;
     $settings->save();
@@ -116,7 +116,7 @@ it('hides the student sync tab while Student Management is disabled', function (
     get(ImportExport::getUrl())->assertSuccessful();
 });
 
-it('forbids the page while Student Management is disabled and the user only has record sync access', function () {
+it('forbids the page while Student Management is disabled and the user only has record sync access', function (): void {
     $settings = app(ManageStudentConfigurationSettings::class);
     $settings->is_enabled = true;
     $settings->save();

@@ -80,8 +80,8 @@ describe('enterprise ai', function () {
     });
 });
 
-describe('student management', function () {
-    it('shows the Student Management toggle with the stored value', function () {
+describe('student management', function (): void {
+    it('shows the Student Management toggle with the stored value', function (): void {
         setStudentManagementEnabled(false);
 
         Livewire::test(ManageLicenseSettings::class)
@@ -90,7 +90,7 @@ describe('student management', function () {
             ->assertFormSet(['data.addons.studentManagement' => true]);
     });
 
-    it('shows the Retention seats only while Student Management is enabled', function () {
+    it('shows the Retention seats only while Student Management is enabled', function (): void {
         Livewire::test(ManageLicenseSettings::class)
             ->fillForm(['data.addons.studentManagement' => true])
             ->assertFormFieldVisible('data.limits.retentionCrmSeats')
@@ -100,7 +100,7 @@ describe('student management', function () {
             ->assertFormFieldVisible('data.limits.retentionCrmSeats');
     });
 
-    it('keeps the Retention seats when saved while Student Management is disabled', function () {
+    it('keeps the Retention seats when saved while Student Management is disabled', function (): void {
         $licenseSettings = app(LicenseSettings::class);
         $licenseSettings->data->limits->retentionCrmSeats = 42;
         $licenseSettings->save();
