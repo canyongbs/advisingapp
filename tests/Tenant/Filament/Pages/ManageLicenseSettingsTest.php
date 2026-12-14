@@ -165,7 +165,8 @@ describe('prospect management', function (): void {
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $licenseSettings = app(LicenseSettings::class)->refresh();
+        $licenseSettings = app(LicenseSettings::class);
+        $licenseSettings->refresh();
 
         expect($licenseSettings->data->addons->prospectManagement)->toBeTrue()
             ->and($licenseSettings->data->limits->recruitmentCrmSeats)->toBe(17);
