@@ -51,6 +51,7 @@ use App\Models\User;
 use Illuminate\Database\Events\MigrationStarted;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Tests\Exceptions\StopMigration;
 use Tests\LandlordTestCase;
@@ -101,6 +102,20 @@ function isolatedMigration(string $migrationName, callable $callback): void
 
     // TODO: Find a way to split the the call back into a setup, then migrate, then be able to assert
     $callback();
+}
+
+function storeLicenseSettingsPayload(mixed $data): void
+{
+    DB::table('settings')
+        ->where(['group' => 'license', 'name' => 'data'])
+        ->update(['payload' => json_encode(encrypt($data))]);
+}
+
+function readLicenseSettingsPayload(): mixed
+{
+    return decrypt(json_decode(DB::table('settings')
+        ->where(['group' => 'license', 'name' => 'data'])
+        ->value('payload')));
 }
 
 /**
