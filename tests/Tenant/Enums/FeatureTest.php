@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Report\Filament\Exports\StudentMessagesExporter;
 use App\Enums\Feature;
 use Illuminate\Support\Facades\Gate;
 
@@ -78,9 +77,8 @@ describe('importers and exporters', function () {
 
         setStudentManagementEnabled(false);
 
-        expect(Feature::StudentManagement->getImporterAndExporterClasses())->toHaveCount(13)
-            ->and(Feature::getDisabledImporterAndExporterClasses())->toContain(...Feature::StudentManagement->getImporterAndExporterClasses())
-            ->and(Feature::getDisabledImporterAndExporterClasses())->not->toContain(StudentMessagesExporter::class);
+        expect(Feature::StudentManagement->getImporterAndExporterClasses())->toHaveCount(15)
+            ->and(Feature::getDisabledImporterAndExporterClasses())->toContain(...Feature::StudentManagement->getImporterAndExporterClasses());
     });
 });
 

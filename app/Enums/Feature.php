@@ -45,11 +45,13 @@ use AdvisingApp\Ai\Filament\Imports\CustomerAdvisorCategoryImporter;
 use AdvisingApp\Ai\Filament\Imports\CustomerAdvisorQuestionImporter;
 use AdvisingApp\Ai\Filament\Imports\EmployeeAdvisorCategoryImporter;
 use AdvisingApp\Ai\Filament\Imports\EmployeeAdvisorQuestionImporter;
+use AdvisingApp\Group\Importers\StudentGroupSubjectImporter;
 use AdvisingApp\Report\Filament\Exports\EmailPhoneHealthExporter;
 use AdvisingApp\Report\Filament\Exports\MostActivelyEngagedStudentsExporter;
 use AdvisingApp\Report\Filament\Exports\MostRecentStudentsExporter;
 use AdvisingApp\Report\Filament\Exports\StudentExporter;
 use AdvisingApp\Report\Filament\Exports\StudentInteractionUsersExporter;
+use AdvisingApp\Report\Filament\Exports\StudentMessagesExporter;
 use AdvisingApp\StudentDataModel\Filament\Imports\EnrollmentImporter;
 use AdvisingApp\StudentDataModel\Filament\Imports\ProgramImporter;
 use AdvisingApp\StudentDataModel\Filament\Imports\StudentAddressImporter;
@@ -171,6 +173,8 @@ enum Feature: string
                 MostActivelyEngagedStudentsExporter::class,
                 EmailPhoneHealthExporter::class,
                 StudentInteractionUsersExporter::class,
+                StudentMessagesExporter::class,
+                StudentGroupSubjectImporter::class,
             ],
             default => [],
         };
