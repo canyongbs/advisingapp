@@ -67,6 +67,9 @@ class AiPlugin implements Plugin
                 for: 'AdvisingApp\\Ai\\Livewire'
             )
             ->authenticatedTenantRoutes(function (): void {
+                // These resources used to live in the `ArtificialIntelligence` cluster at
+                // `artificial-intelligence/<resource>/...`. These redirects keep bookmarks and
+                // links to the old cluster URLs (list, create, view, edit) working after the cluster was removed.
                 Route::prefix('artificial-intelligence/prompt-types')
                     ->group(function (): void {
                         Route::get('/', fn (): RedirectResponse => redirect()->to(
@@ -95,14 +98,12 @@ class AiPlugin implements Plugin
                         ));
                     });
 
-                foreach (['consent-agreements', 'user-agreement'] as $segment) {
-                    Route::get("artificial-intelligence/{$segment}", fn (): RedirectResponse => redirect()->to(
-                        ArtificialIntelligence::getUrl([
-                            ...request()->query(),
-                            'tab' => ArtificialIntelligenceTab::UserAgreement->value,
-                        ]),
-                    ));
-                }
+                Route::get('artificial-intelligence/consent-agreements', fn (): RedirectResponse => redirect()->to(
+                    ArtificialIntelligence::getUrl([
+                        ...request()->query(),
+                        'tab' => ArtificialIntelligenceTab::UserAgreement->value,
+                    ]),
+                ));
             });
     }
 

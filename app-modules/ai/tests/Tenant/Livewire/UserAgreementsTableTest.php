@@ -128,8 +128,19 @@ it('shows a warning modal before saving consent agreement edits', function (): v
     ]);
 
     Livewire::test(UserAgreementsTable::class)
-        ->assertActionExists(TestAction::make('edit')->table($consentAgreement), checkActionUsing: fn (Action $action): bool => str_contains(
-            (string) $action->getModalDescription(),
-            "reset everyone's consents",
-        ));
+        ->assertActionExists(TestAction::make('edit')->table($consentAgreement), checkActionUsing: function (Action $action): bool {
+            foreach ($action->getExtraModalFooterActions() as $footerAction) {
+                if (! $footerAction instanceof Action) {
+                    continue;
+                }
+
+                if ($footerAction->getName() !== 'save_changes') {
+                    continue;
+                }
+
+                return str_contains((string) $footerAction->getModalDescription(), "reset everyone's consents");
+            }
+
+            return false;
+        });
 });

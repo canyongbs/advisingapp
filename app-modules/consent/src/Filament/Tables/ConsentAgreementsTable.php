@@ -38,6 +38,7 @@ namespace AdvisingApp\Consent\Filament\Tables;
 
 use AdvisingApp\Consent\Enums\ConsentAgreementType;
 use AdvisingApp\Consent\Models\ConsentAgreement;
+use Filament\Actions\Action;
 use App\Filament\Tables\Columns\IdColumn;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
@@ -63,11 +64,29 @@ class ConsentAgreementsTable
             ->recordActions([
                 EditAction::make('edit')
                     ->authorize('update')
-                    ->requiresConfirmation()
-                    ->modalIconColor('warning')
-                    ->modalHeading(fn (ConsentAgreement $record): string => "Save Changes to {$record->title}?")
-                    ->modalDescription(fn (ConsentAgreement $record): string => $record->type->getModalDescription())
-                    ->modalSubmitActionLabel('I understand, save changes')
+                    ->modalSubmitAction(false)
+                    ->extraModalFooterActions([
+                        Action::make('save_changes')
+                            ->requiresConfirmation()
+                            ->modalIconColor('warning')
+                            ->modalHeading(fn (ConsentAgreement $record): string => "Save Changes to {$record->title}?")
+                            ->modalDescription(fn (ConsentAgreement $record): string => $record->type->getModalDescription())
+                            ->modalSubmitActionLabel('I understand, save changes')
+                            ->action(function (Action $action): void {
+                                $livewire = $action->getLivewire();
+
+                                if (! is_object($livewire)) {
+                                    return;
+                                }
+
+                                if (! method_exists($livewire, 'unmountAction') || ! method_exists($livewire, 'callMountedAction')) {
+                                    return;
+                                }
+
+                                $livewire->unmountAction();
+                                $livewire->callMountedAction();
+                            }),
+                    ])
                     ->schema(fn (Schema $schema): Schema => self::configureEditForm($schema)),
             ])
             ->toolbarActions([]);

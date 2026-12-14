@@ -45,10 +45,8 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Support\Collection;
 
 class PromptTypesTable
 {
@@ -88,20 +86,7 @@ class PromptTypesTable
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
                         ->authorize('deleteAny', PromptType::class)
-                        ->authorizeIndividualRecords('delete')
-                        ->action(function (Collection $records): void {
-                            $deletedPromptTypesCount = PromptType::query()
-                                ->whereKey($records->pluck('id')->all())
-                                ->whereDoesntHave('prompts')
-                                ->delete();
-
-                            Notification::make()
-                                ->title('Deleted ' . $deletedPromptTypesCount . ' prompt types')
-                                ->body(($deletedPromptTypesCount < $records->count()) ? ($records->count() - $deletedPromptTypesCount) . ' prompt types were not deleted because they have prompts.' : null)
-                                ->success()
-                                ->send();
-                        })
-                        ->fetchSelectedRecords(),
+                        ->authorizeIndividualRecords('delete'),
                 ]),
             ]);
     }

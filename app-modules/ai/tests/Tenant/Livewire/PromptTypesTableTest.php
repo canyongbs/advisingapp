@@ -38,6 +38,7 @@ use AdvisingApp\Ai\Enums\ArtificialIntelligenceTab;
 use AdvisingApp\Ai\Filament\Pages\ArtificialIntelligence;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\PromptTypeResource;
 use AdvisingApp\Ai\Livewire\PromptTypesTable;
+use AdvisingApp\Ai\Models\Prompt;
 use AdvisingApp\Ai\Models\PromptType;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use Filament\Actions\CreateAction;
@@ -134,6 +135,29 @@ it('shows the bulk delete action to a user with the delete permission', function
     Livewire::test(PromptTypesTable::class)
         ->assertSuccessful()
         ->assertTableBulkActionVisible(DeleteBulkAction::class);
+});
+
+it('bulk deletes only prompt types allowed by policy when selected with protected records', function () use ($licenses, $permissions): void {
+    actingAs(user(
+        licenses: $licenses,
+        permissions: [...$permissions, 'settings.*.delete']
+    ));
+
+    $deletablePromptType = PromptType::factory()->create();
+    $protectedPromptType = PromptType::factory()->create();
+
+    Prompt::factory()->create([
+        'type_id' => $protectedPromptType->getKey(),
+    ]);
+
+    Livewire::test(PromptTypesTable::class)
+        ->selectTableRecords([$deletablePromptType, $protectedPromptType])
+        ->callAction(TestAction::make(DeleteBulkAction::class)->table()->bulk());
+
+    expect(PromptType::query()->whereKey($deletablePromptType->getKey())->exists())
+        ->toBeFalse()
+        ->and(PromptType::query()->whereKey($protectedPromptType->getKey())->exists())
+        ->toBeTrue();
 });
 
 it('hides create, edit, view, and delete actions from a view-only user', function () use ($licenses): void {

@@ -163,7 +163,6 @@ describe('old urls', function (): void {
             ->assertRedirect(ArtificialIntelligence::getUrl(['tab' => $tab->value]));
     })->with([
         'user agreement old segment' => ['consent-agreements', ArtificialIntelligenceTab::UserAgreement],
-        'user agreement label segment' => ['user-agreement', ArtificialIntelligenceTab::UserAgreement],
         'prompt types old segment' => ['prompt-types', ArtificialIntelligenceTab::PromptTypes],
     ]);
 
