@@ -37,10 +37,7 @@
 namespace App\Http\Controllers\Tenants;
 
 use AdvisingApp\Ai\Actions\SyncTenantSmartPrompts;
-use App\DataTransferObjects\LicenseManagement\LicenseAddonsData;
 use App\DataTransferObjects\LicenseManagement\LicenseData;
-use App\DataTransferObjects\LicenseManagement\LicenseLimitsData;
-use App\DataTransferObjects\LicenseManagement\LicenseSubscriptionData;
 use App\Enums\SubscriptionStatus;
 use App\Http\Requests\Tenants\SyncTenantRequest;
 use App\Jobs\UpdateTenantLicenseData;
@@ -56,12 +53,12 @@ class SyncTenantController
 {
     public function __invoke(SyncTenantRequest $request, Tenant $tenant, SyncTenantSmartPrompts $syncTenantSmartPrompts): JsonResponse
     {
-        $licenseData = new LicenseData(
-            updatedAt: now(),
-            subscription: LicenseSubscriptionData::from($request->validated('subscription')),
-            limits: LicenseLimitsData::from($request->validated('limits')),
-            addons: LicenseAddonsData::from($request->validated('addons')),
-        );
+        $licenseData = LicenseData::from([
+            'updatedAt' => now(),
+            'subscription' => $request->validated('subscription'),
+            'limits' => $request->validated('limits'),
+            'addons' => $request->validated('addons'),
+        ]);
 
         try {
             $syncSmartPrompts = $tenant->execute(fn (): ?Closure => $syncTenantSmartPrompts->execute($request, defer: true));
