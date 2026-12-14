@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Group\Enums\GroupModel;
 use AdvisingApp\Group\Importers\StudentGroupSubjectImporter;
 use AdvisingApp\Group\Models\Group;
@@ -41,6 +42,7 @@ use AdvisingApp\StudentDataModel\Models\Student;
 use App\Models\Import;
 use App\Models\User;
 use Filament\Actions\Imports\ImportColumn;
+use Filament\Actions\Imports\Jobs\ImportCsv;
 
 use function Tests\asSuperAdmin;
 
@@ -71,6 +73,39 @@ $resolveStudentGroupSubject = function (Group $group, string $state): ?Student {
 
     return $subject;
 };
+
+it('adds the imported student to the group', function (): void {
+    $user = User::factory()->licensed(LicenseType::cases())->create();
+    asSuperAdmin($user);
+
+    $group = Group::factory()->create(['model' => GroupModel::Student]);
+    $student = Student::factory()->create();
+
+    $import = Import::create([
+        'file_name' => 'students.csv',
+        'file_path' => 'students.csv',
+        'importer' => StudentGroupSubjectImporter::class,
+        'processed_rows' => 0,
+        'total_rows' => 1,
+        'successful_rows' => 0,
+        'user_id' => $user->getKey(),
+    ]);
+
+    expect($group->subjects()->exists())->toBeFalse();
+
+    (new ImportCsv(
+        $import,
+        rows: [['subject' => $student->sisid]],
+        columnMap: ['subject' => 'subject'],
+        options: ['segment_id' => $group->getKey()],
+    ))->handle();
+
+    $groupSubject = $group->subjects()->sole();
+
+    expect($groupSubject->subject_id)->toBe($student->getKey())
+        ->and($groupSubject->subject_type)->toBe($student->getMorphClass())
+        ->and($import->refresh()->successful_rows)->toBe(1);
+});
 
 it('resolves a student by their SIS ID', function () use ($resolveStudentGroupSubject): void {
     asSuperAdmin();
