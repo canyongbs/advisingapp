@@ -54,6 +54,7 @@ use function Pest\Laravel\assertModelMissing;
 use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setProspectManagementEnabled;
 
 test('EditRole does not allow duplicate role names case insensitively within a guard', function (): void {
     asSuperAdmin();
@@ -394,6 +395,27 @@ describe('enterprise ai', function (): void {
 
         expect($role->name)->toBe('Renamed Advisors')
             ->and($role->hasPermissionTo('prompt.view-any'))->toBeTrue()
+            ->and($role->hasPermissionTo('user.view-any'))->toBeTrue();
+    });
+
+    it('keeps a role\'s hidden Prospect Management permissions when it is saved while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        $role = Role::factory()->create(['name' => 'Recruiters', 'guard_name' => 'web']);
+        $role->givePermissionTo(['prospect.view-any', 'organization.view-any', 'user.view-any']);
+
+        setProspectManagementEnabled(false);
+
+        Livewire::test(EditRole::class, ['record' => $role->getRouteKey()])
+            ->fillForm(['name' => 'Renamed Recruiters'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $role->refresh();
+
+        expect($role->name)->toBe('Renamed Recruiters')
+            ->and($role->hasPermissionTo('prospect.view-any'))->toBeTrue()
+            ->and($role->hasPermissionTo('organization.view-any'))->toBeTrue()
             ->and($role->hasPermissionTo('user.view-any'))->toBeTrue();
     });
 });

@@ -45,10 +45,16 @@ use AdvisingApp\Ai\Filament\Imports\CustomerAdvisorCategoryImporter;
 use AdvisingApp\Ai\Filament\Imports\CustomerAdvisorQuestionImporter;
 use AdvisingApp\Ai\Filament\Imports\EmployeeAdvisorCategoryImporter;
 use AdvisingApp\Ai\Filament\Imports\EmployeeAdvisorQuestionImporter;
+use AdvisingApp\Group\Importers\ProspectGroupSubjectImporter;
 use AdvisingApp\Group\Importers\StudentGroupSubjectImporter;
+use AdvisingApp\Organization\Filament\Exports\OrganizationExporter;
+use AdvisingApp\Organization\Filament\Imports\OrganizationImporter;
+use AdvisingApp\Prospect\Imports\ProspectImporter;
 use AdvisingApp\Report\Filament\Exports\EmailPhoneHealthExporter;
 use AdvisingApp\Report\Filament\Exports\MostActivelyEngagedStudentsExporter;
+use AdvisingApp\Report\Filament\Exports\MostRecentProspectsExporter;
 use AdvisingApp\Report\Filament\Exports\MostRecentStudentsExporter;
+use AdvisingApp\Report\Filament\Exports\ProspectExporter;
 use AdvisingApp\Report\Filament\Exports\StudentExporter;
 use AdvisingApp\Report\Filament\Exports\StudentInteractionUsersExporter;
 use AdvisingApp\Report\Filament\Exports\StudentMessagesExporter;
@@ -137,6 +143,10 @@ enum Feature: string
             Feature::OrganizationSupport => [
                 'Organization',
             ],
+            Feature::ProspectManagement => [
+                'Prospect',
+                'Organization',
+            ],
             default => [],
         };
     }
@@ -177,6 +187,14 @@ enum Feature: string
                 StudentInteractionUsersExporter::class,
                 StudentMessagesExporter::class,
                 StudentGroupSubjectImporter::class,
+            ],
+            Feature::ProspectManagement => [
+                ProspectImporter::class,
+                ProspectGroupSubjectImporter::class,
+                ProspectExporter::class,
+                MostRecentProspectsExporter::class,
+                OrganizationImporter::class,
+                OrganizationExporter::class,
             ],
             default => [],
         };
