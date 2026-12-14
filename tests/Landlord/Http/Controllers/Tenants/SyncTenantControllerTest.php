@@ -304,3 +304,56 @@ describe('organization support addon', function () use ($syncTenantControllerReq
             ->and($thrownException?->errors())->toHaveKey('addons.organizationSupport');
     });
 });
+
+describe('prospect management', function () use ($syncTenantControllerRequest): void {
+    it('resolves the `prospectManagement` addon from recruitment seats when it is omitted, and keeps a provided value', function (array $addons, int $recruitmentCrmSeats, bool $expected) use ($syncTenantControllerRequest): void {
+        Bus::fake();
+
+        $tenant = Tenant::query()->firstOrFail();
+
+        $syncTenantSmartPrompts = Mockery::mock(SyncTenantSmartPrompts::class);
+        $syncTenantSmartPrompts
+            ->shouldReceive('execute')
+            ->once()
+            ->andReturn(fn (): null => null);
+        assert($syncTenantSmartPrompts instanceof SyncTenantSmartPrompts);
+
+        $response = app(SyncTenantController::class)(
+            $syncTenantControllerRequest($addons, limits: ['recruitmentCrmSeats' => $recruitmentCrmSeats]),
+            $tenant,
+            $syncTenantSmartPrompts,
+        );
+
+        expect($response->getStatusCode())->toBe(200);
+
+        Bus::assertDispatchedSync(
+            UpdateTenantLicenseData::class,
+            fn (UpdateTenantLicenseData $job): bool => $job->data->addons->prospectManagement === $expected,
+        );
+    })->with([
+        'omitted with seats' => [[], 1, true],
+        'omitted without seats' => [[], 0, false],
+        'provided false with seats' => [['prospectManagement' => false], 1, false],
+        'provided true without seats' => [['prospectManagement' => true], 0, true],
+    ]);
+
+    it('accepts an omitted `prospectManagement` addon', function () use ($syncTenantControllerRequest): void {
+        expect($syncTenantControllerRequest())->toBeInstanceOf(SyncTenantRequest::class);
+    });
+
+    it('rejects an invalid `prospectManagement` addon', function (mixed $value) use ($syncTenantControllerRequest): void {
+        $thrownException = null;
+
+        try {
+            $syncTenantControllerRequest(['prospectManagement' => $value]);
+        } catch (ValidationException $exception) {
+            $thrownException = $exception;
+        }
+
+        expect($thrownException)->toBeInstanceOf(ValidationException::class)
+            ->and($thrownException?->errors())->toHaveKey('addons.prospectManagement');
+    })->with([
+        'not a boolean' => ['x'],
+        'null' => [null],
+    ]);
+});

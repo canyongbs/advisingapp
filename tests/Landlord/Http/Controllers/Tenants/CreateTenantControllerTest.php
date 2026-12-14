@@ -130,3 +130,44 @@ it('rejects a non-boolean `studentManagement` addon', function () use ($createTe
     expect($thrownException)->toBeInstanceOf(ValidationException::class)
         ->and($thrownException?->errors())->toHaveKey('addons.studentManagement');
 });
+
+it('resolves the `prospectManagement` addon from recruitment seats when it is omitted, and keeps a provided value', function (array $addons, int $recruitmentCrmSeats, bool $expected) use ($createTenantControllerRequest): void {
+    $capturedLicenseData = null;
+
+    $createTenant = Mockery::mock(CreateTenant::class);
+    $createTenant
+        ->shouldReceive('__invoke')
+        ->once()
+        ->andReturnUsing(function (string $name, string $domain, TenantConfig $config, ?LicenseData $licenseData = null) use (&$capturedLicenseData): Tenant {
+            $capturedLicenseData = $licenseData;
+
+            return Tenant::query()->firstOrFail();
+        });
+    app()->instance(CreateTenant::class, $createTenant);
+
+    $response = app(CreateTenantController::class)(
+        $createTenantControllerRequest($addons, ['recruitmentCrmSeats' => $recruitmentCrmSeats]),
+    );
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and($capturedLicenseData)->toBeInstanceOf(LicenseData::class)
+        ->and($capturedLicenseData?->addons->prospectManagement)->toBe($expected);
+})->with([
+    'omitted with seats' => [[], 5, true],
+    'omitted without seats' => [[], 0, false],
+    'provided false with seats' => [['prospectManagement' => false], 5, false],
+    'provided true without seats' => [['prospectManagement' => true], 0, true],
+]);
+
+it('rejects a non-boolean `prospectManagement` addon', function () use ($createTenantControllerRequest): void {
+    $thrownException = null;
+
+    try {
+        $createTenantControllerRequest(['prospectManagement' => 'x']);
+    } catch (ValidationException $exception) {
+        $thrownException = $exception;
+    }
+
+    expect($thrownException)->toBeInstanceOf(ValidationException::class)
+        ->and($thrownException?->errors())->toHaveKey('addons.prospectManagement');
+});
