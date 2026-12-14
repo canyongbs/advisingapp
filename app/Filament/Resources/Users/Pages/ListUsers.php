@@ -106,7 +106,8 @@ class ListUsers extends ListRecords
                     ->state(fn (User $record): bool => $record->hasLicense(LicenseType::RetentionCrm))
                     ->boolean()
                     ->tooltip(fn (bool $state): string => $state ? 'Licensed' : 'Unlicensed')
-                    ->toggleable(),
+                    ->toggleable()
+                    ->visible(fn (): bool => LicenseType::RetentionCrm->isEnabled()),
                 IconColumn::make(LicenseType::RecruitmentCrm->value . '_enabled')
                     ->label('Recruitment')
                     ->state(fn (User $record): bool => $record->hasLicense(LicenseType::RecruitmentCrm))

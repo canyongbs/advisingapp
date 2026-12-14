@@ -68,7 +68,7 @@ class Licenses extends Section
                     ->label('Retention CRM Restriction')
                     ->options(RetentionCrmRestriction::class)
                     ->placeholder('No Restrictions')
-                    ->hidden(fn (?User $record): bool => $record?->isAdmin() ?? false)
+                    ->hidden(fn (?User $record): bool => ($record?->isAdmin() ?? false) || ! LicenseType::RetentionCrm->isEnabled())
                     ->columnSpanFull(),
             ]);
     }

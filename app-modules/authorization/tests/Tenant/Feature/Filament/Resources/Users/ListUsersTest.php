@@ -56,6 +56,7 @@ use STS\FilamentImpersonate\Facades\Impersonation;
 
 use function Tests\asSuperAdmin;
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setStudentManagementEnabled;
 
 it('renders impersonate button for non super admin users when user is super admin', function (): void {
     asSuperAdmin();
@@ -538,6 +539,21 @@ it('Filter users based on Created After', function (): void {
         ->filterTable('created_after', ['created_at' => '11/20/2024 23:00:00'])
         ->assertCanSeeTableRecords($createdAfterUsers)
         ->assertCanNotSeeTableRecords($createdBeforeUsers);
+});
+
+describe('student management', function (): void {
+    it('hides the Retention license column while Student Management is disabled', function (): void {
+        asSuperAdmin();
+
+        Livewire::test(ListUsers::class)
+            ->assertTableColumnVisible(LicenseType::RetentionCrm->value . '_enabled');
+
+        setStudentManagementEnabled(false);
+
+        Livewire::test(ListUsers::class)
+            ->assertTableColumnHidden(LicenseType::RetentionCrm->value . '_enabled')
+            ->assertTableColumnVisible(LicenseType::RecruitmentCrm->value . '_enabled');
+    });
 });
 
 describe('enterprise ai', function (): void {
