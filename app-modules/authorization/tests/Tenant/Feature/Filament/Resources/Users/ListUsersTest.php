@@ -56,6 +56,7 @@ use STS\FilamentImpersonate\Facades\Impersonation;
 
 use function Tests\asSuperAdmin;
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setProspectManagementEnabled;
 use function Tests\setStudentManagementEnabled;
 
 it('renders impersonate button for non super admin users when user is super admin', function (): void {
@@ -553,6 +554,40 @@ describe('student management', function (): void {
         Livewire::test(ListUsers::class)
             ->assertTableColumnHidden(LicenseType::RetentionCrm->value . '_enabled')
             ->assertTableColumnVisible(LicenseType::RecruitmentCrm->value . '_enabled');
+    });
+});
+
+describe('prospect management', function (): void {
+    it('hides the Recruitment license column while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        Livewire::test(ListUsers::class)
+            ->assertTableColumnVisible(LicenseType::RecruitmentCrm->value . '_enabled');
+
+        setProspectManagementEnabled(false);
+
+        Livewire::test(ListUsers::class)
+            ->assertTableColumnHidden(LicenseType::RecruitmentCrm->value . '_enabled')
+            ->assertTableColumnVisible(LicenseType::RetentionCrm->value . '_enabled');
+    });
+});
+
+describe('prospect management bulk assignment', function (): void {
+    it('does not offer the Recruitment license in the assign licenses bulk action while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        $records = User::factory()->count(2)->create();
+
+        Livewire::test(ListUsers::class)
+            ->mountTableBulkAction(AssignLicensesBulkAction::class, $records)
+            ->assertSchemaComponentExists(LicenseType::RecruitmentCrm->value, 'mountedActionSchema0');
+
+        setProspectManagementEnabled(false);
+
+        Livewire::test(ListUsers::class)
+            ->mountTableBulkAction(AssignLicensesBulkAction::class, $records)
+            ->assertSchemaComponentDoesNotExist(LicenseType::RecruitmentCrm->value, 'mountedActionSchema0')
+            ->assertSchemaComponentExists(LicenseType::RetentionCrm->value, 'mountedActionSchema0');
     });
 });
 
