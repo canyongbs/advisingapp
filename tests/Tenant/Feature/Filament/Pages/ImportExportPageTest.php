@@ -107,13 +107,15 @@ it('hides the student sync tab while Student Management is disabled', function (
 
     actingAs($user);
 
-    expect(ImportExportTab::StudentSync->canView())->toBeTrue();
-    get(ImportExport::getUrl())->assertSuccessful();
+    Livewire::test(ImportExport::class)
+        ->set('activeTab', ImportExportTab::StudentSync->value)
+        ->assertSeeLivewire(StudentDataImportsTable::class);
 
     setStudentManagementEnabled(false);
 
-    expect(ImportExportTab::StudentSync->canView())->toBeFalse();
-    get(ImportExport::getUrl())->assertSuccessful();
+    Livewire::test(ImportExport::class)
+        ->set('activeTab', ImportExportTab::StudentSync->value)
+        ->assertDontSeeLivewire(StudentDataImportsTable::class);
 });
 
 it('forbids the page while Student Management is disabled and the user only has record sync access', function (): void {

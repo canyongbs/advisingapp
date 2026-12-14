@@ -85,6 +85,7 @@ describe('student management', function (): void {
         setStudentManagementEnabled(false);
 
         Livewire::test(ManageLicenseSettings::class)
+            ->assertFormFieldVisible('data.addons.studentManagement')
             ->assertFormSet(['data.addons.studentManagement' => false])
             ->fillForm(['data.addons.studentManagement' => true])
             ->assertFormSet(['data.addons.studentManagement' => true]);

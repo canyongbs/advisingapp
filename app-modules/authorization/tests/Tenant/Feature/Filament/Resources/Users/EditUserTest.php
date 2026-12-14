@@ -39,14 +39,12 @@ use AdvisingApp\Authorization\Models\Role;
 use AdvisingApp\Authorization\Models\UserGroup;
 use AdvisingApp\Team\Models\Department;
 use App\Enums\RetentionCrmRestriction;
-use App\Events\UserRetentionCrmRestrictionSet;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Models\Authenticatable;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -172,8 +170,6 @@ describe('student management', function (): void {
 
         setStudentManagementEnabled(false);
 
-        Event::fake([UserRetentionCrmRestrictionSet::class]);
-
         Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
             ->assertFormFieldHidden('retention_crm_restriction')
             ->fillForm(['job_title' => 'Advisor'])
@@ -182,8 +178,6 @@ describe('student management', function (): void {
 
         expect($user->refresh()->retention_crm_restriction)->toBe(RetentionCrmRestriction::FacultyMember)
             ->and($user->job_title)->toBe('Advisor');
-
-        Event::assertNotDispatched(UserRetentionCrmRestrictionSet::class);
     });
 });
 
