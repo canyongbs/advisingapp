@@ -56,7 +56,9 @@ class HasLicense
             return;
         }
 
-        $types = collect(Arr::wrap($this->type))
+        $requestedTypes = Arr::wrap($this->type);
+
+        $types = collect($requestedTypes)
             ->map(fn (LicenseType | string $type): ?LicenseType => $type instanceof LicenseType ? $type : LicenseType::tryFrom($type))
             ->filter();
 
@@ -66,7 +68,7 @@ class HasLicense
             return;
         }
 
-        foreach (Arr::wrap($this->type) as $type) {
+        foreach ($requestedTypes as $type) {
             $query->whereRelation('licenses', 'type', $type);
         }
     }
