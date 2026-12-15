@@ -36,4 +36,5 @@ ECS API calls are free but rate-limited per account and Region, and the limit is
 ## Related protection behaviour
 
 - Jobs with no `$timeout` of their own are protected for the worker timeout of their queue, so nearly every job protects its task.
+- Jobs run in-process rather than by a queue worker (`dispatchSync()`, and the web container's `background` connection) never protect their task: only worker tasks drain and release protection.
 - Concurrent protection requests on one task are serialised with a file lock, so a shorter request cannot replace a longer protection window.
