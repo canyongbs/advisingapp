@@ -43,7 +43,9 @@ use Filament\Actions\DeleteBulkAction;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
+use function Tests\setProspectManagementEnabled;
 
 test('The correct details are displayed on the ListProspectSources page', function (): void {
     $prospectSources = ProspectSource::factory()
@@ -113,4 +115,16 @@ test('the delete bulk action is gated by the delete permission', function (): vo
     Livewire::test(ListProspectSources::class)
         ->assertOk()
         ->assertTableBulkActionVisible(DeleteBulkAction::class);
+});
+
+describe('authorization', function (): void {
+    it('denies access to the list page while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        get(ProspectSourceResource::getUrl('index'))->assertSuccessful();
+
+        setProspectManagementEnabled(false);
+
+        get(ProspectSourceResource::getUrl('index'))->assertForbidden();
+    });
 });
