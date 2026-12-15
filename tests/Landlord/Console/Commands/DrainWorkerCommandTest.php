@@ -40,11 +40,23 @@ use function Pest\Laravel\artisan;
 
 it('drains the worker', function () {
     $coordinator = Mockery::mock(WorkerDrainCoordinator::class);
-    $coordinator->expects('drainManually')->once();
+    $coordinator->expects('drainManually')->once()->andReturnTrue();
     $coordinator->expects('resume')->never();
     app()->instance(WorkerDrainCoordinator::class, $coordinator);
 
-    artisan('ecs:worker-drain')->assertSuccessful();
+    artisan('ecs:worker-drain')
+        ->expectsOutput('Draining: no new jobs will start. The drain watcher releases ECS protection once the current jobs finish.')
+        ->assertSuccessful();
+});
+
+it('leaves a drain that is already under way as it is', function () {
+    $coordinator = Mockery::mock(WorkerDrainCoordinator::class);
+    $coordinator->expects('drainManually')->once()->andReturnFalse();
+    app()->instance(WorkerDrainCoordinator::class, $coordinator);
+
+    artisan('ecs:worker-drain')
+        ->expectsOutput('This worker is already draining.')
+        ->assertSuccessful();
 });
 
 it('cancels the drain', function () {

@@ -11,7 +11,7 @@ Each worker task runs a drain watcher (`php artisan ecs:worker-drain-watch`, its
     - Excess that ECS deals with itself does not count: an unprotected task (ECS stops it) or an unhealthy one (ECS runs an extra task while replacing it).
     - Tasks claim drain slots in the landlord cache, so no more tasks drain than the scale-in needs.
 
-`php artisan ecs:worker-drain` drains a task by hand, and `--cancel` resumes it.
+`php artisan ecs:worker-drain` drains a task by hand, and `--cancel` resumes it. Draining a task that is already draining leaves that drain as it is.
 
 ## What a draining task does
 
@@ -19,7 +19,7 @@ Each worker task runs a drain watcher (`php artisan ecs:worker-drain-watch`, its
 2. Stops the `queue-autoscale` s6 service. The manager sends SIGTERM to its workers, which finish their current job and take no more. s6 does not restart it.
 3. Once the manager has exited and no `queue:work` process is left, releases the task's scale-in protection, so ECS stops the task straight away.
 
-A scale-in drain that is no longer needed (ECS stopped another task, or the desired count went back up) is cancelled: the watcher starts `queue-autoscale` again and the task takes jobs. A deployment drain is never cancelled.
+A scale-in drain that is no longer needed (ECS stopped another task, or the desired count went back up) is cancelled: the watcher starts `queue-autoscale` again and the task takes jobs. A deployment drain is never cancelled, and neither is a drain that has released protection. Cancelling, releasing protection and starting a drain all share a task-local lock, so a cancellation can never restart the workers while protection is being released, and an automatic drain never interleaves with `ecs:worker-drain`.
 
 Any failed check (AWS, task metadata, cache) changes nothing, so the task stays protected and never cuts off a job. A check that keeps failing the same way is logged once, then `Worker drain checks are working again` is logged when it recovers.
 
