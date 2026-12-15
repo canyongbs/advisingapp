@@ -41,7 +41,6 @@ use AdvisingApp\Engagement\Jobs\CreateBatchedEngagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\Workflow\Jobs\EngagementEmailWorkflowActionJob;
 use AdvisingApp\Workflow\Jobs\EngagementSmsWorkflowActionJob;
-use App\Features\DesktopNotificationFeature;
 use App\Models\SystemUser;
 use App\Models\Tenant;
 use App\Notifications\ResetPasswordNotification;
@@ -91,7 +90,7 @@ class AppServiceProvider extends ServiceProvider
         PluginRegistry::register(ModularLivewirePlugin::class);
 
         app(BrowserNotificationsManager::class)
-            ->availableUsing(fn (): bool => DesktopNotificationFeature::active())
+            ->availableUsing(fn (): bool => true)
             ->iconUsing(fn (): string => asset('/images/default-favicon-251024.png'));
 
         $this->app->bind(ImportCsv::class, ImportCsvOverride::class);

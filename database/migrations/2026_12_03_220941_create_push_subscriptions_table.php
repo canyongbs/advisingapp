@@ -34,40 +34,30 @@
 </COPYRIGHT>
 */
 
-use App\Features\DesktopNotificationFeature;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
 use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
 use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
 return new class () extends Migration {
     public function up(): void
     {
-        DB::transaction(function () {
-            Schema::create('push_subscriptions', function (Blueprint $table) {
-                $table->uuid('id')->primary();
+        Schema::create('push_subscriptions', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
 
-                $table->uuidMorphs('subscribable', 'push_subscriptions_subscribable_morph_idx');
-                $table->string('endpoint', 500);
-                $table->string('public_key')->nullable();
-                $table->string('auth_token')->nullable();
-                $table->string('content_encoding')->nullable();
+            $table->uuidMorphs('subscribable', 'push_subscriptions_subscribable_morph_idx');
+            $table->string('endpoint', 500);
+            $table->string('public_key')->nullable();
+            $table->string('auth_token')->nullable();
+            $table->string('content_encoding')->nullable();
 
-                $table->timestamps();
+            $table->timestamps();
 
-                $table->uniqueIndex('endpoint');
-            });
-
-            DesktopNotificationFeature::activate();
+            $table->uniqueIndex('endpoint');
         });
     }
 
     public function down(): void
     {
-        DB::transaction(function () {
-            DesktopNotificationFeature::deactivate();
-
-            Schema::dropIfExists('push_subscriptions');
-        });
+        Schema::dropIfExists('push_subscriptions');
     }
 };
