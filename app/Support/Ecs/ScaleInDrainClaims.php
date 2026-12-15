@@ -52,8 +52,12 @@ use Illuminate\Support\Facades\Date;
  */
 class ScaleInDrainClaims
 {
-    // Several missed checks, so a task that stopped reporting no longer holds a slot or counts as a candidate.
+    // Several missed checks, so a task that stopped reporting no longer counts as a candidate.
     private const int STALE_AFTER_SECONDS = 60;
+
+    // A draining task keeps its slot while ECS still lists it, even through failed checks, or another task would take
+    // the slot and drain as well. The drain healthcheck replaces a task stuck draining this long, so its slot is freed.
+    private const int CLAIM_STALE_AFTER_SECONDS = WorkerDrainState::MAX_DRAIN_MINUTES * 60;
 
     private const int RETENTION_SECONDS = 600;
 
@@ -139,7 +143,7 @@ class ScaleInDrainClaims
                 || (! is_int($entry['protected_until'] ?? null))
                 || (! is_int($entry['seen_at'] ?? null))
                 || (! is_bool($entry['claimed'] ?? null))
-                || ($entry['seen_at'] < ($now - self::STALE_AFTER_SECONDS))
+                || ($entry['seen_at'] < ($now - ($entry['claimed'] ? self::CLAIM_STALE_AFTER_SECONDS : self::STALE_AFTER_SECONDS)))
             ) {
                 continue;
             }

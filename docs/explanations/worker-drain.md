@@ -9,7 +9,7 @@ Each worker task runs a drain watcher (`php artisan ecs:worker-drain-watch`, its
 - **Deployment:** the task was started by a deployment that is no longer the service's primary one.
 - **Scale-in:** the service has a single deployment, has had more tasks ECS intends to keep running than its desired count for at least 30 seconds, and this task is one of the least busy (earliest protection expiry).
     - Excess that ECS deals with itself does not count: an unprotected task (ECS stops it) or an unhealthy one (ECS runs an extra task while replacing it).
-    - Tasks claim drain slots in the landlord cache, so no more tasks drain than the scale-in needs.
+    - Tasks claim drain slots in the landlord cache, so no more tasks drain than the scale-in needs. A task ECS can already stop (including one that has finished draining) does not hold a slot, since it is already left out of the excess. A draining task keeps its slot through failed checks while ECS still lists it, for up to 30 minutes, so another task does not drain in its place.
 
 `php artisan ecs:worker-drain` drains a task by hand, and `--cancel` resumes it. Draining a task that is already draining leaves that drain as it is.
 

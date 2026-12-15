@@ -46,8 +46,10 @@ use App\Support\Ecs\WorkerDrainState;
 use App\Support\QueueAutoscale\QueueAutoscaleService;
 use Aws\Command;
 use Aws\Exception\AwsException;
+use Carbon\CarbonImmutable;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Process\InvokedProcess;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
@@ -238,7 +240,7 @@ describe('scale-in', function () use ($drainFixture, $serviceState, $wasLogged, 
         $ecs->allows('describeService')->andReturn($serviceState(desiredCount: 1));
         $ecs->allows('runningTaskArns')->andReturn(['task-a', 'task-b']);
         $ecs->expects('stoppableTaskArns')->twice()->with($task, ['task-b'])->andReturn(['task-b']);
-        $claims->expects('reconcile')->twice()->with($task, null, ['task-a', 'task-b'], 0, false)->andReturnFalse();
+        $claims->expects('reconcile')->twice()->with($task, null, ['task-a'], 0, false)->andReturnFalse();
         $queueAutoscale->expects('stop')->never();
 
         $coordinator->check();
@@ -350,6 +352,39 @@ describe('scale-in', function () use ($drainFixture, $serviceState, $wasLogged, 
         $coordinator->check();
 
         expect($state->isDraining())->toBeFalse();
+    });
+
+    it('keeps a drain scale-in still needs when another draining task releases its protection', function () use ($drainFixture, $serviceState) {
+        config(['cache.stores.landlord' => ['driver' => 'array']]);
+        Cache::purge('landlord');
+
+        $claims = new ScaleInDrainClaims();
+        $taskB = new EcsTaskIdentity('task-b', 'cluster-arn', 'worker-service', 'ecs-svc/current');
+        $taskC = new EcsTaskIdentity('task-c', 'cluster-arn', 'worker-service', 'ecs-svc/current');
+        $running = ['task-a', 'task-b', 'task-c'];
+
+        // Scale-in to one task: task-b and task-c are the least busy, so they claim both drains.
+        $claims->reconcile(new EcsTaskIdentity('task-a', 'cluster-arn', 'worker-service', 'ecs-svc/current'), CarbonImmutable::now()->addMinutes(20), $running, 0, false);
+
+        expect($claims->reconcile($taskB, CarbonImmutable::now()->addMinutes(5), $running, 2, false))->toBeTrue()
+            ->and($claims->reconcile($taskC, CarbonImmutable::now()->addMinutes(12), $running, 2, false))->toBeTrue();
+
+        // task-b finishes draining and releases its protection, so ECS can now stop it itself.
+        $claims->reconcile($taskB, null, $running, 2, true);
+
+        [, $state, $ecs, $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::ScaleIn);
+        $ecs->allows('identifyCurrentTask')->andReturn($taskC);
+        $ecs->allows('describeService')->andReturn($serviceState(desiredCount: 1, runningCount: 3));
+        $ecs->allows('runningTaskArns')->andReturn($running);
+        $ecs->allows('stoppableTaskArns')->andReturn(['task-b']);
+        $protector->allows('protectedUntil')->andReturn(CarbonImmutable::now()->addMinutes(12));
+        $queueAutoscale->expects('start')->never();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        (new WorkerDrainCoordinator($ecs, $state, $queueAutoscale, $protector, $claims))->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::ScaleIn);
     });
 });
 

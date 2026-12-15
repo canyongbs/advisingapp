@@ -36,6 +36,7 @@
 
 use App\Support\Ecs\EcsTaskIdentity;
 use App\Support\Ecs\ScaleInDrainClaims;
+use App\Support\Ecs\WorkerDrainState;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
@@ -123,11 +124,28 @@ it('keeps every task that is checking in when the tasks were not listed', functi
         ->and($reconcile('task-c', 1))->toBeFalse();
 });
 
-it('does not count tasks that stopped checking in', function () use ($workerService) {
+it('does not count unclaimed tasks that stopped checking in', function () use ($workerService) {
+    $reconcile = $workerService();
+
+    travel(61)->seconds();
+
+    expect($reconcile('task-c', 1))->toBeTrue();
+});
+
+it('keeps the slot of a draining task that stopped checking in while ECS still lists it', function () use ($workerService) {
     $reconcile = $workerService();
     $reconcile('task-b', 1);
 
     travel(61)->seconds();
+
+    expect($reconcile('task-c', 1))->toBeFalse();
+});
+
+it('frees the slot of a draining task that stopped checking in once the drain healthcheck would have replaced it', function () use ($workerService) {
+    $reconcile = $workerService();
+    $reconcile('task-b', 1);
+
+    travel(WorkerDrainState::MAX_DRAIN_MINUTES * 60 + 1)->seconds();
 
     expect($reconcile('task-c', 1))->toBeTrue();
 });
