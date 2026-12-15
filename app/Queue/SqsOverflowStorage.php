@@ -85,6 +85,26 @@ class SqsOverflowStorage
     {
         $disk = $this->disk($tenantId);
 
-        return Cache::repository($disk ? new StorageStore($disk, 'sqs-overflow') : new NullStore());
+        return Cache::repository($disk ? $this->storageStore($disk) : new NullStore());
+    }
+
+    /**
+     * Whether a payload is confirmed gone, as opposed to unreadable for now: its tenant no longer exists, or the disk
+     * reports no file. A failed existence check throws instead of answering.
+     */
+    public function isMissing(?string $tenantId, string $key): bool
+    {
+        $disk = $this->disk($tenantId);
+
+        if (! $disk) {
+            return true;
+        }
+
+        return ! $disk->exists($this->storageStore($disk)->path($key));
+    }
+
+    protected function storageStore(Filesystem $disk): StorageStore
+    {
+        return new StorageStore($disk, 'sqs-overflow');
     }
 }

@@ -36,7 +36,6 @@
 
 namespace App\Queue;
 
-use App\Models\Tenant;
 use App\Queue\Jobs\TenantFairSqsJob;
 use Illuminate\Queue\SqsQueue;
 use Illuminate\Support\Str;
@@ -67,13 +66,13 @@ class TenantFairSqsQueue extends SqsQueue
             return $options;
         }
 
-        $tenantId = Tenant::current()?->getKey();
+        $tenantId = $this->dispatchingTenantId($payload);
 
         if ($tenantId === null) {
             return $options;
         }
 
-        $options['MessageGroupId'] = (string) $tenantId;
+        $options['MessageGroupId'] = $tenantId;
 
         return $options;
     }
@@ -93,7 +92,7 @@ class TenantFairSqsQueue extends SqsQueue
             return null;
         }
 
-        return new TenantFairSqsJob(
+        $job = new TenantFairSqsJob(
             $this->container,
             $this->sqs,
             $response['Messages'][0],
@@ -101,6 +100,13 @@ class TenantFairSqsQueue extends SqsQueue
             $queueUrl,
             $this->overflowStorage,
         );
+
+        // The worker reads the body to time out the job before running it, outside its job exception handling, so a
+        // payload that cannot be read would end the worker. Reading it here throws where the worker reports it and
+        // carries on: a missing payload's message is deleted, and an unreadable one is left to be redelivered.
+        $job->getRawBody();
+
+        return $job;
     }
 
     /**
@@ -118,9 +124,7 @@ class TenantFairSqsQueue extends SqsQueue
             ? $decodedPayload->uuid
             : Str::uuid());
 
-        $tenantId = Tenant::current()?->getKey();
-
-        assert($tenantId === null || is_string($tenantId));
+        $tenantId = $this->dispatchingTenantId($payload);
 
         if (! $this->container->make(SqsOverflowStorage::class)->store($tenantId)->put($pointer, $payload)) {
             throw new RuntimeException("The payload of SQS message [{$pointer}] could not be offloaded.");
@@ -130,5 +134,10 @@ class TenantFairSqsQueue extends SqsQueue
             '@pointer' => $pointer,
             ...($tenantId === null ? [] : ['tenantId' => $tenantId]),
         ], JSON_THROW_ON_ERROR);
+    }
+
+    protected function dispatchingTenantId(string $payload): ?string
+    {
+        return $this->container->make(DispatchingTenant::class)->fromPayload($payload);
     }
 }

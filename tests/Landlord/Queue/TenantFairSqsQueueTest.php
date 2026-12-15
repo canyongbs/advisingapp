@@ -42,11 +42,18 @@ use Aws\Result;
 use Aws\Sqs\SqsClient;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Queue\Queue as QueueContract;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Queue\CallQueuedClosure;
+use Illuminate\Queue\Connectors\ConnectorInterface;
 use Illuminate\Queue\SqsQueue;
+use Illuminate\Queue\Worker;
+use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Builds the queue as the `sqs` connection is configured, on an SQS client that records what is sent and deleted, and
@@ -360,4 +367,142 @@ it('pops nothing when the queue is empty', function () {
     $queue = tenantFairSqsQueueRecordingInto($sentMessages);
 
     expect($queue->pop())->toBeNull();
+});
+
+it('keeps a daemon worker running when a popped message has no readable payload', function () {
+    Storage::fake('sqs-overflow');
+    Exceptions::fake();
+
+    $sqs = Mockery::mock(SqsClient::class);
+    $sqs->shouldReceive('receiveMessage')->andReturn(
+        new Result(['Messages' => [[
+            'MessageId' => 'message-id',
+            'ReceiptHandle' => 'receipt-handle',
+            'Body' => json_encode(['@pointer' => 'laravel:sqs-payloads:' . Str::uuid()]),
+            'Attributes' => ['ApproximateReceiveCount' => '1'],
+        ]]]),
+        new Result(['Messages' => null]),
+    );
+    $sqs->shouldReceive('deleteMessage')->once()->andReturn(new Result([]));
+
+    assert($sqs instanceof SqsClient);
+
+    $queue = new TenantFairSqsQueue($sqs, 'default', 'https://sqs.us-east-1.amazonaws.com/123456789012', '', false, config('queue.connections.sqs.overflow'));
+
+    config(['queue.connections.tenant-fair-sqs-daemon' => ['driver' => 'tenant-fair-sqs-daemon']]);
+
+    app('queue')->addConnector('tenant-fair-sqs-daemon', fn (): ConnectorInterface => new class ($queue) implements ConnectorInterface {
+        public function __construct(private TenantFairSqsQueue $queue) {}
+
+        /**
+         * @param array<string, mixed> $config
+         */
+        public function connect(array $config): TenantFairSqsQueue
+        {
+            return $this->queue;
+        }
+    });
+
+    $worker = new class (app('queue'), app('events'), app(ExceptionHandler::class), fn (): bool => false) extends Worker {
+        public function sleep($seconds): void {}
+    };
+
+    try {
+        // With async signals the worker reads the job's timeout from its body before running it, outside its job
+        // exception handling.
+        $status = $worker->daemon('tenant-fair-sqs-daemon', 'default', new WorkerOptions(memory: 4096, sleep: 0, stopWhenEmpty: true));
+    } finally {
+        pcntl_alarm(0);
+
+        foreach ([SIGALRM, SIGQUIT, SIGTERM, SIGINT, SIGUSR2, SIGCONT] as $signal) {
+            pcntl_signal($signal, SIG_DFL);
+        }
+
+        pcntl_async_signals(false);
+    }
+
+    expect($status)->toBe(Worker::EXIT_SUCCESS);
+
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => str_contains($exception->getMessage(), 'could not be found'));
+});
+
+/**
+ * Dispatches from inside the tenant within a transaction that only commits once the tenant is no longer current, as
+ * when a transaction opened outside `Tenant::execute()` commits after it returns. The transactions manager is driven
+ * directly because the test's own wrapping transaction never commits, so it would never run after-commit callbacks.
+ */
+function dispatchFromTenantCommittedAfterLeaving(Tenant $tenant, Closure $dispatch): void
+{
+    $transactions = new DatabaseTransactionsManager();
+    app()->instance('db.transactions', $transactions);
+
+    Tenant::forgetCurrent();
+
+    $transactions->begin('landlord', 1);
+
+    $tenant->execute($dispatch);
+
+    expect(Tenant::current())->toBeNull();
+
+    $transactions->commit('landlord', 1, 0);
+}
+
+describe('after-commit dispatch', function () {
+    it('tags the job with the tenant it was dispatched from', function () {
+        $sentMessages = [];
+        $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+
+        $job = CallQueuedClosure::create(static fn () => null)->afterCommit();
+
+        $tenant = Tenant::query()->first();
+
+        dispatchFromTenantCommittedAfterLeaving($tenant, function () use ($queue, $job, &$sentMessages): void {
+            $queue->push($job);
+
+            expect($sentMessages)->toBeEmpty();
+        });
+
+        expect($sentMessages)->toHaveCount(1)
+            ->and($sentMessages[0]['MessageGroupId'])->toBe($tenant->getKey());
+    });
+
+    it('stores a large payload under the tenant it was dispatched from', function () {
+        $overflowStorage = fakeTenantFairSqsOverflowStorage();
+
+        $sentMessages = [];
+        $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+
+        $job = largeQueuedClosure()->afterCommit();
+
+        $tenant = Tenant::query()->first();
+
+        dispatchFromTenantCommittedAfterLeaving($tenant, fn () => $queue->push($job));
+
+        $body = json_decode($sentMessages[0]['MessageBody'], true);
+
+        expect($body['tenantId'])->toBe($tenant->getKey())
+            ->and($sentMessages[0]['MessageGroupId'])->toBe($tenant->getKey())
+            ->and($overflowStorage->store($tenant->getKey())->get($body['@pointer']))->toContain('"uuid"')
+            ->and($overflowStorage->store(null)->get($body['@pointer']))->toBeNull();
+    });
+
+    it('tags every job in a batch with the tenant it was dispatched from', function () {
+        $sentMessages = [];
+        $queue = tenantFairSqsQueueRecordingInto($sentMessages);
+
+        $jobs = [
+            CallQueuedClosure::create(static fn () => null)->afterCommit(),
+            CallQueuedClosure::create(static fn () => null)->afterCommit(),
+        ];
+
+        $tenant = Tenant::query()->first();
+
+        dispatchFromTenantCommittedAfterLeaving($tenant, function () use ($queue, $jobs, &$sentMessages): void {
+            $queue->bulk($jobs);
+
+            expect($sentMessages)->toBeEmpty();
+        });
+
+        expect(array_column($sentMessages, 'MessageGroupId'))->toBe([$tenant->getKey(), $tenant->getKey()]);
+    });
 });
