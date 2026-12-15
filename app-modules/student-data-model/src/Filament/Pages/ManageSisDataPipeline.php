@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\StudentDataModel\Filament\Pages;
 
+use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\StudentDataModel\Settings\StudentInformationSystemSettings;
 use App\Enums\NavigationGroup;
 use Filament\Pages\Page;
@@ -57,6 +58,10 @@ class ManageSisDataPipeline extends Page
 
     public static function canAccess(): bool
     {
+        if (! LicenseType::RetentionCrm->isEnabled()) {
+            return false;
+        }
+
         $sisSettings = app(StudentInformationSystemSettings::class);
 
         if (! $sisSettings->is_enabled) {

@@ -40,6 +40,7 @@ use App\Models\Scopes\HasLicense;
 use App\Models\User;
 
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setStudentManagementEnabled;
 
 it('matches no users when the license type is disabled', function (LicenseType | string $type): void {
     User::factory()->licensed(LicenseType::ConversationalAi)->create();
@@ -108,4 +109,14 @@ it('does not throw for an unknown license type string', function (): void {
     User::factory()->licensed(LicenseType::ConversationalAi)->create();
 
     expect(User::query()->tap(new HasLicense('nonexistent'))->get())->toBeEmpty();
+});
+
+it('matches no users for the Retention CRM license while Student Management is disabled', function (): void {
+    User::factory()->licensed(LicenseType::RetentionCrm)->create();
+    $recruitmentUser = User::factory()->licensed(LicenseType::RecruitmentCrm)->create();
+
+    setStudentManagementEnabled(false);
+
+    expect(User::query()->tap(new HasLicense(LicenseType::RetentionCrm))->get())->toBeEmpty()
+        ->and(User::query()->tap(new HasLicense(LicenseType::RecruitmentCrm))->sole()->is($recruitmentUser))->toBeTrue();
 });

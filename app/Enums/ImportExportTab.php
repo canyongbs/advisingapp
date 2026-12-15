@@ -36,6 +36,7 @@
 
 namespace App\Enums;
 
+use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\StudentDataModel\Settings\ManageStudentConfigurationSettings;
 use App\Models\User;
 use Filament\Support\Contracts\HasLabel;
@@ -55,7 +56,8 @@ enum ImportExportTab: string implements HasLabel
 
         return match ($this) {
             self::Import, self::Export => $user->can('export_hub.view-any'),
-            self::StudentSync => app(ManageStudentConfigurationSettings::class)->is_enabled
+            self::StudentSync => LicenseType::RetentionCrm->isEnabled()
+                && app(ManageStudentConfigurationSettings::class)->is_enabled
                 && $user->can('record_sync.view-any'),
         };
     }

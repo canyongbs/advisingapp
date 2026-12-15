@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\CareTeam\Filament\Resources\StudentCareTeamRoles;
 
+use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\CareTeam\Filament\Resources\StudentCareTeamRoles\Pages\CreateStudentCareTeamRole;
 use AdvisingApp\CareTeam\Filament\Resources\StudentCareTeamRoles\Pages\EditStudentCareTeamRole;
 use AdvisingApp\CareTeam\Filament\Resources\StudentCareTeamRoles\Pages\ListStudentCareTeamRoles;
@@ -66,6 +67,10 @@ class StudentCareTeamRoleResource extends Resource
 
     public static function canAccess(): bool
     {
+        if (! LicenseType::RetentionCrm->isEnabled()) {
+            return false;
+        }
+
         /** @var User $user */
         $user = auth()->user();
 

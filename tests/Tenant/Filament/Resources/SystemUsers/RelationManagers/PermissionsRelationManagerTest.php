@@ -45,6 +45,7 @@ use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setStudentManagementEnabled;
 
 describe('enterprise ai', function () {
     it('hides Enterprise AI permissions while Enterprise AI is disabled', function () {
@@ -95,5 +96,26 @@ describe('enterprise ai', function () {
 
         expect($searchAttachOptions('prompt.view-any'))->not->toHaveKey($aiPermission->getKey())
             ->and($searchAttachOptions('user.view-any'))->toHaveKey($otherPermission->getKey());
+    });
+});
+
+describe('student management', function () {
+    it('hides Student Management permissions while Student Management is disabled', function () {
+        asSuperAdmin();
+
+        $systemUser = SystemUser::factory()->create();
+        $systemUser->givePermissionTo(['student.view-any', 'user.view-any']);
+
+        $studentPermission = Permission::query()->where('name', 'student.view-any')->where('guard_name', 'api')->firstOrFail();
+        $otherPermission = Permission::query()->where('name', 'user.view-any')->where('guard_name', 'api')->firstOrFail();
+
+        Livewire::test(PermissionsRelationManager::class, ['ownerRecord' => $systemUser, 'pageClass' => EditSystemUser::class])
+            ->assertCanSeeTableRecords([$studentPermission, $otherPermission]);
+
+        setStudentManagementEnabled(false);
+
+        Livewire::test(PermissionsRelationManager::class, ['ownerRecord' => $systemUser, 'pageClass' => EditSystemUser::class])
+            ->assertCanSeeTableRecords([$otherPermission])
+            ->assertCanNotSeeTableRecords([$studentPermission]);
     });
 });

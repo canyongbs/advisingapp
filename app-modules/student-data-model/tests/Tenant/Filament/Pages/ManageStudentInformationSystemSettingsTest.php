@@ -40,6 +40,7 @@ use App\Models\User;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 it('is gated with proper access control', function (): void {
     $user = User::factory()->create();
@@ -51,4 +52,11 @@ it('is gated with proper access control', function (): void {
     asSuperAdmin();
 
     get(ManageStudentInformationSystemSettings::getUrl())->assertOk();
+});
+
+it('is forbidden while Student Management is disabled', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
+
+    get(ManageStudentInformationSystemSettings::getUrl())->assertForbidden();
 });

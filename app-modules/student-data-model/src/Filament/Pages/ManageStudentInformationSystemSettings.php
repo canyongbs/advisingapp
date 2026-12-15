@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\StudentDataModel\Filament\Pages;
 
+use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\StudentDataModel\Enums\SisSystem;
 use AdvisingApp\StudentDataModel\Settings\ManageStudentConfigurationSettings;
 use AdvisingApp\StudentDataModel\Settings\StudentInformationSystemSettings;
@@ -62,6 +63,10 @@ class ManageStudentInformationSystemSettings extends SettingsPage
 
     public static function canAccess(): bool
     {
+        if (! LicenseType::RetentionCrm->isEnabled()) {
+            return false;
+        }
+
         /** @var User $user */
         $user = auth()->user();
 

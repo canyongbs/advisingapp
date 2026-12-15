@@ -50,6 +50,15 @@ describe('permission groups', function () {
 
         expect(Feature::getDisabledPermissionGroupNames())->toContain(...Feature::EnterpriseAi->getPermissionGroupNames());
     });
+
+    it('reports the Student Management permission groups as disabled only while Student Management is disabled', function (): void {
+        expect(array_intersect(Feature::getDisabledPermissionGroupNames(), Feature::StudentManagement->getPermissionGroupNames()))->toBeEmpty();
+
+        setStudentManagementEnabled(false);
+
+        expect(Feature::StudentManagement->getPermissionGroupNames())->toEqualCanonicalizing(['Student', 'Enrollment', 'Program', 'Hold', 'SIS Data Pipeline', 'Record Sync'])
+            ->and(Feature::getDisabledPermissionGroupNames())->toContain(...Feature::StudentManagement->getPermissionGroupNames());
+    });
 });
 
 describe('importers and exporters', function () {
@@ -61,6 +70,15 @@ describe('importers and exporters', function () {
         setEnterpriseAiEnabled(false);
 
         expect(Feature::getDisabledImporterAndExporterClasses())->toContain(...Feature::EnterpriseAi->getImporterAndExporterClasses());
+    });
+
+    it('reports the student importers and exporters as disabled only while Student Management is disabled', function (): void {
+        expect(array_intersect(Feature::getDisabledImporterAndExporterClasses(), Feature::StudentManagement->getImporterAndExporterClasses()))->toBeEmpty();
+
+        setStudentManagementEnabled(false);
+
+        expect(Feature::StudentManagement->getImporterAndExporterClasses())->toHaveCount(15)
+            ->and(Feature::getDisabledImporterAndExporterClasses())->toContain(...Feature::StudentManagement->getImporterAndExporterClasses());
     });
 });
 
