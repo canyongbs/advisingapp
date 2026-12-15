@@ -87,11 +87,13 @@ class RegisterProspectController
             ]);
             $prospect->primaryEmailAddress()->associate($emailAddress);
 
-            $phoneNumber = $prospect->phoneNumbers()->create([
-                'number' => $data['mobile'],
-                'type' => 'Mobile',
-            ]);
-            $prospect->primaryPhoneNumber()->associate($phoneNumber);
+            if (filled($data['mobile'] ?? null)) {
+                $phoneNumber = $prospect->phoneNumbers()->create([
+                    'number' => $data['mobile'],
+                    'type' => 'Mobile',
+                ]);
+                $prospect->primaryPhoneNumber()->associate($phoneNumber);
+            }
 
             if (isset($data['address'])) {
                 $address = $prospect->addresses()->create([

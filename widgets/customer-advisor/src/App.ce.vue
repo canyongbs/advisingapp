@@ -739,7 +739,7 @@
                                     label="Mobile"
                                     name="mobile"
                                     placeholder="xxx-xxx-xxxx"
-                                    validation="required|length:0,255"
+                                    validation="length:0,255"
                                     validation-visibility="submit"
                                 />
                             </div>
