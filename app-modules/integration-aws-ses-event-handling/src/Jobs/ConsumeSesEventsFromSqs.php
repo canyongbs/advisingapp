@@ -94,7 +94,8 @@ class ConsumeSesEventsFromSqs implements ShouldQueue, ShouldBeUnique, NotTenantA
             $messages = $client->receiveMessage([
                 'QueueUrl' => $queueUrl,
                 'MaxNumberOfMessages' => self::MAX_MESSAGES_PER_RECEIVE,
-                'WaitTimeSeconds' => self::WAIT_TIME_SECONDS,
+                // Capped to the budget left, so a poll started late in the run cannot hold it past the next scheduled one.
+                'WaitTimeSeconds' => min(self::WAIT_TIME_SECONDS, (int) now()->diffInSeconds($deadline)),
             ])->get('Messages');
 
             if (! is_array($messages) || $messages === []) {
