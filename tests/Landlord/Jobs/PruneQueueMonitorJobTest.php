@@ -90,6 +90,18 @@ it('prunes finished jobs past the retention window and keeps recent ones', funct
         ->and(JobMonitor::query()->whereKey($recent->getKey())->exists())->toBeTrue();
 });
 
+it('prunes finished jobs after the configured retention', function () {
+    config(['queue-monitor.retention.days' => 3]);
+
+    $pastRetention = jobMonitorAged(JobStatus::COMPLETED, CarbonImmutable::now()->subDays(4));
+    $withinRetention = jobMonitorAged(JobStatus::COMPLETED, CarbonImmutable::now()->subDays(2));
+
+    (new PruneQueueMonitorJob())->handle();
+
+    expect(JobMonitor::query()->whereKey($pastRetention->getKey())->exists())->toBeFalse()
+        ->and(JobMonitor::query()->whereKey($withinRetention->getKey())->exists())->toBeTrue();
+});
+
 it('marks a job stuck processing as timed out', function () {
     $stuck = jobMonitorAged(JobStatus::PROCESSING, CarbonImmutable::now()->subMinutes(400));
     $running = jobMonitorAged(JobStatus::PROCESSING, CarbonImmutable::now());
