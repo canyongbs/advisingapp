@@ -95,7 +95,7 @@ describe('student management gate', function () {
     });
 });
 
-describe('prospect management gate', function () {
+describe('prospect management gate', function (): void {
     it('is allowed by default', function (): void {
         expect(Gate::check('feature-prospect-management'))->toBeTrue();
     });
