@@ -118,7 +118,7 @@ $processUpload = function (Submission $submission, SubmissibleField $field, stri
     );
 };
 
-it('attaches a temporary upload to the submission for an educatable upload field', function (string $submissionKind, int $expectedLinkedEngagementFiles) use ($createSubmissionWithField, $processUpload): void {
+it('attaches a temporary upload to the submission for an educatable upload field without creating an engagement file', function (string $submissionKind) use ($createSubmissionWithField, $processUpload): void {
     Storage::fake('s3');
 
     [$submission, $field] = $createSubmissionWithField($submissionKind, EducatableUploadFormFieldBlock::type());
@@ -126,37 +126,22 @@ it('attaches a temporary upload to the submission for an educatable upload field
     $path = 'tmp/' . Str::uuid() . '.pdf';
     Storage::disk('s3')->put($path, 'transcript');
 
-    expect(EngagementFile::query()->count())->toBe(0)
-        ->and(DB::table('engagement_file_entities')->count())->toBe(0);
+    expect(Media::query()->count())->toBe(0);
 
     $processUpload($submission, $field, $path);
 
     $fieldSubmission = $submission->fields()->findOrFail($field->getKey())->pivot;
 
     expect($fieldSubmission->getMedia('files'))->toHaveCount(1)
-        ->and(EngagementFile::query()->count())->toBe(1)
-        ->and(DB::table('engagement_file_entities')->count())->toBe($expectedLinkedEngagementFiles)
+        ->and(EngagementFile::query()->count())->toBe(0)
+        ->and(DB::table('engagement_file_entities')->count())->toBe(0)
         ->and(Storage::disk('s3')->exists($path))->toBeFalse();
 })->with([
-    'form submission' => ['form', 1],
-    'application submission' => ['application', 1],
-    'event registration submission' => ['event registration', 0],
+    'form submission' => ['form'],
+    'form submission without an author' => ['form without an author'],
+    'application submission' => ['application'],
+    'event registration submission' => ['event registration'],
 ]);
-
-it('removes the temporary upload when an educatable upload has no author to attach to', function () use ($createSubmissionWithField, $processUpload): void {
-    Storage::fake('s3');
-
-    [$submission, $field] = $createSubmissionWithField('form without an author', EducatableUploadFormFieldBlock::type());
-
-    $path = 'tmp/' . Str::uuid() . '.pdf';
-    Storage::disk('s3')->put($path, 'transcript');
-
-    $processUpload($submission, $field, $path);
-
-    expect(Storage::disk('s3')->exists($path))->toBeFalse()
-        ->and(Media::query()->count())->toBe(0)
-        ->and(EngagementFile::query()->count())->toBe(0);
-});
 
 it('does not process an upload path that is not a temporary upload', function (string $submissionKind, string $fieldType) use ($createSubmissionWithField, $processUpload): void {
     Storage::fake('s3');

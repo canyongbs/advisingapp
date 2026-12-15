@@ -34,10 +34,12 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Engagement\Models\EngagementFile;
 use AdvisingApp\Form\Actions\ProcessSubmissionField;
 use AdvisingApp\Form\Events\FormSubmissionCreated;
 use AdvisingApp\Form\Filament\Blocks\EducatableEmailFormFieldBlock;
 use AdvisingApp\Form\Filament\Blocks\EducatableNameFormFieldBlock;
+use AdvisingApp\Form\Filament\Blocks\EducatableUploadFormFieldBlock;
 use AdvisingApp\Form\Http\Middleware\EnsureSubmissibleIsEmbeddableAndAuthorized;
 use AdvisingApp\Form\Models\Form;
 use AdvisingApp\Form\Models\FormAuthentication;
@@ -57,7 +59,9 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Mockery\MockInterface;
 
@@ -401,5 +405,112 @@ describe('incomplete prospect-generating forms', function (): void {
     })->with([
         'view' => $endpoints['view'],
         'preview' => $endpoints['preview'],
+    ]);
+});
+
+describe('educatable uploads', function (): void {
+    /**
+     * @param list<string> $fieldTypes Wizard forms get one step per field, in this order.
+     */
+    $createProspectGeneratingForm = function (array $fieldTypes, bool $isWizard): Form {
+        $form = Form::factory()->create([
+            'generate_prospects' => true,
+            'is_authenticated' => false,
+            'is_wizard' => $isWizard,
+            'recaptcha_enabled' => false,
+        ]);
+
+        $form->fields()->delete();
+
+        $blocks = [];
+
+        foreach ($fieldTypes as $index => $type) {
+            $field = $form->fields()->create(['label' => $type, 'type' => $type, 'is_required' => true, 'config' => []]);
+
+            $block = [
+                'type' => 'customBlock',
+                'attrs' => ['id' => $type, 'config' => ['fieldId' => $field->getKey(), 'label' => $field->label, 'isRequired' => true]],
+            ];
+
+            if ($isWizard) {
+                $step = $form->steps()->create(['label' => "Step {$index}", 'content' => ['type' => 'doc', 'content' => [$block]], 'sort' => $index]);
+
+                $field->step()->associate($step);
+                $field->save();
+            }
+
+            $blocks[] = $block;
+        }
+
+        $form->content = ['type' => 'doc', 'content' => $blocks];
+        $form->save();
+
+        return $form;
+    };
+
+    $submit = function (Form $form, string $email, string $path): TestResponse {
+        $fields = $form->fields()->with('step')->get();
+
+        $responsesByType = [
+            EducatableEmailFormFieldBlock::type() => $email,
+            EducatableNameFormFieldBlock::type() => ['first_name' => 'Jane', 'last_name' => 'Smith'],
+            EducatableUploadFormFieldBlock::type() => [['path' => $path, 'originalFileName' => 'transcript.pdf']],
+        ];
+
+        $respondTo = fn (FormField $field): mixed => $responsesByType[$field->type];
+
+        $data = $form->is_wizard
+            ? $fields->groupBy(fn (FormField $field): string => $field->step->label)
+                ->map(fn ($stepFields): array => $stepFields->mapWithKeys(fn (FormField $field): array => [$field->getKey() => $respondTo($field)])->all())
+                ->all()
+            : $fields->mapWithKeys(fn (FormField $field): array => [$field->getKey() => $respondTo($field)])->all();
+
+        return postJson(URL::signedRoute(name: 'widgets.forms.api.submit', parameters: ['form' => $form]), $data);
+    };
+
+    beforeEach(function (): void {
+        withoutMiddleware([EnsureSubmissibleIsEmbeddableAndAuthorized::class]);
+
+        seed([ProspectStatusSeeder::class, ProspectSourceSeeder::class]);
+
+        Storage::fake('s3');
+        Notification::fake();
+    });
+
+    it('attaches the upload to the submission and links an engagement file to the author', function (Closure $createExistingAuthor, array $fieldTypes, bool $isWizard) use ($createProspectGeneratingForm, $submit): void {
+        $existingAuthor = $createExistingAuthor();
+
+        $email = $existingAuthor?->primaryEmailAddress->address ?? 'new.person@example.com';
+
+        $form = $createProspectGeneratingForm($fieldTypes, $isWizard);
+
+        $path = 'tmp/' . Str::uuid() . '.pdf';
+        Storage::disk('s3')->put($path, 'transcript');
+
+        expect(Prospect::query()->whereRelation('emailAddresses', 'address', 'new.person@example.com')->exists())->toBeFalse()
+            ->and(EngagementFile::query()->exists())->toBeFalse();
+
+        $submit($form, $email, $path)->assertSuccessful();
+
+        $expectedAuthor = $existingAuthor ?? Prospect::query()->whereRelation('emailAddresses', 'address', $email)->sole();
+
+        $submission = $form->submissions()->sole();
+        $uploadField = $form->fields()->where('type', EducatableUploadFormFieldBlock::type())->sole();
+        $fieldSubmission = $submission->fields()->findOrFail($uploadField->getKey())->pivot;
+
+        expect($submission->author->is($expectedAuthor))->toBeTrue()
+            ->and($fieldSubmission->getMedia('files'))->toHaveCount(1)
+            ->and($expectedAuthor->engagementFiles()->sole()->getFirstMedia('file')?->file_name)->toBe('transcript.pdf')
+            ->and(Storage::disk('s3')->exists($path))->toBeFalse();
+    })->with([
+        'new person' => [fn (): null => null],
+        'existing student' => [fn (): Student => Student::factory()->create()],
+        'existing prospect' => [fn (): Prospect => Prospect::factory()->create()],
+    ])->with([
+        'upload before email' => [[EducatableUploadFormFieldBlock::type(), EducatableEmailFormFieldBlock::type(), EducatableNameFormFieldBlock::type()]],
+        'upload after email' => [[EducatableEmailFormFieldBlock::type(), EducatableUploadFormFieldBlock::type(), EducatableNameFormFieldBlock::type()]],
+    ])->with([
+        'single-step form' => [false],
+        'wizard form' => [true],
     ]);
 });
