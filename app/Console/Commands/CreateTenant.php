@@ -144,6 +144,7 @@ class CreateTenant extends Command
                     enterpriseAi: true,
                     unifiedInbox: true,
                     organizationSupport: true,
+                    studentManagement: true,
                 ),
             ),
         );

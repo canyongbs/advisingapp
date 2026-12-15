@@ -72,6 +72,13 @@ function setUnifiedInboxEnabled(bool $isEnabled): void
     $settings->save();
 }
 
+function setStudentManagementEnabled(bool $enabled = true): void
+{
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->studentManagement = $enabled;
+    $settings->save();
+}
+
 function setOrganizationSupportEnabled(bool $isEnabled): void
 {
     $settings = app(LicenseSettings::class);

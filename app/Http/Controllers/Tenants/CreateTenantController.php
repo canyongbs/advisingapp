@@ -37,10 +37,7 @@
 namespace App\Http\Controllers\Tenants;
 
 use AdvisingApp\Theme\DataTransferObjects\ThemeConfig;
-use App\DataTransferObjects\LicenseManagement\LicenseAddonsData;
 use App\DataTransferObjects\LicenseManagement\LicenseData;
-use App\DataTransferObjects\LicenseManagement\LicenseLimitsData;
-use App\DataTransferObjects\LicenseManagement\LicenseSubscriptionData;
 use App\Http\Requests\Tenants\CreateTenantRequest;
 use App\Multitenancy\Actions\CreateTenant;
 use App\Multitenancy\DataTransferObjects\TenantConfig;
@@ -95,12 +92,12 @@ class CreateTenantController
                     fromName: config('mail.from.name')
                 ),
             ),
-            licenseData: new LicenseData(
-                updatedAt: now(),
-                subscription: LicenseSubscriptionData::from($request->validated('subscription')),
-                limits: LicenseLimitsData::from($request->validated('limits')),
-                addons: LicenseAddonsData::from($request->validated('addons')),
-            ),
+            licenseData: LicenseData::from([
+                'updatedAt' => now(),
+                'subscription' => $request->validated('subscription'),
+                'limits' => $request->validated('limits'),
+                'addons' => $request->validated('addons'),
+            ]),
             themeConfig: new ThemeConfig(
                 colorOverrides: $request->validated('theme.color_overrides') ?? [],
                 hasDarkMode: $request->validated('theme.has_dark_mode') ?? true,

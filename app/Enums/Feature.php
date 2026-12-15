@@ -79,6 +79,8 @@ enum Feature: string
 
     case OrganizationSupport = 'organization-support';
 
+    case StudentManagement = 'student-management';
+
     public function generateGate(): void
     {
         // If features are added that are not based on a License Addon we will need to update this
