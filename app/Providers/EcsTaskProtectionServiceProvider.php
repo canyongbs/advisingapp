@@ -41,6 +41,7 @@ use Aws\Ecs\EcsClient;
 use Cbox\LaravelQueueAutoscale\Configuration\QueueConfiguration;
 use Cbox\LaravelQueueAutoscale\Support\QueueName;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
@@ -66,6 +67,12 @@ class EcsTaskProtectionServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Queue::before(function (JobProcessing $event): void {
+            // Jobs run in-process (dispatchSync, and the web container's background connection) are not running on a
+            // worker task, and only worker tasks drain and release their protection.
+            if ($event->job instanceof SyncJob) {
+                return;
+            }
+
             $timeout = $event->job->payload()['timeout'] ?? null;
 
             // A job without its own timeout still runs under the worker's, which its queue's autoscale profile sets.
