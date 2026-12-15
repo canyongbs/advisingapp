@@ -209,6 +209,57 @@ it('can create a prospect with an address', function (): void {
     $undoRepeaterFake();
 });
 
+it('starts with no phone number rows', function (): void {
+    asSuperAdmin();
+
+    $component = Livewire::test(CreateProspect::class);
+
+    expect($component->get('data.phoneNumbers'))->toBe([]);
+});
+
+it('can create a prospect without a phone number', function (): void {
+    asSuperAdmin();
+
+    expect(Prospect::query()->exists())->toBeFalse();
+
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateProspect::class)
+        ->fillForm([
+            ...CreateProspectRequestFactory::new()->create(),
+            'phoneNumbers' => [],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $undoRepeaterFake();
+
+    $prospect = Prospect::query()->sole();
+
+    expect($prospect->phoneNumbers()->count())->toBe(0)
+        ->and($prospect->primary_phone_id)->toBeNull();
+});
+
+it('requires a number for an added phone number row', function (): void {
+    asSuperAdmin();
+
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateProspect::class)
+        ->fillForm([
+            ...CreateProspectRequestFactory::new()->create(),
+            'phoneNumbers' => [
+                ['number' => null, 'type' => 'Mobile'],
+            ],
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['phoneNumbers.0.number' => 'required']);
+
+    $undoRepeaterFake();
+
+    expect(Prospect::query()->exists())->toBeFalse();
+});
+
 it('can create a prospect with an organization', function (): void {
     asSuperAdmin();
 

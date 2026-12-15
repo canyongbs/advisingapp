@@ -42,6 +42,8 @@ use AdvisingApp\Application\Models\ApplicationField;
 use AdvisingApp\Application\Models\ApplicationSubmission;
 use AdvisingApp\Application\Notifications\ApplicationSubmissionAutoReplyNotification;
 use AdvisingApp\Form\Http\Middleware\EnsureSubmissibleIsEmbeddableAndAuthorized;
+use AdvisingApp\Prospect\Database\Seeders\ProspectSourceSeeder;
+use AdvisingApp\Prospect\Database\Seeders\ProspectStatusSeeder;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Settings\LicenseSettings;
@@ -51,6 +53,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Testing\TestResponse;
 
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
@@ -514,4 +517,66 @@ test('submit sends the email auto reply to the author once when it is enabled', 
         ->assertSuccessful();
 
     Notification::assertSentToTimes($author, ApplicationSubmissionAutoReplyNotification::class, 1);
+});
+
+describe('prospect registration', function (): void {
+    $email = 'new.prospect@example.com';
+
+    $registrationData = fn (array $overrides = []): array => [
+        'email' => $email,
+        'first_name' => 'Jane',
+        'last_name' => 'Smith',
+        ...$overrides,
+    ];
+
+    $registerProspect = fn (Application $application, array $data): TestResponse => postJson(URL::signedRoute(
+        name: 'widgets.applications.api.register-prospect',
+        parameters: ['application' => $application],
+    ), $data);
+
+    beforeEach(function (): void {
+        withoutMiddleware([EnsureSubmissibleIsEmbeddableAndAuthorized::class]);
+
+        seed([ApplicationSubmissionStateSeeder::class, ProspectStatusSeeder::class, ProspectSourceSeeder::class]);
+
+        Notification::fake();
+    });
+
+    it('registers a prospect without a phone number when no `mobile` is given', function (array $mobile) use ($email, $registrationData, $registerProspect): void {
+        $application = Application::factory()->create();
+
+        expect(Prospect::query()->whereRelation('emailAddresses', 'address', $email)->exists())->toBeFalse();
+
+        $registerProspect($application, $registrationData($mobile))->assertSuccessful();
+
+        $prospect = Prospect::query()->whereRelation('emailAddresses', 'address', $email)->sole();
+
+        expect($prospect->phoneNumbers()->count())->toBe(0)
+            ->and($prospect->primary_phone_id)->toBeNull();
+    })->with([
+        'mobile missing' => [[]],
+        'mobile empty' => [['mobile' => '']],
+    ]);
+
+    it('registers a prospect with `mobile` as its primary phone number', function () use ($email, $registrationData, $registerProspect): void {
+        $application = Application::factory()->create();
+
+        $registerProspect($application, $registrationData(['mobile' => '+14155552671']))->assertSuccessful();
+
+        $prospect = Prospect::query()->whereRelation('emailAddresses', 'address', $email)->sole();
+
+        expect($prospect->phoneNumbers()->count())->toBe(1)
+            ->and($prospect->primaryPhoneNumber->number)->toBe('+14155552671')
+            ->and($prospect->primaryPhoneNumber->type)->toBe('Mobile');
+    });
+
+    it('does not register a prospect with a `mobile` that is not in E.164 format', function () use ($email, $registrationData, $registerProspect): void {
+        $application = Application::factory()->create();
+
+        $registerProspect($application, $registrationData(['mobile' => '555-1234']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['mobile']);
+
+        expect(Prospect::query()->whereRelation('emailAddresses', 'address', $email)->exists())->toBeFalse();
+    });
 });

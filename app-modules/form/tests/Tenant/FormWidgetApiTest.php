@@ -45,6 +45,8 @@ use AdvisingApp\Form\Models\FormField;
 use AdvisingApp\Form\Models\FormSubmission;
 use AdvisingApp\Form\Notifications\AuthorLinkedFormSubmissionCreatedNotification;
 use AdvisingApp\Form\Notifications\FormSubmissionAutoReplyNotification;
+use AdvisingApp\Prospect\Database\Seeders\ProspectSourceSeeder;
+use AdvisingApp\Prospect\Database\Seeders\ProspectStatusSeeder;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Models\User;
@@ -62,6 +64,7 @@ use Mockery\MockInterface;
 use function Pest\Laravel\get;
 use function Pest\Laravel\mock;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\seed;
 use function Pest\Laravel\withoutMiddleware;
 use function Tests\asSuperAdmin;
 
@@ -301,6 +304,65 @@ it('does not send the email auto reply or notify followers when a requested subm
 
     Notification::assertNotSentTo($student, FormSubmissionAutoReplyNotification::class);
     Notification::assertNotSentTo($follower, AuthorLinkedFormSubmissionCreatedNotification::class);
+});
+
+describe('prospect registration', function (): void {
+    $email = 'new.prospect@example.com';
+
+    $registrationData = fn (array $overrides = []): array => [
+        'email' => $email,
+        'first_name' => 'Jane',
+        'last_name' => 'Smith',
+        'preferred' => 'Jane',
+        'birthdate' => '2000-01-01',
+        'address' => '123 Main St',
+        'address_2' => 'Apt 4',
+        'city' => 'Austin',
+        'state' => 'TX',
+        'postal' => '78701',
+        ...$overrides,
+    ];
+
+    $registerProspect = fn (Form $form, array $data): TestResponse => postJson(URL::signedRoute(
+        name: 'widgets.forms.api.register-prospect',
+        parameters: ['form' => $form],
+    ), $data);
+
+    beforeEach(function (): void {
+        withoutMiddleware([EnsureSubmissibleIsEmbeddableAndAuthorized::class]);
+
+        seed([ProspectStatusSeeder::class, ProspectSourceSeeder::class]);
+
+        Notification::fake();
+    });
+
+    it('registers a prospect without a phone number when no `mobile` is given', function (array $mobile) use ($email, $registrationData, $registerProspect): void {
+        $form = Form::factory()->create();
+
+        expect(Prospect::query()->whereRelation('emailAddresses', 'address', $email)->exists())->toBeFalse();
+
+        $registerProspect($form, $registrationData($mobile))->assertSuccessful();
+
+        $prospect = Prospect::query()->whereRelation('emailAddresses', 'address', $email)->sole();
+
+        expect($prospect->phoneNumbers()->count())->toBe(0)
+            ->and($prospect->primary_phone_id)->toBeNull();
+    })->with([
+        'mobile missing' => [[]],
+        'mobile empty' => [['mobile' => '']],
+    ]);
+
+    it('registers a prospect with `mobile` as its primary phone number', function () use ($email, $registrationData, $registerProspect): void {
+        $form = Form::factory()->create();
+
+        $registerProspect($form, $registrationData(['mobile' => '+14155552671']))->assertSuccessful();
+
+        $prospect = Prospect::query()->whereRelation('emailAddresses', 'address', $email)->sole();
+
+        expect($prospect->phoneNumbers()->count())->toBe(1)
+            ->and($prospect->primaryPhoneNumber->number)->toBe('+14155552671')
+            ->and($prospect->primaryPhoneNumber->type)->toBe('Mobile');
+    });
 });
 
 describe('incomplete prospect-generating forms', function (): void {

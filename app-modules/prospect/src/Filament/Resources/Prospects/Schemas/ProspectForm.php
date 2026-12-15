@@ -208,6 +208,7 @@ class ProspectForm
                             ])
                             ->columns(3)
                             ->hiddenLabel()
+                            ->defaultItems(0)
                             ->addActionLabel('Add phone number')
                             ->addActionAlignment(Alignment::Start),
                         Repeater::make('addresses')

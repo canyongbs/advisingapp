@@ -534,9 +534,8 @@
                                     label="Mobile"
                                     name="mobile"
                                     placeholder="e.g., +14155552671"
-                                    :validation="[['required'], ['matches', /^\+[1-9]\d{9,14}$/]]"
+                                    :validation="[['matches', /^\+[1-9]\d{9,14}$/]]"
                                     :validation-messages="{
-                                        required: 'Mobile number is required',
                                         matches: 'Phone number must be in E.164 format (e.g., +14155552671)',
                                     }"
                                     validation-visibility="submit"
