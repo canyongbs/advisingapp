@@ -121,8 +121,8 @@ describe('student management', function () {
     });
 });
 
-describe('prospect management', function () {
-    it('hides Prospect Management permissions while Prospect Management is disabled', function () {
+describe('prospect management', function (): void {
+    it('hides Prospect Management permissions while Prospect Management is disabled', function (): void {
         asSuperAdmin();
 
         $systemUser = SystemUser::factory()->create();
@@ -141,7 +141,7 @@ describe('prospect management', function () {
             ->assertCanNotSeeTableRecords([$prospectPermission]);
     });
 
-    it('does not offer Prospect Management permissions to attach while Prospect Management is disabled', function () {
+    it('does not offer Prospect Management permissions to attach while Prospect Management is disabled', function (): void {
         asSuperAdmin();
 
         $systemUser = SystemUser::factory()->create();
