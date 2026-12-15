@@ -40,7 +40,7 @@ use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Engagement\Models\EngagementSentAttachment;
 use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
-use Closure;
+use CanyonGBS\Common\Filament\Forms\Components\Concerns\HasMaxTotalSize;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Support\Components\Attributes\Exposed;
 use Illuminate\Database\Eloquent\Builder;
@@ -59,6 +59,8 @@ use Throwable;
 
 class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
 {
+    use HasMaxTotalSize;
+
     /**
      * Amazon SES rejects messages over 40 MB after base64 encoding, which grows attachments by about a third. Keeping
      * the attachments to 25 MB leaves room for the encoding, the body and the headers.
@@ -93,6 +95,10 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
         });
         $this->maxSize(20 * 1024);
         $this->maxFiles(15);
+        $this->maxTotalSize(static::MAX_TOTAL_SIZE_IN_KILOBYTES);
+        $this->validationMessages([
+            'max_total_size' => 'The file attachments must not be larger than ' . (static::MAX_TOTAL_SIZE_IN_KILOBYTES / 1024) . ' MB in total.',
+        ]);
         $this->multiple();
         $this->downloadable();
         $this->previewable(false);
@@ -291,32 +297,6 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
             ->filter()
             ->values()
             ->all();
-    }
-
-    /**
-     * Filament applies custom rules to each file, so the combined size is checked against the whole list here.
-     *
-     * @return array<mixed>
-     */
-    public function getValidationRules(): array
-    {
-        return [
-            ...parent::getValidationRules(),
-            function (string $attribute, mixed $value, Closure $fail): void {
-                $totalSize = collect(Arr::wrap($value))
-                    ->sum(fn (mixed $file): int => match (true) {
-                        $file instanceof TemporaryUploadedFile => (int) $file->getSize(),
-                        is_string($file) => (int) $this->findAttachment($file)?->size,
-                        default => 0,
-                    });
-
-                if ($totalSize <= (static::MAX_TOTAL_SIZE_IN_KILOBYTES * 1024)) {
-                    return;
-                }
-
-                $fail('The file attachments must not be larger than ' . (static::MAX_TOTAL_SIZE_IN_KILOBYTES / 1024) . ' MB in total.');
-            },
-        ];
     }
 
     protected function copyEmailTemplateAttachments(): void
