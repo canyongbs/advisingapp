@@ -92,7 +92,6 @@ class CreateTenantController
                     fromName: config('mail.from.name')
                 ),
             ),
-            // TODO: Cleanup Task (student-management): once LicenseData::prepareForPipeline() is removed, build this with `new LicenseData(...)` and the typed license data classes again.
             licenseData: LicenseData::from([
                 'updatedAt' => now(),
                 'subscription' => $request->validated('subscription'),

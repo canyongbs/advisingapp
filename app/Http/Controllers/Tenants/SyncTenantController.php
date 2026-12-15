@@ -53,7 +53,6 @@ class SyncTenantController
 {
     public function __invoke(SyncTenantRequest $request, Tenant $tenant, SyncTenantSmartPrompts $syncTenantSmartPrompts): JsonResponse
     {
-        // TODO: Cleanup Task (student-management): once LicenseData::prepareForPipeline() is removed, build this with `new LicenseData(...)` and the typed license data classes again.
         $licenseData = LicenseData::from([
             'updatedAt' => now(),
             'subscription' => $request->validated('subscription'),
