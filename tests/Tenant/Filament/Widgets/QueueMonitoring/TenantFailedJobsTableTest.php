@@ -38,13 +38,14 @@ use App\Actions\QueueMonitoring\RetryFailedJobs;
 use App\Filament\Widgets\QueueMonitoring\TenantFailedJobsTable;
 use App\Models\FailedJob;
 use App\Models\Tenant;
+use Carbon\CarbonInterface;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
 
-function tenantFailedJobOn(?string $connection = null): FailedJob
+function tenantFailedJobOn(?string $connection = null, ?CarbonInterface $failedAt = null): FailedJob
 {
     return FailedJob::on($connection)->forceCreate([
         'uuid' => (string) Str::uuid(),
@@ -52,7 +53,7 @@ function tenantFailedJobOn(?string $connection = null): FailedJob
         'queue' => 'default',
         'payload' => json_encode(['displayName' => 'App\\Jobs\\ExampleJob']),
         'exception' => "RuntimeException: Failed.\n#0 stack trace",
-        'failed_at' => now(),
+        'failed_at' => $failedAt ?? now(),
     ]);
 }
 
@@ -70,6 +71,16 @@ it("lists only the current tenant's failed jobs under the tenant's name", functi
 
     expect($component->instance()->getTable()->getHeading())->toBe('Failed Jobs: ' . Tenant::current()->name)
         ->and(FailedJob::on('landlord')->whereKey($landlordFailedJob->getKey())->exists())->toBeTrue();
+});
+
+it('lists the most recently recorded failed jobs first by default', function () {
+    asSuperAdmin();
+
+    $firstRecordedFailedJob = tenantFailedJobOn(failedAt: now());
+    $lastRecordedFailedJob = tenantFailedJobOn(failedAt: now()->subHour());
+
+    Livewire::test(TenantFailedJobsTable::class)
+        ->assertCanSeeTableRecords([$lastRecordedFailedJob, $firstRecordedFailedJob], inOrder: true);
 });
 
 it("retries a failed job in the current tenant's context", function () {

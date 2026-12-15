@@ -36,6 +36,7 @@
 
 use App\Filament\Widgets\QueueMonitoring\QueueJobsTable;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Support\QueueAutoscale\WorkerCountHistory;
 use Cbox\LaravelQueueMonitor\Models\JobMonitor;
 use Illuminate\Support\Facades\Cache;
@@ -68,6 +69,25 @@ it('hides jobs from before the last day until the date filter is cleared', funct
         ->assertCanNotSeeTableRecords([$oldJob])
         ->filterTable('createdAfter', ['value' => null])
         ->assertCanSeeTableRecords([$recentJob, $oldJob]);
+});
+
+it('filters by creation date in the user\'s timezone', function () {
+    asSuperAdmin(User::factory()->create(['timezone' => 'America/Los_Angeles']));
+
+    $withinLastDayJob = JobMonitor::factory()->create(['created_at' => now()->subHours(20)]);
+    $beforeLastDayJob = JobMonitor::factory()->create(['created_at' => now()->subHours(28)]);
+
+    $component = Livewire::test(QueueJobsTable::class)
+        ->assertCanSeeTableRecords([$withinLastDayJob])
+        ->assertCanNotSeeTableRecords([$beforeLastDayJob]);
+
+    $beforePickedTimeJob = JobMonitor::factory()->create(['created_at' => now()->subHours(6)]);
+    $afterPickedTimeJob = JobMonitor::factory()->create(['created_at' => now()->subHours(4)]);
+
+    $component
+        ->filterTable('createdAfter', ['value' => now()->subHours(5)->setTimezone('America/Los_Angeles')->toDateTimeString()])
+        ->assertCanSeeTableRecords([$afterPickedTimeJob])
+        ->assertCanNotSeeTableRecords([$beforePickedTimeJob]);
 });
 
 it('falls back to the job class when a job has no display name', function () {
