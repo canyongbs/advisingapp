@@ -40,6 +40,7 @@ use Illuminate\Auth\Access\Response;
 
 class FeatureAccessResponse extends Response
 {
+    /** @var string|null */
     protected $message = 'Feature Access Denied';
 
     final public function __construct($allowed, $message = '', $code = null)
