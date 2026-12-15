@@ -51,18 +51,23 @@ use League\Flysystem\AwsS3V3\AwsS3V3Adapter as FlysystemAwsS3V3Adapter;
 use League\Flysystem\Filesystem as Flysystem;
 
 /**
- * Serves an S3 disk whose client answers `HeadObject` from the given handler, and records the keys it was asked for.
+ * Serves an S3 disk whose client answers every request from the given handler, and records the operation and key of
+ * each request.
  *
- * @param array<int, string> $requestedKeys
+ * @param array<int, array{string, string}> $requests
  */
-function sqsOverflowStorageOnS3(Closure $headObject, array &$requestedKeys = []): SqsOverflowStorage
+function sqsOverflowStorageOnS3(Closure $respond, array &$requests = []): SqsOverflowStorage
 {
     $handler = new MockHandler();
-    $handler->append(function (CommandInterface $command) use ($headObject, &$requestedKeys): mixed {
-        $requestedKeys[] = $command['Key'];
 
-        return $headObject($command);
-    });
+    // One answer per request: at most a `PutObject` and a `HeadObject` per test.
+    foreach (range(1, 2) as $request) {
+        $handler->append(function (CommandInterface $command) use ($respond, &$requests): mixed {
+            $requests[] = [$command->getName(), $command['Key']];
+
+            return $respond($command);
+        });
+    }
 
     // The SDK retries timeouts and throttling itself; with retries off, the handler's answer is the final one.
     $client = new S3Client(['region' => 'us-east-1', 'version' => 'latest', 'credentials' => false, 'retries' => 0, 'handler' => $handler]);
@@ -151,14 +156,17 @@ describe('isMissing', function () {
         expect($storage->isMissing(null, 'laravel:sqs-payloads:probe'))->toBeFalse();
     });
 
-    it('looks up the payload object under the S3 root', function () {
-        $requestedKeys = [];
+    it('checks the same S3 object the payload was written to', function () {
+        $requests = [];
 
-        $storage = sqsOverflowStorageOnS3(fn (): Result => new Result([]), $requestedKeys);
+        $storage = sqsOverflowStorageOnS3(fn (): Result => new Result([]), $requests);
+
+        $storage->store(null)->put('laravel:sqs-payloads:probe', '{"uuid":"probe"}');
 
         expect($storage->isMissing(null, 'laravel:sqs-payloads:probe'))->toBeFalse()
-            ->and($requestedKeys)->toHaveCount(1)
-            ->and($requestedKeys[0])->toStartWith('tenant-root/sqs-overflow/');
+            ->and(array_column($requests, 0))->toBe(['PutObject', 'HeadObject'])
+            ->and($requests[1][1])->toBe($requests[0][1])
+            ->and($requests[1][1])->toStartWith('tenant-root/sqs-overflow/');
     });
 
     it('confirms a payload is missing only when S3 reports it not found', function () {

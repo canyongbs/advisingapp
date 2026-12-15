@@ -407,6 +407,14 @@ it('keeps a daemon worker running when a popped message has no readable payload'
         public function sleep($seconds): void {}
     };
 
+    // The daemon installs process-wide signal handlers, so the ones in place before it are put back afterwards.
+    $previousAsyncSignals = pcntl_async_signals();
+    $previousSignalHandlers = [];
+
+    foreach ([SIGALRM, SIGQUIT, SIGTERM, SIGINT, SIGUSR2, SIGCONT] as $signal) {
+        $previousSignalHandlers[$signal] = pcntl_signal_get_handler($signal);
+    }
+
     try {
         // With async signals the worker reads the job's timeout from its body before running it, outside its job
         // exception handling.
@@ -414,11 +422,11 @@ it('keeps a daemon worker running when a popped message has no readable payload'
     } finally {
         pcntl_alarm(0);
 
-        foreach ([SIGALRM, SIGQUIT, SIGTERM, SIGINT, SIGUSR2, SIGCONT] as $signal) {
-            pcntl_signal($signal, SIG_DFL);
+        foreach ($previousSignalHandlers as $signal => $handler) {
+            pcntl_signal($signal, $handler);
         }
 
-        pcntl_async_signals(false);
+        pcntl_async_signals($previousAsyncSignals);
     }
 
     expect($status)->toBe(Worker::EXIT_SUCCESS);
