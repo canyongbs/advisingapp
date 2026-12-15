@@ -36,9 +36,49 @@
 
 use App\Models\Tenant;
 use App\Queue\SqsOverflowStorage;
+use Aws\CommandInterface;
+use Aws\MockHandler;
+use Aws\Result;
+use Aws\S3\Exception\S3Exception;
+use Aws\S3\S3Client;
+use GuzzleHttp\Psr7\Response;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use League\Flysystem\AwsS3V3\AwsS3V3Adapter as FlysystemAwsS3V3Adapter;
+use League\Flysystem\Filesystem as Flysystem;
+
+/**
+ * Serves an S3 disk whose client answers `HeadObject` from the given handler, and records the keys it was asked for.
+ *
+ * @param array<int, string> $requestedKeys
+ */
+function sqsOverflowStorageOnS3(Closure $headObject, array &$requestedKeys = []): SqsOverflowStorage
+{
+    $handler = new MockHandler();
+    $handler->append(function (CommandInterface $command) use ($headObject, &$requestedKeys): mixed {
+        $requestedKeys[] = $command['Key'];
+
+        return $headObject($command);
+    });
+
+    // The SDK retries timeouts and throttling itself; with retries off, the handler's answer is the final one.
+    $client = new S3Client(['region' => 'us-east-1', 'version' => 'latest', 'credentials' => false, 'retries' => 0, 'handler' => $handler]);
+    $adapter = new FlysystemAwsS3V3Adapter($client, 'overflow-bucket', 'tenant-root');
+
+    $disk = new AwsS3V3Adapter(new Flysystem($adapter), $adapter, ['bucket' => 'overflow-bucket', 'root' => 'tenant-root'], $client);
+
+    return new class ($disk) extends SqsOverflowStorage {
+        public function __construct(private Filesystem $s3Disk) {}
+
+        public function disk(?string $tenantId): Filesystem
+        {
+            return $this->s3Disk;
+        }
+    };
+}
 
 it('uses the landlord S3 root without a tenant', function () {
     $disk = app(SqsOverflowStorage::class)->disk(null);
@@ -92,4 +132,48 @@ it('has no disk or payloads for a tenant that no longer exists', function () {
 
     expect(app(SqsOverflowStorage::class)->disk($missingTenantId))->toBeNull()
         ->and(app(SqsOverflowStorage::class)->store($missingTenantId)->get('laravel:sqs-payloads:probe'))->toBeNull();
+});
+
+describe('isMissing', function () {
+    it('confirms a payload is missing when its tenant no longer exists', function () {
+        expect(app(SqsOverflowStorage::class)->isMissing((string) Str::uuid(), 'laravel:sqs-payloads:probe'))->toBeTrue();
+    });
+
+    it('checks for the payload file on a non-S3 disk', function () {
+        Storage::fake('sqs-overflow');
+
+        $storage = app(SqsOverflowStorage::class);
+
+        expect($storage->isMissing(null, 'laravel:sqs-payloads:probe'))->toBeTrue();
+
+        $storage->store(null)->put('laravel:sqs-payloads:probe', '{"uuid":"probe"}');
+
+        expect($storage->isMissing(null, 'laravel:sqs-payloads:probe'))->toBeFalse();
+    });
+
+    it('looks up the payload object under the S3 root', function () {
+        $requestedKeys = [];
+
+        $storage = sqsOverflowStorageOnS3(fn (): Result => new Result([]), $requestedKeys);
+
+        expect($storage->isMissing(null, 'laravel:sqs-payloads:probe'))->toBeFalse()
+            ->and($requestedKeys)->toHaveCount(1)
+            ->and($requestedKeys[0])->toStartWith('tenant-root/sqs-overflow/');
+    });
+
+    it('confirms a payload is missing only when S3 reports it not found', function () {
+        $storage = sqsOverflowStorageOnS3(fn (CommandInterface $command): S3Exception => new S3Exception('Not Found', $command, ['response' => new Response(404)]));
+
+        expect($storage->isMissing(null, 'laravel:sqs-payloads:probe'))->toBeTrue();
+    });
+
+    it('throws instead of answering when S3 cannot be checked', function (Closure $failure) {
+        $storage = sqsOverflowStorageOnS3($failure);
+
+        expect(fn (): bool => $storage->isMissing(null, 'laravel:sqs-payloads:probe'))->toThrow(S3Exception::class);
+    })->with([
+        'connection timeout' => [fn (CommandInterface $command): S3Exception => new S3Exception('Connection timed out', $command, ['connection_error' => true])],
+        'throttling' => [fn (CommandInterface $command): S3Exception => new S3Exception('Slow Down', $command, ['response' => new Response(503)])],
+        'access denied' => [fn (CommandInterface $command): S3Exception => new S3Exception('Forbidden', $command, ['response' => new Response(403)])],
+    ]);
 });
