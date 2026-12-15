@@ -64,14 +64,21 @@ class LicenseData extends Data
     {
         $addons = $properties['addons'] ?? null;
 
-        if (! is_array($addons) || array_key_exists('studentManagement', $addons) || array_key_exists('student_management', $addons)) {
+        if (! is_array($addons)) {
             return $properties;
         }
 
-        $limits = $properties['limits'] ?? null;
-        $seats = is_array($limits) ? ($limits['retentionCrmSeats'] ?? $limits['retention_crm_seats'] ?? 0) : 0;
+        $limits = is_array($properties['limits'] ?? null) ? $properties['limits'] : [];
 
-        $properties['addons']['studentManagement'] = (int) $seats > 0;
+        // TODO: Cleanup Task (student-management): remove the studentManagement branch of this method once every license source sends the studentManagement addon.
+        if (! array_key_exists('studentManagement', $addons) && ! array_key_exists('student_management', $addons)) {
+            $properties['addons']['studentManagement'] = (int) ($limits['retentionCrmSeats'] ?? $limits['retention_crm_seats'] ?? 0) > 0;
+        }
+
+        // TODO: Cleanup Task (prospect-management): remove the prospectManagement branch of this method, and delete the method once the student branch is gone, once every license source sends the prospectManagement addon.
+        if (! array_key_exists('prospectManagement', $addons) && ! array_key_exists('prospect_management', $addons)) {
+            $properties['addons']['prospectManagement'] = (int) ($limits['recruitmentCrmSeats'] ?? $limits['recruitment_crm_seats'] ?? 0) > 0;
+        }
 
         return $properties;
     }

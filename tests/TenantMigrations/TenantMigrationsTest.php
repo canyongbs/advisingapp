@@ -57,6 +57,8 @@ use Illuminate\Support\Str;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
+use function Tests\readLicenseSettingsPayload;
+use function Tests\storeLicenseSettingsPayload;
 
 // Add tests for migration files here
 
@@ -459,22 +461,14 @@ describe('2026_12_14_153235_tmp_backfill_student_management_addon', function ():
     $migrationName = '2026_12_14_153235_tmp_backfill_student_management_addon';
     $path = 'database/migrations/2026_12_14_153235_tmp_backfill_student_management_addon.php';
 
-    $store = fn (mixed $data) => DB::table('settings')
-        ->where(['group' => 'license', 'name' => 'data'])
-        ->update(['payload' => json_encode(encrypt($data))]);
-
-    $read = fn () => decrypt(json_decode(DB::table('settings')
-        ->where(['group' => 'license', 'name' => 'data'])
-        ->value('payload')));
-
-    it('sets studentManagement from retention seats', function () use ($migrationName, $path, $store, $read): void {
-        isolatedMigration($migrationName, function () use ($path, $store, $read): void {
+    it('sets studentManagement from retention seats', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
             foreach ([0 => false, 5 => true] as $seats => $expected) {
-                $store(['addons' => ['onlineForms' => true], 'limits' => ['retentionCrmSeats' => $seats]]);
+                storeLicenseSettingsPayload(['addons' => ['onlineForms' => true], 'limits' => ['retentionCrmSeats' => $seats]]);
 
                 expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
 
-                $data = $read();
+                $data = readLicenseSettingsPayload();
 
                 expect($data['addons']['studentManagement'])->toBe($expected)
                     ->and($data['addons']['onlineForms'])->toBeTrue();
@@ -484,9 +478,9 @@ describe('2026_12_14_153235_tmp_backfill_student_management_addon', function ():
         });
     });
 
-    it('reads seats from the original snake_case shape', function () use ($migrationName, $path, $store, $read): void {
-        isolatedMigration($migrationName, function () use ($path, $store, $read): void {
-            $store([
+    it('reads seats from the original snake_case shape', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            storeLicenseSettingsPayload([
                 'updated_at' => now()->toIso8601String(),
                 'subscription' => ['client_name' => null, 'partner_name' => null, 'start_date' => null, 'end_date' => null],
                 'addons' => ['online_forms' => true],
@@ -495,54 +489,54 @@ describe('2026_12_14_153235_tmp_backfill_student_management_addon', function ():
 
             expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
 
-            expect($read()['addons']['studentManagement'])->toBeTrue()
+            expect(readLicenseSettingsPayload()['addons']['studentManagement'])->toBeTrue()
                 ->and(app(LicenseSettings::class)->data->addons->studentManagement)->toBeTrue();
         });
     });
 
-    it('leaves an existing studentManagement value', function () use ($migrationName, $path, $store, $read): void {
-        isolatedMigration($migrationName, function () use ($path, $store, $read): void {
-            $store(['addons' => ['studentManagement' => false], 'limits' => ['retentionCrmSeats' => 5]]);
+    it('leaves an existing studentManagement value', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            storeLicenseSettingsPayload(['addons' => ['studentManagement' => false], 'limits' => ['retentionCrmSeats' => 5]]);
 
             expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
 
-            expect($read()['addons']['studentManagement'])->toBeFalse();
+            expect(readLicenseSettingsPayload()['addons']['studentManagement'])->toBeFalse();
         });
     });
 
-    it('leaves an existing snake_case student_management value', function () use ($migrationName, $path, $store, $read): void {
-        isolatedMigration($migrationName, function () use ($path, $store, $read): void {
-            $store(['addons' => ['student_management' => false], 'limits' => ['retention_crm_seats' => 5]]);
+    it('leaves an existing snake_case student_management value', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            storeLicenseSettingsPayload(['addons' => ['student_management' => false], 'limits' => ['retention_crm_seats' => 5]]);
 
             expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
 
-            expect($read()['addons'])->toBe(['student_management' => false]);
+            expect(readLicenseSettingsPayload()['addons'])->toBe(['student_management' => false]);
         });
     });
 
-    it('is a no-op on the second run', function () use ($migrationName, $path, $store, $read): void {
-        isolatedMigration($migrationName, function () use ($path, $store, $read): void {
-            $store(['addons' => ['onlineForms' => true], 'limits' => ['retentionCrmSeats' => 5]]);
+    it('is a no-op on the second run', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            storeLicenseSettingsPayload(['addons' => ['onlineForms' => true], 'limits' => ['retentionCrmSeats' => 5]]);
 
             Artisan::call('migrate', ['--path' => $path]);
 
-            $afterFirst = $read();
+            $afterFirst = readLicenseSettingsPayload();
 
             DB::table('migrations')->where('migration', 'like', '%tmp_backfill_student_management_addon')->delete();
 
             Artisan::call('migrate', ['--path' => $path]);
 
-            expect($read())->toBe($afterFirst);
+            expect(readLicenseSettingsPayload())->toBe($afterFirst);
         });
     });
 
-    it('tolerates a payload without addons or limits', function () use ($migrationName, $path, $store, $read): void {
-        isolatedMigration($migrationName, function () use ($path, $store, $read): void {
-            $store(['updatedAt' => now()->toIso8601String()]);
+    it('tolerates a payload without addons or limits', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            storeLicenseSettingsPayload(['updatedAt' => now()->toIso8601String()]);
 
             expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
 
-            expect($read()['addons']['studentManagement'])->toBeFalse();
+            expect(readLicenseSettingsPayload()['addons']['studentManagement'])->toBeFalse();
         });
     });
 
@@ -558,17 +552,156 @@ describe('2026_12_14_153235_tmp_backfill_student_management_addon', function ():
         });
     });
 
-    it('down removes the key', function () use ($migrationName, $path, $store, $read): void {
-        isolatedMigration($migrationName, function () use ($path, $store, $read): void {
-            $store(['addons' => ['onlineForms' => true], 'limits' => ['retentionCrmSeats' => 5]]);
+    it('down removes the key', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            storeLicenseSettingsPayload(['addons' => ['onlineForms' => true], 'limits' => ['retentionCrmSeats' => 5]]);
 
             Artisan::call('migrate', ['--path' => $path]);
 
-            expect($read()['addons'])->toHaveKey('studentManagement');
+            expect(readLicenseSettingsPayload()['addons'])->toHaveKey('studentManagement');
 
             expect(Artisan::call('migrate:rollback', ['--path' => $path]))->toBe(Command::SUCCESS);
 
-            expect($read()['addons'])->toBe(['onlineForms' => true]);
+            expect(readLicenseSettingsPayload()['addons'])->toBe(['onlineForms' => true]);
+        });
+    });
+});
+
+describe('2026_12_14_210356_tmp_backfill_prospect_management_addon', function (): void {
+    $migrationName = '2026_12_14_210356_tmp_backfill_prospect_management_addon';
+    $path = 'database/migrations/2026_12_14_210356_tmp_backfill_prospect_management_addon.php';
+
+    it('sets prospectManagement from recruitment seats', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            foreach ([0 => false, 5 => true] as $seats => $expected) {
+                storeLicenseSettingsPayload(['addons' => ['onlineForms' => true], 'limits' => ['recruitmentCrmSeats' => $seats]]);
+
+                expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
+
+                $data = readLicenseSettingsPayload();
+
+                expect($data['addons']['prospectManagement'])->toBe($expected)
+                    ->and($data['addons']['onlineForms'])->toBeTrue();
+
+                DB::table('migrations')->where('migration', 'like', '%tmp_backfill_prospect_management_addon')->delete();
+            }
+        });
+    });
+
+    it('reads recruitment seats from the original snake_case shape', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            storeLicenseSettingsPayload([
+                'updated_at' => now()->toIso8601String(),
+                'subscription' => ['client_name' => null, 'partner_name' => null, 'start_date' => null, 'end_date' => null],
+                'addons' => ['online_forms' => true],
+                'limits' => ['recruitment_crm_seats' => 5],
+            ]);
+
+            expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
+
+            expect(readLicenseSettingsPayload()['addons']['prospectManagement'])->toBeTrue()
+                ->and(app(LicenseSettings::class)->data->addons->prospectManagement)->toBeTrue();
+        });
+    });
+
+    it('leaves an existing prospectManagement value', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            storeLicenseSettingsPayload(['addons' => ['prospectManagement' => false], 'limits' => ['recruitmentCrmSeats' => 5]]);
+
+            expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
+
+            expect(readLicenseSettingsPayload()['addons']['prospectManagement'])->toBeFalse();
+
+            DB::table('migrations')->where('migration', 'like', '%tmp_backfill_prospect_management_addon')->delete();
+
+            storeLicenseSettingsPayload(['addons' => ['prospect_management' => false], 'limits' => ['recruitment_crm_seats' => 5]]);
+
+            expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
+
+            expect(readLicenseSettingsPayload()['addons'])->toBe(['prospect_management' => false]);
+        });
+    });
+
+    it('keeps studentManagement while adding prospectManagement', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            $rows = [
+                ['studentManagement', ['addons' => ['studentManagement' => false], 'limits' => ['recruitmentCrmSeats' => 5]]],
+                ['student_management', ['addons' => ['student_management' => false], 'limits' => ['recruitment_crm_seats' => 5]]],
+            ];
+
+            foreach ($rows as [$studentKey, $payload]) {
+                storeLicenseSettingsPayload($payload);
+
+                expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
+
+                $addons = readLicenseSettingsPayload()['addons'];
+
+                expect($addons[$studentKey])->toBeFalse()
+                    ->and($addons)->not->toHaveKey($studentKey === 'student_management' ? 'studentManagement' : 'student_management')
+                    ->and($addons['prospectManagement'])->toBeTrue();
+
+                DB::table('migrations')->where('migration', 'like', '%tmp_backfill_prospect_management_addon')->delete();
+            }
+        });
+    });
+
+    it('is a no-op on the second run', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            storeLicenseSettingsPayload(['addons' => ['onlineForms' => true], 'limits' => ['recruitmentCrmSeats' => 5]]);
+
+            Artisan::call('migrate', ['--path' => $path]);
+
+            $afterFirst = readLicenseSettingsPayload();
+
+            DB::table('migrations')->where('migration', 'like', '%tmp_backfill_prospect_management_addon')->delete();
+
+            Artisan::call('migrate', ['--path' => $path]);
+
+            expect(readLicenseSettingsPayload())->toBe($afterFirst);
+        });
+    });
+
+    it('tolerates a payload without addons or limits', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            storeLicenseSettingsPayload(['updatedAt' => now()->toIso8601String()]);
+
+            expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
+
+            expect(readLicenseSettingsPayload()['addons']['prospectManagement'])->toBeFalse();
+        });
+    });
+
+    it('leaves a null license.data untouched', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            DB::table('settings')
+                ->where(['group' => 'license', 'name' => 'data'])
+                ->update(['payload' => json_encode(null)]);
+
+            expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
+
+            expect(DB::table('settings')->where(['group' => 'license', 'name' => 'data'])->value('payload'))->toBe('null');
+        });
+    });
+
+    it('down removes only prospectManagement', function () use ($migrationName, $path): void {
+        isolatedMigration($migrationName, function () use ($path): void {
+            storeLicenseSettingsPayload(['addons' => ['onlineForms' => true, 'studentManagement' => true], 'limits' => ['recruitmentCrmSeats' => 5]]);
+
+            Artisan::call('migrate', ['--path' => $path]);
+
+            expect(readLicenseSettingsPayload()['addons'])->toHaveKey('prospectManagement');
+
+            expect(Artisan::call('migrate:rollback', ['--path' => $path]))->toBe(Command::SUCCESS);
+
+            expect(readLicenseSettingsPayload()['addons'])->toBe(['onlineForms' => true, 'studentManagement' => true]);
+
+            storeLicenseSettingsPayload(['addons' => ['prospect_management' => true, 'student_management' => true, 'online_forms' => true]]);
+
+            Artisan::call('migrate', ['--path' => $path]);
+
+            expect(Artisan::call('migrate:rollback', ['--path' => $path]))->toBe(Command::SUCCESS);
+
+            expect(readLicenseSettingsPayload()['addons'])->toBe(['student_management' => true, 'online_forms' => true]);
         });
     });
 });

@@ -38,6 +38,7 @@ use App\Enums\Feature;
 use Illuminate\Support\Facades\Gate;
 
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setProspectManagementEnabled;
 use function Tests\setStudentManagementEnabled;
 
 describe('permission groups', function () {
@@ -91,5 +92,17 @@ describe('student management gate', function () {
         setStudentManagementEnabled(false);
 
         expect(Gate::check('feature-student-management'))->toBeFalse();
+    });
+});
+
+describe('prospect management gate', function (): void {
+    it('is allowed by default', function (): void {
+        expect(Gate::check('feature-prospect-management'))->toBeTrue();
+    });
+
+    it('follows the stored addon', function (): void {
+        setProspectManagementEnabled(false);
+
+        expect(Gate::check('feature-prospect-management'))->toBeFalse();
     });
 });

@@ -81,8 +81,47 @@ it('keeps studentManagement as provided', function (bool $snake, bool $provided,
     'snake true, 0 seats' => [true, true, 0],
 ]);
 
-it('leaves an existing LicenseData instance unchanged', function () use ($licenseDataPayload): void {
-    $license = LicenseData::from($licenseDataPayload(false, ['retentionCrmSeats' => 5], ['studentManagement' => false]));
+it('resolves prospectManagement from recruitment seats when the key is missing', function (bool $snake, ?int $seats, bool $expected) use ($licenseDataPayload): void {
+    $limits = $seats === null ? [] : [$snake ? 'recruitment_crm_seats' : 'recruitmentCrmSeats' => $seats];
+    $addons = [$snake ? 'online_forms' : 'onlineForms' => true];
 
-    expect(LicenseData::from($license)->addons->studentManagement)->toBeFalse();
+    expect(LicenseData::from($licenseDataPayload($snake, $limits, $addons))->addons->prospectManagement)->toBe($expected);
+})->with([
+    'camel, 0 seats' => [false, 0, false],
+    'camel, 5 seats' => [false, 5, true],
+    'snake, 0 seats' => [true, 0, false],
+    'snake, 5 seats' => [true, 5, true],
+    'no seats' => [false, null, false],
+]);
+
+it('keeps prospectManagement as provided', function (bool $snake, bool $provided, int $seats) use ($licenseDataPayload): void {
+    $limits = [$snake ? 'recruitment_crm_seats' : 'recruitmentCrmSeats' => $seats];
+    $addons = [$snake ? 'prospect_management' : 'prospectManagement' => $provided];
+
+    expect(LicenseData::from($licenseDataPayload($snake, $limits, $addons))->addons->prospectManagement)->toBe($provided);
+})->with([
+    'camel false, 5 seats' => [false, false, 5],
+    'camel true, 0 seats' => [false, true, 0],
+    'snake false, 5 seats' => [true, false, 5],
+    'snake true, 0 seats' => [true, true, 0],
+]);
+
+it('resolves each addon independently', function (bool $snake, array $limits, array $addons, bool $expectedStudent, bool $expectedProspect) use ($licenseDataPayload): void {
+    $license = LicenseData::from($licenseDataPayload($snake, $limits, $addons));
+
+    expect($license->addons->studentManagement)->toBe($expectedStudent)
+        ->and($license->addons->prospectManagement)->toBe($expectedProspect);
+})->with([
+    'student present, prospect missing' => [false, ['recruitmentCrmSeats' => 5], ['studentManagement' => false], false, true],
+    'prospect present, student missing' => [false, ['retentionCrmSeats' => 5], ['prospectManagement' => false], true, false],
+    'both missing' => [false, ['retentionCrmSeats' => 0, 'recruitmentCrmSeats' => 5], [], false, true],
+    'snake student present, prospect missing' => [true, ['retention_crm_seats' => 5, 'recruitment_crm_seats' => 5], ['student_management' => false], false, true],
+    'snake student present, no recruitment seats' => [true, ['retention_crm_seats' => 5, 'recruitment_crm_seats' => 0], ['student_management' => true], true, false],
+]);
+
+it('leaves an existing LicenseData instance unchanged', function () use ($licenseDataPayload): void {
+    $license = LicenseData::from($licenseDataPayload(false, ['retentionCrmSeats' => 5, 'recruitmentCrmSeats' => 5], ['studentManagement' => false, 'prospectManagement' => false]));
+
+    expect(LicenseData::from($license)->addons->studentManagement)->toBeFalse()
+        ->and(LicenseData::from($license)->addons->prospectManagement)->toBeFalse();
 });

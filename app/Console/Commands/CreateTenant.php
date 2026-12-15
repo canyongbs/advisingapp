@@ -145,6 +145,7 @@ class CreateTenant extends Command
                     unifiedInbox: true,
                     organizationSupport: true,
                     studentManagement: true,
+                    prospectManagement: true,
                 ),
             ),
         );

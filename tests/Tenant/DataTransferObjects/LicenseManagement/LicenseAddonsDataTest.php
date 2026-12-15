@@ -81,3 +81,9 @@ describe('student management', function (): void {
         expect((new LicenseAddonsData())->studentManagement)->toBeTrue();
     });
 });
+
+describe('prospect management', function (): void {
+    it('defaults prospectManagement to true', function (): void {
+        expect((new LicenseAddonsData())->prospectManagement)->toBeTrue();
+    });
+});
