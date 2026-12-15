@@ -100,8 +100,8 @@ describe('enterprise ai', function (): void {
     });
 });
 
-describe('student management', function () {
-    it('hides Student Management permissions while Student Management is disabled', function () {
+describe('student management', function (): void {
+    it('hides Student Management permissions while Student Management is disabled', function (): void {
         asSuperAdmin();
 
         $systemUser = SystemUser::factory()->create();

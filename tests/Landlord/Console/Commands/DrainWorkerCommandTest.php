@@ -49,7 +49,7 @@ it('drains the worker', function (): void {
         ->assertSuccessful();
 });
 
-it('leaves a drain that is already under way as it is', function () {
+it('leaves a drain that is already under way as it is', function (): void {
     $coordinator = Mockery::mock(WorkerDrainCoordinator::class);
     $coordinator->expects('drainManually')->once()->andReturnFalse();
     app()->instance(WorkerDrainCoordinator::class, $coordinator);

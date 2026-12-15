@@ -146,7 +146,7 @@ describe('drain age', function () use ($directory): void {
     });
 });
 
-describe('drain lock', function () use ($directory) {
+describe('drain lock', function () use ($directory): void {
     /**
      * Whether another process could take the drain lock now, tried through a separate handle, which `flock` treats as
      * a separate holder.
@@ -163,14 +163,14 @@ describe('drain lock', function () use ($directory) {
         }
     };
 
-    it('holds the lock while the callback runs', function () use ($directory, $isLockFree) {
+    it('holds the lock while the callback runs', function () use ($directory, $isLockFree): void {
         $state = new WorkerDrainState($directory);
 
         expect($state->whileLocked(fn (): bool => $isLockFree()))->toBeFalse()
             ->and($isLockFree())->toBeTrue();
     });
 
-    it('holds the lock through a lock file it cannot write to', function () use ($directory, $isLockFree) {
+    it('holds the lock through a lock file it cannot write to', function () use ($directory, $isLockFree): void {
         // As when `ecs:worker-drain` created the file as root under ECS Exec and it has not been given to the app user.
         touch($directory . '/' . WorkerDrainState::LOCK_FILENAME);
         chmod($directory . '/' . WorkerDrainState::LOCK_FILENAME, 0444);
@@ -180,7 +180,7 @@ describe('drain lock', function () use ($directory) {
         expect($state->whileLocked(fn (): bool => $isLockFree()))->toBeFalse();
     });
 
-    it('throws instead of running the callback unlocked when the lock cannot be opened', function () use ($directory) {
+    it('throws instead of running the callback unlocked when the lock cannot be opened', function () use ($directory): void {
         $state = new WorkerDrainState($directory . '/missing');
 
         $hasRun = false;

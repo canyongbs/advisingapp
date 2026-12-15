@@ -114,7 +114,7 @@ describe('importers and exporters', function (): void {
     });
 });
 
-describe('student management gate', function () {
+describe('student management gate', function (): void {
     it('is allowed by default', function (): void {
         expect(Gate::check('feature-student-management'))->toBeTrue();
     });

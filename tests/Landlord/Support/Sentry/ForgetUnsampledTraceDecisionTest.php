@@ -65,7 +65,7 @@ it('lets a job queued under an unsampled request get its own sampling decision',
         ->and((string) $context->getTraceId())->toBe($traceId);
 });
 
-it('samples jobs queued under unsampled requests at their own rate', function () use ($traceId, $spanId) {
+it('samples jobs queued under unsampled requests at their own rate', function () use ($traceId, $spanId): void {
     $hub = new Hub(ClientBuilder::create(['traces_sampler' => fn (): float => 0.5])->getClient());
 
     // An unsampled request at a 5% rate always carries a sample_rand of at least 0.05, which would never pass a lower job rate.
