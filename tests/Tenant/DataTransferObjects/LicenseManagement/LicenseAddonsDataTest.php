@@ -76,6 +76,7 @@ describe('organization support', function (): void {
 });
 
 describe('student management', function (): void {
+    // TODO: Cleanup Task (student-management): remove this test when the default changes to false.
     it('defaults studentManagement to true', function (): void {
         expect((new LicenseAddonsData())->studentManagement)->toBeTrue();
     });

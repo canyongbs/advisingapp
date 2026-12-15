@@ -52,13 +52,16 @@ class LicenseData extends Data
     ) {}
 
     /**
+     * Derives `studentManagement` from the Retention CRM seats when a payload omits it.
+     *
+     * TODO: Cleanup Task (student-management): remove this entire method once every license source sends the studentManagement addon.
+     *
      * @param array<string, mixed> $properties
      *
      * @return array<string, mixed>
      */
     public static function prepareForPipeline(array $properties): array
     {
-        // TODO: Cleanup Task (student-management): remove this method once every license source sends the studentManagement addon.
         $addons = $properties['addons'] ?? null;
 
         if (! is_array($addons) || array_key_exists('studentManagement', $addons) || array_key_exists('student_management', $addons)) {
