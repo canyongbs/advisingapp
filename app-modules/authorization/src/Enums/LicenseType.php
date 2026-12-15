@@ -81,7 +81,7 @@ enum LicenseType: string implements HasLabel
         return match ($this) {
             LicenseType::ConversationalAi => Gate::check(Feature::EnterpriseAi->getGateName()),
             LicenseType::RetentionCrm => Gate::check(Feature::StudentManagement->getGateName()),
-            LicenseType::RecruitmentCrm => true,
+            LicenseType::RecruitmentCrm => Gate::check(Feature::ProspectManagement->getGateName()),
         };
     }
 

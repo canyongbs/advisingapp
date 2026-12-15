@@ -34,6 +34,12 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Group\Importers\ProspectGroupSubjectImporter;
+use AdvisingApp\Organization\Filament\Exports\OrganizationExporter;
+use AdvisingApp\Organization\Filament\Imports\OrganizationImporter;
+use AdvisingApp\Prospect\Imports\ProspectImporter;
+use AdvisingApp\Report\Filament\Exports\MostRecentProspectsExporter;
+use AdvisingApp\Report\Filament\Exports\ProspectExporter;
 use App\Enums\Feature;
 use Illuminate\Support\Facades\Gate;
 
@@ -60,6 +66,15 @@ describe('permission groups', function () {
         expect(Feature::StudentManagement->getPermissionGroupNames())->toEqualCanonicalizing(['Student', 'Enrollment', 'Program', 'Hold', 'SIS Data Pipeline', 'Record Sync'])
             ->and(Feature::getDisabledPermissionGroupNames())->toContain(...Feature::StudentManagement->getPermissionGroupNames());
     });
+
+    it('reports the Prospect Management permission groups as disabled only while Prospect Management is disabled', function (): void {
+        expect(array_intersect(Feature::getDisabledPermissionGroupNames(), Feature::ProspectManagement->getPermissionGroupNames()))->toBeEmpty();
+
+        setProspectManagementEnabled(false);
+
+        expect(Feature::ProspectManagement->getPermissionGroupNames())->toEqualCanonicalizing(['Prospect', 'Organization'])
+            ->and(Feature::getDisabledPermissionGroupNames())->toContain(...Feature::ProspectManagement->getPermissionGroupNames());
+    });
 });
 
 describe('importers and exporters', function () {
@@ -80,6 +95,22 @@ describe('importers and exporters', function () {
 
         expect(Feature::StudentManagement->getImporterAndExporterClasses())->toHaveCount(15)
             ->and(Feature::getDisabledImporterAndExporterClasses())->toContain(...Feature::StudentManagement->getImporterAndExporterClasses());
+    });
+
+    it('reports the prospect importers and exporters as disabled only while Prospect Management is disabled', function (): void {
+        expect(array_intersect(Feature::getDisabledImporterAndExporterClasses(), Feature::ProspectManagement->getImporterAndExporterClasses()))->toBeEmpty();
+
+        setProspectManagementEnabled(false);
+
+        expect(Feature::ProspectManagement->getImporterAndExporterClasses())->toEqualCanonicalizing([
+            ProspectImporter::class,
+            ProspectGroupSubjectImporter::class,
+            ProspectExporter::class,
+            MostRecentProspectsExporter::class,
+            OrganizationImporter::class,
+            OrganizationExporter::class,
+        ])
+            ->and(Feature::getDisabledImporterAndExporterClasses())->toContain(...Feature::ProspectManagement->getImporterAndExporterClasses());
     });
 });
 

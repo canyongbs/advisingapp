@@ -36,6 +36,8 @@
 
 use AdvisingApp\Ai\Filament\Exports\AssistantUtilizationExporter;
 use AdvisingApp\Ai\Filament\Imports\EmployeeAdvisorQuestionImporter;
+use AdvisingApp\Organization\Filament\Imports\OrganizationImporter;
+use AdvisingApp\Report\Filament\Exports\ProspectExporter;
 use AdvisingApp\Report\Filament\Exports\StudentExporter;
 use AdvisingApp\Report\Filament\Exports\UserExporter;
 use AdvisingApp\StudentDataModel\Filament\Imports\StudentImporter;
@@ -55,6 +57,7 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setProspectManagementEnabled;
 use function Tests\setStudentManagementEnabled;
 
 // Access Control Tests
@@ -583,6 +586,39 @@ describe('student management', function (): void {
         Livewire::test(ImportsTable::class)->assertCanSeeTableRecords([$import]);
 
         setStudentManagementEnabled(false);
+
+        Livewire::test(ExportsTable::class)->assertCanNotSeeTableRecords([$export]);
+        Livewire::test(ImportsTable::class)->assertCanNotSeeTableRecords([$import]);
+    });
+});
+
+describe('prospect management', function (): void {
+    it('hides prospect and organization exports and imports from the tables while Prospect Management is disabled', function (): void {
+        $user = User::factory()->create();
+        $user->givePermissionTo('export_hub.view-any');
+
+        actingAs($user);
+
+        $export = new Export();
+        $export->user()->associate($user);
+        $export->file_name = 'test-export.csv';
+        $export->file_disk = 's3';
+        $export->exporter = ProspectExporter::class;
+        $export->total_rows = 200;
+        $export->save();
+
+        $import = new Import();
+        $import->user()->associate($user);
+        $import->file_name = 'test-import.csv';
+        $import->file_path = '/tmp/test-import.csv';
+        $import->importer = OrganizationImporter::class;
+        $import->total_rows = 100;
+        $import->save();
+
+        Livewire::test(ExportsTable::class)->assertCanSeeTableRecords([$export]);
+        Livewire::test(ImportsTable::class)->assertCanSeeTableRecords([$import]);
+
+        setProspectManagementEnabled(false);
 
         Livewire::test(ExportsTable::class)->assertCanNotSeeTableRecords([$export]);
         Livewire::test(ImportsTable::class)->assertCanNotSeeTableRecords([$import]);

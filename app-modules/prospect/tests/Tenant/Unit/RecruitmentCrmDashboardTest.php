@@ -53,6 +53,8 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Tests\asSuperAdmin;
+use function Tests\setProspectManagementEnabled;
 
 it('renders all prospects correctly in the recruitment dashboard for the All tab', function (): void {
     $allProspects = Prospect::factory()->has(
@@ -202,4 +204,16 @@ it('grants access to a user belonging to a department that has been granted acce
     ]);
 
     get(RecruitmentCrmDashboard::getUrl())->assertSuccessful();
+});
+
+describe('authorization', function (): void {
+    it('denies access to the dashboard while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        get(RecruitmentCrmDashboard::getUrl())->assertSuccessful();
+
+        setProspectManagementEnabled(false);
+
+        get(RecruitmentCrmDashboard::getUrl())->assertForbidden();
+    });
 });

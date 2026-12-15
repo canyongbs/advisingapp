@@ -39,6 +39,7 @@ use App\Settings\LicenseSettings;
 use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
+use function Tests\setProspectManagementEnabled;
 use function Tests\setStudentManagementEnabled;
 
 beforeEach(function () {
@@ -115,5 +116,59 @@ describe('student management', function (): void {
 
         expect($licenseSettings->data->addons->studentManagement)->toBeFalse()
             ->and($licenseSettings->data->limits->retentionCrmSeats)->toBe(42);
+    });
+});
+
+describe('prospect management', function (): void {
+    it('shows the Prospect Management toggle with the stored value', function (): void {
+        setProspectManagementEnabled(false);
+
+        Livewire::test(ManageLicenseSettings::class)
+            ->assertFormFieldVisible('data.addons.prospectManagement')
+            ->assertFormSet(['data.addons.prospectManagement' => false])
+            ->fillForm(['data.addons.prospectManagement' => true])
+            ->assertFormSet(['data.addons.prospectManagement' => true]);
+    });
+
+    it('shows the Recruitment seats only while Prospect Management is enabled', function (): void {
+        Livewire::test(ManageLicenseSettings::class)
+            ->fillForm(['data.addons.prospectManagement' => true])
+            ->assertFormFieldVisible('data.limits.recruitmentCrmSeats')
+            ->fillForm(['data.addons.prospectManagement' => false])
+            ->assertFormFieldHidden('data.limits.recruitmentCrmSeats')
+            ->fillForm(['data.addons.prospectManagement' => true])
+            ->assertFormFieldVisible('data.limits.recruitmentCrmSeats');
+    });
+
+    it('keeps the Recruitment seats when saved while Prospect Management is disabled', function (): void {
+        $licenseSettings = app(LicenseSettings::class);
+        $licenseSettings->data->limits->recruitmentCrmSeats = 42;
+        $licenseSettings->save();
+
+        Livewire::test(ManageLicenseSettings::class)
+            ->fillForm(['data.addons.prospectManagement' => false])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $licenseSettings->refresh();
+
+        expect($licenseSettings->data->addons->prospectManagement)->toBeFalse()
+            ->and($licenseSettings->data->limits->recruitmentCrmSeats)->toBe(42);
+    });
+
+    it('keeps the entered Recruitment seats when saved while Prospect Management is enabled', function (): void {
+        Livewire::test(ManageLicenseSettings::class)
+            ->fillForm([
+                'data.addons.prospectManagement' => true,
+                'data.limits.recruitmentCrmSeats' => 17,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $licenseSettings = app(LicenseSettings::class);
+        $licenseSettings->refresh();
+
+        expect($licenseSettings->data->addons->prospectManagement)->toBeTrue()
+            ->and($licenseSettings->data->limits->recruitmentCrmSeats)->toBe(17);
     });
 });

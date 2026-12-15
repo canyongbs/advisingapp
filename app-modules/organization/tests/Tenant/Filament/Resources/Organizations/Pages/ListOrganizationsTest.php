@@ -51,6 +51,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
 use function Tests\setOrganizationSupportEnabled;
+use function Tests\setProspectManagementEnabled;
 
 beforeEach(function (): void {
     asSuperAdmin();
@@ -154,6 +155,16 @@ describe('authorization', function (): void {
         actingAs($user)
             ->get(OrganizationResource::getUrl('index'))
             ->assertForbidden();
+    });
+
+    it('denies access to the list page while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        get(OrganizationResource::getUrl('index'))->assertSuccessful();
+
+        setProspectManagementEnabled(false);
+
+        get(OrganizationResource::getUrl('index'))->assertForbidden();
     });
 
     it('denies access to the list page when organization support is disabled', function (): void {

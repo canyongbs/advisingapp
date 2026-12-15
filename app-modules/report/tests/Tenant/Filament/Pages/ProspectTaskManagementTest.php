@@ -44,6 +44,8 @@ use App\Models\User;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Tests\asSuperAdmin;
+use function Tests\setProspectManagementEnabled;
 
 it('is gated with proper access control', function (): void {
     $user = User::factory()->create();
@@ -91,4 +93,16 @@ it('grants access to a user belonging to a department that has been granted acce
     ]);
 
     get(ProspectTaskManagement::getUrl())->assertSuccessful();
+});
+
+describe('authorization', function (): void {
+    it('denies access to the report while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        get(ProspectTaskManagement::getUrl())->assertSuccessful();
+
+        setProspectManagementEnabled(false);
+
+        get(ProspectTaskManagement::getUrl())->assertForbidden();
+    });
 });

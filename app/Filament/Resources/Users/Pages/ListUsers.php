@@ -113,7 +113,8 @@ class ListUsers extends ListRecords
                     ->state(fn (User $record): bool => $record->hasLicense(LicenseType::RecruitmentCrm))
                     ->boolean()
                     ->tooltip(fn (bool $state): string => $state ? 'Licensed' : 'Unlicensed')
-                    ->toggleable(),
+                    ->toggleable()
+                    ->visible(fn (): bool => LicenseType::RecruitmentCrm->isEnabled()),
                 TextColumn::make('created_at')
                     ->label('Created At')
                     ->dateTime()

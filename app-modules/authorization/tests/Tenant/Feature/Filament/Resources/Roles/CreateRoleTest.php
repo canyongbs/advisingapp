@@ -47,6 +47,7 @@ use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setProspectManagementEnabled;
 use function Tests\setStudentManagementEnabled;
 
 test('CreateRole does not allow duplicate role names case insensitively within a guard', function (): void {
@@ -289,6 +290,38 @@ describe('student management', function (): void {
         $availablePermissionGroupNames = $getAvailablePermissionGroupNames();
 
         expect(array_intersect($availablePermissionGroupNames, $studentPermissionGroupNames))->toBeEmpty()
+            ->and($availablePermissionGroupNames)->toContain('User', 'Role');
+    });
+});
+
+describe('prospect management', function (): void {
+    it('hides the Prospect Management permission groups while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        $prospectPermissionGroupNames = ['Prospect', 'Organization'];
+
+        $getAvailablePermissionGroupNames = function (): array {
+            $availablePermissionGroupNames = [];
+
+            Livewire::test(CreateRole::class)
+                ->fillForm(['guard_name' => 'web'])
+                ->assertFormFieldExists('permissions', function (PermissionsMatrix $field) use (&$availablePermissionGroupNames): bool {
+                    $availablePermissionGroupNames = array_keys($field->getAvailablePermissions());
+
+                    return true;
+                });
+
+            return $availablePermissionGroupNames;
+        };
+
+        expect(array_values(array_intersect($getAvailablePermissionGroupNames(), $prospectPermissionGroupNames)))
+            ->toEqualCanonicalizing($prospectPermissionGroupNames);
+
+        setProspectManagementEnabled(false);
+
+        $availablePermissionGroupNames = $getAvailablePermissionGroupNames();
+
+        expect(array_intersect($availablePermissionGroupNames, $prospectPermissionGroupNames))->toBeEmpty()
             ->and($availablePermissionGroupNames)->toContain('User', 'Role');
     });
 });

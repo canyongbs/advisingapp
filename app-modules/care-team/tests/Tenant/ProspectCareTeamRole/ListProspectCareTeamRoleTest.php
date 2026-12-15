@@ -44,7 +44,9 @@ use Filament\Actions\DeleteBulkAction;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
+use function Tests\setProspectManagementEnabled;
 
 test('ListProspectCareTeamRole is gated with proper access control', function (): void {
     $user = User::factory()->create();
@@ -120,4 +122,16 @@ test('the delete bulk action is gated by the delete permission', function (): vo
     Livewire::test(ListProspectCareTeamRoles::class)
         ->assertOk()
         ->assertTableBulkActionVisible(DeleteBulkAction::class);
+});
+
+describe('authorization', function (): void {
+    it('denies access to the list page while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        get(ProspectCareTeamRoleResource::getUrl('index'))->assertSuccessful();
+
+        setProspectManagementEnabled(false);
+
+        get(ProspectCareTeamRoleResource::getUrl('index'))->assertForbidden();
+    });
 });
