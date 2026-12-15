@@ -35,8 +35,12 @@
 */
 
 use App\Support\Sentry\ForgetUnsampledTraceDecision;
+use Sentry\ClientBuilder;
 
 use function Sentry\continueTrace;
+
+use Sentry\State\Hub;
+use Sentry\Tracing\TransactionContext;
 
 $traceId = '771a43a4192642f0b136d5159a501700';
 $spanId = '8a3e9c0f5b2d4a1e';
@@ -55,10 +59,30 @@ it('lets a job queued under an unsampled request get its own sampling decision',
 
     expect($changes)->toBe([
         'sentry_trace_parent_data' => "{$traceId}-{$spanId}",
-        'sentry_baggage_data' => "sentry-trace_id={$traceId},sentry-sample_rate=0.05,sentry-sample_rand=0.42",
+        'sentry_baggage_data' => "sentry-trace_id={$traceId},sentry-sample_rate=0.05",
     ])
         ->and($context->getParentSampled())->toBeNull()
         ->and((string) $context->getTraceId())->toBe($traceId);
+});
+
+it('samples jobs queued under unsampled requests at their own rate', function () use ($traceId, $spanId) {
+    $hub = new Hub(ClientBuilder::create(['traces_sampler' => fn (): float => 0.5])->getClient());
+
+    // An unsampled request at a 5% rate always carries a sample_rand of at least 0.05, which would never pass a lower job rate.
+    $payload = [
+        'sentry_trace_parent_data' => "{$traceId}-{$spanId}-0",
+        'sentry_baggage_data' => "sentry-trace_id={$traceId},sentry-sample_rate=0.05,sentry-sampled=false,sentry-sample_rand=0.99",
+    ];
+
+    $sampledJobs = collect(range(1, 100))
+        ->map(function () use ($hub, $payload): ?bool {
+            $changes = (new ForgetUnsampledTraceDecision())('sqs', 'default', $payload);
+
+            return $hub->startTransaction(TransactionContext::fromHeaders($changes['sentry_trace_parent_data'], $changes['sentry_baggage_data']))->getSampled();
+        })
+        ->filter();
+
+    expect($sampledJobs)->not->toBeEmpty();
 });
 
 it('leaves the trace alone when the request was sampled or had not decided', function (string $traceParent) {
