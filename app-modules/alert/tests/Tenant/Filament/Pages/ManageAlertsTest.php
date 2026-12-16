@@ -48,7 +48,6 @@ use AdvisingApp\Group\Enums\GroupModel;
 use AdvisingApp\Group\Enums\GroupType;
 use AdvisingApp\Group\Models\Group;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
-use App\Features\ExcludeUnfinishedCourseEnrollmentsFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use DOMDocument;
@@ -673,13 +672,4 @@ describe('unfinished course enrollments', function (): void {
         'turning it on' => [true],
         'turning it off' => [false],
     ]);
-
-    it('hides excluding unfinished course enrollments when `ExcludeUnfinishedCourseEnrollmentsFeature` is inactive', function () use ($createLowEarnedCreditPercentageAlert): void {
-        ExcludeUnfinishedCourseEnrollmentsFeature::deactivate();
-
-        $alertConfig = $createLowEarnedCreditPercentageAlert(false);
-
-        Livewire::test(ManageAlerts::class)
-            ->assertFormFieldHidden("{$alertConfig->getKey()}.exclude_unfinished_course_enrollments");
-    });
 });
