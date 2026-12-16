@@ -43,8 +43,10 @@ use Illuminate\Support\Str;
  *
  * Sentry skips a job outright when the request that queued it was not sampled, so the low request rate would also
  * hide most jobs queued from the UI, such as imports and AI responses. Dropping the parent's "not sampled" flag keeps
- * the trace ID but leaves the decision to TracesSampler. It must run after Sentry's own payload hook, which it does
- * because application service providers boot after package ones.
+ * the trace ID but leaves the decision to TracesSampler. The parent's random sampling value goes too: an unsampled
+ * request's value is always at or above its own rate, so reusing it would keep the job from ever being sampled at a
+ * lower rate. Without it, Sentry draws a fresh one for the job. It must run after Sentry's own payload hook, which it
+ * does because application service providers boot after package ones.
  */
 class ForgetUnsampledTraceDecision
 {
@@ -53,6 +55,11 @@ class ForgetUnsampledTraceDecision
     private const string BAGGAGE_KEY = 'sentry_baggage_data';
 
     private const string NOT_SAMPLED_SUFFIX = '-0';
+
+    /**
+     * @var list<string>
+     */
+    private const array PARENT_DECISION_BAGGAGE_ENTRIES = ['sentry-sampled=', 'sentry-sample_rand='];
 
     /**
      * @param ?array<string, mixed> $payload
@@ -74,7 +81,7 @@ class ForgetUnsampledTraceDecision
         if (is_string($baggage)) {
             $changes[self::BAGGAGE_KEY] = Str::of($baggage)
                 ->explode(',')
-                ->reject(fn (string $entry): bool => Str::startsWith(Str::trim($entry), 'sentry-sampled='))
+                ->reject(fn (string $entry): bool => Str::startsWith(Str::trim($entry), self::PARENT_DECISION_BAGGAGE_ENTRIES))
                 ->implode(',');
         }
 
