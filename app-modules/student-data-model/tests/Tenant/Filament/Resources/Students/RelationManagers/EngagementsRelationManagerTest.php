@@ -45,7 +45,6 @@ use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Filament\Resources\Students\Pages\ViewStudent;
 use AdvisingApp\StudentDataModel\Filament\Resources\Students\RelationManagers\EngagementsRelationManager;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\EmailAttachmentsFeature;
 use Filament\Actions\Testing\TestAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Filters\SelectFilter;
@@ -249,8 +248,6 @@ it('lists message events newest first, breaking ties by id', function (string $o
 })->with('messages tab owners');
 
 it('displays the email header in the message slide-over', function (string $ownerType, string $pageClass) use ($createMessagesTabOwner, $actingAsUserWithMessagesTabAccess): void {
-    EmailAttachmentsFeature::activate();
-
     Storage::fake('s3');
 
     $owner = $createMessagesTabOwner($ownerType);

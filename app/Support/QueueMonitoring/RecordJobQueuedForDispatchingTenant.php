@@ -34,21 +34,40 @@
 </COPYRIGHT>
 */
 
-use App\Features\EmailAttachmentsFeature;
-use Illuminate\Database\Migrations\Migration;
+namespace App\Support\QueueMonitoring;
+
+use App\Queue\DispatchingTenant;
+use Cbox\LaravelQueueMonitor\Actions\Core\RecordJobQueuedAction;
+use Cbox\LaravelQueueMonitor\Models\JobMonitor;
+use Illuminate\Queue\Events\JobQueued;
 
 /**
- * Activated after the `engagement_sent_attachments` table is created, which campaign and workflow emails read their
- * attachments from once the feature is active.
+ * Records a queued job under the tenant that dispatched it. A job dispatched after commit is only queued once the
+ * transaction commits, when another tenant (or none) may be current, and the monitored row is never re-attributed when
+ * the job is processed. Bound as `queue-monitor.actions.record_job_queued`, because the package's action is final.
  */
-return new class () extends Migration {
-    public function up(): void
-    {
-        EmailAttachmentsFeature::activate();
-    }
+class RecordJobQueuedForDispatchingTenant
+{
+    public function __construct(
+        private RecordJobQueuedAction $recordJobQueued,
+        private DispatchingTenant $dispatchingTenant,
+    ) {}
 
-    public function down(): void
+    public function execute(JobQueued $event): ?JobMonitor
     {
-        EmailAttachmentsFeature::deactivate();
+        $jobMonitor = $this->recordJobQueued->execute($event);
+
+        if ($jobMonitor === null) {
+            return null;
+        }
+
+        $tenantId = $this->dispatchingTenant->fromPayload($event->payload);
+
+        if ($jobMonitor->getAttribute('tenant_id') !== $tenantId) {
+            $jobMonitor->setAttribute('tenant_id', $tenantId);
+            $jobMonitor->save();
+        }
+
+        return $jobMonitor;
     }
-};
+}

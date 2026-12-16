@@ -48,7 +48,6 @@ use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Group\Models\Group;
 use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
@@ -68,8 +67,6 @@ beforeEach(function (): void {
 });
 
 it('stores the attachments on an email journey step when a campaign is created', function () use ($tiptapDoc): void {
-    EmailAttachmentsFeature::activate();
-
     $group = Group::factory()->student()->create(['user_id' => auth()->id()]);
 
     Livewire::test(CreateCampaign::class)
@@ -107,8 +104,6 @@ it('stores the attachments on an email journey step when a campaign is created',
 });
 
 it('names the attachments of an email journey step before the campaign is created, for the review step', function () use ($tiptapDoc): void {
-    EmailAttachmentsFeature::activate();
-
     $group = Group::factory()->student()->create(['user_id' => auth()->id()]);
 
     Livewire::test(CreateCampaign::class)
@@ -142,8 +137,6 @@ it('names the attachments of an email journey step before the campaign is create
 });
 
 it('copies the attachments of a loaded email template to an email journey step once', function () use ($tiptapDoc): void {
-    EmailAttachmentsFeature::activate();
-
     $group = Group::factory()->student()->create(['user_id' => auth()->id()]);
 
     $template = EmailTemplate::factory()->create();
@@ -186,8 +179,6 @@ it('copies the attachments of a loaded email template to an email journey step o
 });
 
 it('adds attachments to an email journey step when it is edited', function () use ($tiptapDoc): void {
-    EmailAttachmentsFeature::activate();
-
     $campaign = Campaign::factory()
         ->for(User::factory()->licensed(LicenseType::cases()), 'createdBy')
         ->create();
@@ -223,8 +214,6 @@ it('adds attachments to an email journey step when it is edited', function () us
 });
 
 it('counts the saved attachments of an email journey step towards the 25 MB total when it is edited', function () use ($tiptapDoc): void {
-    EmailAttachmentsFeature::activate();
-
     $campaign = Campaign::factory()
         ->for(User::factory()->licensed(LicenseType::cases()), 'createdBy')
         ->create();
@@ -265,8 +254,6 @@ it('counts the saved attachments of an email journey step towards the 25 MB tota
 });
 
 it('ignores a submitted attachment that is not a valid UUID when an email journey step is edited', function () use ($tiptapDoc): void {
-    EmailAttachmentsFeature::activate();
-
     $campaign = Campaign::factory()
         ->for(User::factory()->licensed(LicenseType::cases()), 'createdBy')
         ->create();
@@ -301,7 +288,6 @@ it('ignores a submitted attachment that is not a valid UUID when an email journe
 });
 
 it('keeps a file removed from an email journey step for the emails already sent with it', function () use ($tiptapDoc): void {
-    EmailAttachmentsFeature::activate();
     Notification::fake();
 
     $user = User::factory()->licensed(LicenseType::cases())->create();
@@ -356,8 +342,6 @@ it('keeps a file removed from an email journey step for the emails already sent 
 });
 
 it('deletes a file removed from an email journey step when no email was sent with it', function () use ($tiptapDoc): void {
-    EmailAttachmentsFeature::activate();
-
     $campaign = Campaign::factory()
         ->for(User::factory()->licensed(LicenseType::cases()), 'createdBy')
         ->create();
@@ -390,32 +374,4 @@ it('deletes a file removed from an email journey step when no email was sent wit
         ->assertHasNoFormErrors();
 
     expect(Media::query()->whereKey($unsentAttachment->getKey())->exists())->toBeFalse();
-});
-
-it('hides the attachments on an email journey step while the feature is inactive', function () use ($tiptapDoc): void {
-    EmailAttachmentsFeature::deactivate();
-
-    $campaign = Campaign::factory()
-        ->for(User::factory()->licensed(LicenseType::cases()), 'createdBy')
-        ->create();
-
-    $action = CampaignAction::factory()
-        ->for($campaign, 'campaign')
-        ->create([
-            'type' => CampaignActionType::BulkEngagementEmail,
-            'execute_at' => now()->addDay(),
-            'data' => [
-                'channel' => NotificationChannel::Email->value,
-                'email_type' => 'transactional',
-                'subject' => $tiptapDoc('Welcome'),
-                'body' => $tiptapDoc('See the attached guide.'),
-            ],
-        ]);
-
-    Livewire::test(CampaignActionsRelationManager::class, [
-        'ownerRecord' => $campaign,
-        'pageClass' => ViewCampaign::class,
-    ])
-        ->mountAction(TestAction::make('edit')->table($action))
-        ->assertSchemaComponentHidden('data.attachments');
 });

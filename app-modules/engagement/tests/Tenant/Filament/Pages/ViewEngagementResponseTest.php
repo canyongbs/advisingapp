@@ -38,7 +38,6 @@ use AdvisingApp\Engagement\Filament\Pages\ViewEngagementResponse;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Engagement\Models\EngagementResponse;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
@@ -72,8 +71,6 @@ describe('reply attachments', function (): void {
     });
 
     it('attaches the uploaded files to the email reply', function (): void {
-        EmailAttachmentsFeature::activate();
-
         $student = Student::factory()->create();
 
         $engagementResponse = EngagementResponse::factory()
@@ -99,24 +96,8 @@ describe('reply attachments', function (): void {
     });
 
     it('hides the attachments for a text message reply', function (): void {
-        EmailAttachmentsFeature::activate();
-
         $engagementResponse = EngagementResponse::factory()
             ->sms()
-            ->for(Student::factory(), 'sender')
-            ->create();
-
-        Livewire::test(ViewEngagementResponse::class, [
-            'record' => $engagementResponse,
-        ])
-            ->assertSchemaComponentHidden('attachments', 'replyForm');
-    });
-
-    it('hides the attachments while the feature is inactive', function (): void {
-        EmailAttachmentsFeature::deactivate();
-
-        $engagementResponse = EngagementResponse::factory()
-            ->email()
             ->for(Student::factory(), 'sender')
             ->create();
 

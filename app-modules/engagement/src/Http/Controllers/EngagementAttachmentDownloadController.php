@@ -38,7 +38,6 @@ namespace AdvisingApp\Engagement\Http\Controllers;
 
 use AdvisingApp\Engagement\Http\Requests\EngagementAttachmentDownloadRequest;
 use AdvisingApp\Engagement\Models\Engagement;
-use App\Features\EmailAttachmentsFeature;
 use App\Http\Controllers\Controller;
 use App\Models\Media;
 use Illuminate\Http\RedirectResponse;
@@ -48,8 +47,6 @@ class EngagementAttachmentDownloadController extends Controller
 {
     public function __invoke(EngagementAttachmentDownloadRequest $request, Engagement $engagement, Media $media): RedirectResponse
     {
-        abort_unless(EmailAttachmentsFeature::active(), Response::HTTP_NOT_FOUND);
-
         abort_unless($engagement->getAttachments()->contains($media->getKeyName(), $media->getKey()), Response::HTTP_NOT_FOUND);
 
         return redirect(

@@ -36,10 +36,12 @@
 
 namespace App\Filament\Widgets\QueueMonitoring\Filters;
 
+use App\Settings\DisplaySettings;
 use Carbon\CarbonImmutable;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Tables\Filters\Filter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Config;
 
 class CreatedAfterFilter
 {
@@ -52,7 +54,17 @@ class CreatedAfterFilter
                     ->label('After date/time')
                     ->default(CarbonImmutable::now()->subDay()->toDateTimeString()),
             ])
-            ->query(fn (Builder $query, array $data): Builder => blank($data['value'] ?? null) ? $query : $query->where('created_at', '>=', $data['value']))
+            ->query(function (Builder $query, array $data): Builder {
+                if (blank($data['value'] ?? null)) {
+                    return $query;
+                }
+
+                // The picker holds its value in the user's display timezone, while created_at is in the app's.
+                $createdAfter = CarbonImmutable::parse($data['value'], app(DisplaySettings::class)->getTimezone())
+                    ->setTimezone(Config::string('app.timezone'));
+
+                return $query->where('created_at', '>=', $createdAfter);
+            })
             ->indicateUsing(fn (array $data): ?string => blank($data['value'] ?? null) ? null : 'After ' . CarbonImmutable::parse($data['value'])->toDayDateTimeString());
     }
 }
