@@ -51,6 +51,7 @@ use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\BroadcastController as Empl
 use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\RetryMessageController as RetryEmployeeAdvisorMessageController;
 use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\SendMessageController as SendEmployeeAdvisorMessageController;
 use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\ShowAdvisorController as ShowEmployeeAdvisorController;
+use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\SignInController as EmployeeAdvisorSignInController;
 use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\StartThreadController as StartEmployeeAdvisorThreadController;
 use AdvisingApp\Ai\Http\Middleware\CustomerAdvisorAuthorization;
 use AdvisingApp\Ai\Http\Middleware\CustomerAdvisorWidgetCors;
@@ -189,6 +190,9 @@ Route::middleware([
             ->group(function (): void {
                 Route::post('/entry', ShowEmployeeAdvisorController::class)
                     ->name('entry');
+
+                Route::post('/authenticate/sign-in', EmployeeAdvisorSignInController::class)
+                    ->name('authentication.sign-in');
 
                 Route::post('/authenticate/refresh', EmployeeAdvisorAuthenticationRefreshController::class)
                     ->name('authentication.refresh');

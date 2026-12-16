@@ -50,7 +50,7 @@
                     window.opener.postMessage(
                         @js([
                             'type' => 'advising-app-employee-advisor-authorization',
-                            'access_token' => $accessToken,
+                            'sign_in_code' => $signInCode,
                             'error' => $error,
                         ]),
                         @js($targetOrigin),

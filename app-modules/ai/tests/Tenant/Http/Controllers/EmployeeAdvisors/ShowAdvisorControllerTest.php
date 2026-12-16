@@ -65,6 +65,7 @@ it('returns the advisor and the sign-in URLs', function () use ($entryUrl): void
         ->assertJsonMissingPath('access_token')
         ->assertExactJson([
             'authorize_url' => route('ai.employee-advisors.embed.authorize', ['advisor' => $advisor]),
+            'sign_in_url' => route('widgets.ai.employee-advisors.api.authentication.sign-in', ['advisor' => $advisor]),
             'refresh_url' => route('widgets.ai.employee-advisors.api.authentication.refresh', ['advisor' => $advisor]),
             'start_thread_url' => route('widgets.ai.employee-advisors.api.threads.start', ['advisor' => $advisor]),
             'send_message_url' => route('widgets.ai.employee-advisors.api.messages.send', ['advisor' => $advisor]),
