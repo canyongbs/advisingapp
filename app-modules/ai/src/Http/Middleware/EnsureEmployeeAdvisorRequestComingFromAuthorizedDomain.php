@@ -60,9 +60,7 @@ class EnsureEmployeeAdvisorRequestComingFromAuthorizedDomain
             return response()->json(['error' => 'Missing origin/referer header.'], Response::HTTP_BAD_REQUEST);
         }
 
-        $requestingUrlHost = parse_url($requestingUrlHeader, PHP_URL_HOST);
-
-        if (! is_string($requestingUrlHost) || ! $advisor->isAuthorizedEmbedDomain($requestingUrlHost)) {
+        if (! $advisor->isAuthorizedEmbedOrigin($requestingUrlHeader)) {
             return response()->json(['error' => 'Origin/Referer not allowed'], Response::HTTP_FORBIDDEN);
         }
 

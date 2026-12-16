@@ -56,7 +56,7 @@ class EmployeeAdvisorWidgetCors
 
         $requestingUrlHeader = $request->headers->get('origin') ?? $request->headers->get('referer');
 
-        if (! $requestingUrlHeader) {
+        if (! $requestingUrlHeader || parse_url($requestingUrlHeader, PHP_URL_SCHEME) !== 'https') {
             return $response;
         }
 
