@@ -33,6 +33,7 @@
 
 </COPYRIGHT>
 */
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\Pages\CreateProspectStatus;
 use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\ProspectStatusResource;
 use AdvisingApp\Prospect\Models\Prospect;
@@ -46,6 +47,7 @@ use function Pest\Laravel\assertDatabaseHas;
 use function PHPUnit\Framework\assertCount;
 use function PHPUnit\Framework\assertEmpty;
 use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 test('A successful action on the CreateProspectStatus page', function (): void {
     asSuperAdmin()
@@ -145,4 +147,27 @@ it('allows creating a prospect status whose name is freed up by a soft-deleted p
         'name' => 'engaged',
         'deleted_at' => null,
     ]);
+});
+
+it('does not allow the converted classification while student management is disabled', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
+
+    Livewire::test(CreateProspectStatus::class)
+        ->fillForm(CreateProspectStatusRequestFactory::new()->state(['classification' => SystemProspectClassification::Converted])->create())
+        ->call('create')
+        ->assertHasFormErrors(['classification']);
+
+    assertEmpty(ProspectStatus::all());
+});
+
+it('allows the converted classification while student management is enabled', function (): void {
+    asSuperAdmin();
+
+    Livewire::test(CreateProspectStatus::class)
+        ->fillForm(CreateProspectStatusRequestFactory::new()->state(['classification' => SystemProspectClassification::Converted])->create())
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    assertCount(1, ProspectStatus::where('classification', SystemProspectClassification::Converted)->get());
 });

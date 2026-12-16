@@ -67,7 +67,9 @@ class EditProspectStatus extends EditRecord
                 Select::make('classification')
                     ->label('Classification')
                     ->searchable()
-                    ->options(SystemProspectClassification::class)
+                    ->options(collect(SystemProspectClassification::availableCases())
+                        ->mapWithKeys(fn (SystemProspectClassification $classification): array => [$classification->value => $classification->getLabel()])
+                        ->all())
                     ->required()
                     ->enum(SystemProspectClassification::class),
                 ColorSelect::make('color')
