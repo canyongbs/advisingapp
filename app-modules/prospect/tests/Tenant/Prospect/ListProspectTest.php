@@ -55,6 +55,7 @@ use App\Models\User;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Select;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -573,3 +574,96 @@ it('only bulk updates the status to a converted status while student management 
     'student management on' => true,
     'student management off' => false,
 ]);
+
+describe('status filters', function (): void {
+    $statusFilterOptions = function (): array {
+        $select = Livewire::test(ListProspects::class)
+            ->instance()
+            ->getTableFiltersForm()
+            ->getFlatComponents()['status_id.values'];
+
+        assert($select instanceof Select);
+
+        return $select->getOptions();
+    };
+
+    it('offers a converted status in the list filter only while student management is on or a prospect uses it', function (bool $studentManagementEnabled, ?string $prospectState, bool $expectedOffered) use ($statusFilterOptions): void {
+        asSuperAdmin();
+        setStudentManagementEnabled($studentManagementEnabled);
+
+        $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+        $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+        if ($prospectState !== null) {
+            $prospect = Prospect::factory()->for($converted, 'status')->create();
+
+            if ($prospectState === 'trashed') {
+                $prospect->delete();
+            }
+        }
+
+        $options = $statusFilterOptions();
+
+        expect($options)->toHaveKey($new->getKey())
+            ->and(array_key_exists($converted->getKey(), $options))->toBe($expectedOffered);
+    })->with([
+        'on, unused' => [true, null, true],
+        'off, unused' => [false, null, false],
+        'off, in use' => [false, 'active', true],
+        'off, only a soft-deleted prospect' => [false, 'trashed', false],
+    ]);
+
+    it('filters by a converted status that is offered while student management is off', function (): void {
+        asSuperAdmin();
+        setStudentManagementEnabled(false);
+
+        $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+        $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+        $convertedProspect = Prospect::factory()->for($converted, 'status')->create();
+        $otherProspect = Prospect::factory()->for($new, 'status')->create();
+
+        Livewire::test(ListProspects::class)
+            ->assertTableColumnStateSet('status.name', $converted->name, $convertedProspect)
+            ->filterTable('status_id', [$converted->getKey()])
+            ->assertCanSeeTableRecords([$convertedProspect])
+            ->assertCanNotSeeTableRecords([$otherProspect]);
+    });
+
+    it('still resolves a group filtering on a converted status while student management is off', function (): void {
+        asSuperAdmin();
+        setStudentManagementEnabled(false);
+        $user = auth()->user();
+
+        $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+        $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+        $convertedProspects = Prospect::factory()->count(2)->for($converted, 'status')->create();
+        $otherProspects = Prospect::factory()->count(2)->for($new, 'status')->create();
+
+        $idsFor = function (string $operator) use ($user, $converted): array {
+            $group = Group::factory()->create([
+                'model' => GroupModel::Prospect,
+                'user_id' => $user->getKey(),
+                'filters' => [
+                    'queryBuilder' => [
+                        'rules' => [
+                            'r1' => [
+                                'type' => 'status',
+                                'data' => [
+                                    'operator' => $operator,
+                                    'settings' => ['value' => $converted->getKey()],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ]);
+
+            return app(TranslateGroupFilters::class)->execute($group)->pluck('prospects.id')->all();
+        };
+
+        expect($idsFor('isRelatedTo'))->toEqualCanonicalizing($convertedProspects->pluck('id')->all())
+            ->and($idsFor('isRelatedTo.inverse'))->toEqualCanonicalizing($otherProspects->pluck('id')->all());
+    });
+});

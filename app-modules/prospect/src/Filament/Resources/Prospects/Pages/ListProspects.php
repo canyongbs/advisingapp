@@ -166,7 +166,7 @@ class ListProspects extends ListRecords
                     ->preload()
                     ->optionsLimit(20),
                 SelectFilter::make('status_id')
-                    ->relationship('status', 'name', fn (Builder $query) => $query->orderBy('sort'))
+                    ->relationship('status', 'name', fn (Builder $query) => $query->orderBy('sort')->where(fn (Builder $query) => $query->tap(new WithoutUnavailableProspectStatuses())->orWhereHas('prospects')))
                     ->multiple()
                     ->preload(),
                 SelectFilter::make('source_id')
