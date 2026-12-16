@@ -46,6 +46,7 @@ use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Pages\ListProspects;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\ProspectResource;
+use AdvisingApp\Prospect\Filament\Resources\Prospects\Tables\ProspectsTable;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
@@ -56,6 +57,8 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
+use Filament\QueryBuilder\Constraints\Constraint;
+use Filament\QueryBuilder\Constraints\RelationshipConstraint\Operators\IsRelatedToOperator;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -628,6 +631,32 @@ describe('status filters', function (): void {
             ->filterTable('status_id', [$converted->getKey()])
             ->assertCanSeeTableRecords([$convertedProspect])
             ->assertCanNotSeeTableRecords([$otherProspect]);
+    });
+
+    it('offers a converted status in the group status constraint only while a prospect uses it when student management is off', function (): void {
+        asSuperAdmin();
+        setStudentManagementEnabled(false);
+
+        $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+        $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+        $offeredStatusIds = function (): array {
+            $constraint = collect(ProspectsTable::getQueryBuilderConstraints())
+                ->first(fn (Constraint $constraint): bool => $constraint->getName() === 'status')
+                ->model(Prospect::class);
+
+            $operator = $constraint->getOperators()['isRelatedTo'];
+            assert($operator instanceof IsRelatedToOperator);
+            $operator->constraint($constraint);
+
+            return $operator->getRelationshipQuery()->pluck('prospect_statuses.id')->all();
+        };
+
+        expect($offeredStatusIds())->toContain($new->getKey())->not->toContain($converted->getKey());
+
+        Prospect::factory()->for($converted, 'status')->create();
+
+        expect($offeredStatusIds())->toContain($new->getKey(), $converted->getKey());
     });
 
     it('still resolves a group filtering on a converted status while student management is off', function (): void {
