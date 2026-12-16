@@ -36,11 +36,16 @@
 
 namespace AdvisingApp\Ai\Actions;
 
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\EmployeeAdvisorAccessDeniedException;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\EmployeeAdvisorRefreshFailedException;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenAbilityMissingException;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenAlreadyUsedException;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenExpiredException;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenNotFoundException;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenNotOwnedByUserException;
 use AdvisingApp\Ai\Models\AiAssistant;
-use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
 use AdvisingApp\Authorization\Enums\TokenAbility;
 use App\Models\User;
-use Illuminate\Http\Request;
 use Laravel\Sanctum\NewAccessToken;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -52,35 +57,33 @@ class RefreshEmployeeAdvisorEmbedTokens
     ) {}
 
     /**
-     * Exchanges the refresh token cookie for new tokens and authenticates its user on the `web`
-     * guard for the rest of the request. Returns null, without changing any tokens or the
-     * authenticated user, if the cookie is missing or invalid, or if its user may no longer
-     * use the advisor.
+     * Exchanges a refresh token for new tokens and authenticates its user on the `web` guard for
+     * the rest of the request. On failure, no tokens change and no user is left authenticated.
      *
-     * @return array{access_token: NewAccessToken, refresh_token: NewAccessToken}|null
+     * @throws EmployeeAdvisorRefreshFailedException
+     *
+     * @return array{access_token: NewAccessToken, refresh_token: NewAccessToken}
      */
-    public function __invoke(Request $request, AiAssistant $advisor): ?array
+    public function __invoke(string $refreshTokenValue, AiAssistant $advisor): array
     {
-        $refreshTokenValue = $request->cookie(EmployeeAdvisorRefreshTokenCookie::NAME);
-
-        if (! is_string($refreshTokenValue)) {
-            return null;
-        }
-
         $refreshToken = PersonalAccessToken::findToken($refreshTokenValue);
 
-        if (! $refreshToken?->can(TokenAbility::IssueEmployeeAdvisorAccessToken->value)) {
-            return null;
+        if (! $refreshToken) {
+            throw new RefreshTokenNotFoundException();
+        }
+
+        if (! $refreshToken->can(TokenAbility::IssueEmployeeAdvisorAccessToken->value)) {
+            throw new RefreshTokenAbilityMissingException();
         }
 
         if ($refreshToken->expires_at?->isPast()) {
-            return null;
+            throw new RefreshTokenExpiredException();
         }
 
         $user = $refreshToken->tokenable;
 
         if (! $user instanceof User) {
-            return null;
+            throw new RefreshTokenNotOwnedByUserException();
         }
 
         auth()->guard('web')->setUser($user);
@@ -88,7 +91,7 @@ class RefreshEmployeeAdvisorEmbedTokens
         if (! ($this->canAccessEmployeeAdvisor)($advisor)) {
             auth()->guard('web')->forgetUser();
 
-            return null;
+            throw new EmployeeAdvisorAccessDeniedException();
         }
 
         // Only the request that actually deletes the refresh token may use it, so that two
@@ -100,7 +103,7 @@ class RefreshEmployeeAdvisorEmbedTokens
         if (! $wasConsumed) {
             auth()->guard('web')->forgetUser();
 
-            return null;
+            throw new RefreshTokenAlreadyUsedException();
         }
 
         return ($this->issueEmployeeAdvisorEmbedTokens)($user);

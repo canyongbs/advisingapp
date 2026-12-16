@@ -36,92 +36,104 @@
 
 use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorEmbedTokens;
 use AdvisingApp\Ai\Actions\RefreshEmployeeAdvisorEmbedTokens;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\EmployeeAdvisorAccessDeniedException;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenAbilityMissingException;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenAlreadyUsedException;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenExpiredException;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenNotFoundException;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenNotOwnedByUserException;
 use AdvisingApp\Ai\Models\AiAssistant;
-use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Authorization\Enums\TokenAbility;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Models\User;
-use Illuminate\Http\Request;
 use Laravel\Sanctum\PersonalAccessToken;
-
-$requestWithRefreshToken = function (?string $refreshToken): Request {
-    $request = Request::create('/', 'POST');
-
-    if (filled($refreshToken)) {
-        $request->cookies->set(EmployeeAdvisorRefreshTokenCookie::NAME, $refreshToken);
-    }
-
-    return $request;
-};
 
 $permittedUser = fn (): User => user(
     licenses: LicenseType::ConversationalAi,
     permissions: ['assistant.view-any', 'assistant.*.view'],
 );
 
-it('rotates the tokens and authenticates the user', function () use ($requestWithRefreshToken, $permittedUser): void {
+it('rotates the tokens and authenticates the user', function () use ($permittedUser): void {
     $user = $permittedUser();
     $advisor = AiAssistant::factory()->create();
     $oldTokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
 
     expect(auth()->guard('web')->check())->toBeFalse();
 
-    $newTokens = app(RefreshEmployeeAdvisorEmbedTokens::class)(
-        $requestWithRefreshToken($oldTokens['refresh_token']->plainTextToken),
-        $advisor,
-    );
+    $newTokens = app(RefreshEmployeeAdvisorEmbedTokens::class)($oldTokens['refresh_token']->plainTextToken, $advisor);
 
-    expect($newTokens)->toBeArray()
-        ->and(auth()->guard('web')->user()?->is($user))->toBeTrue()
+    expect(auth()->guard('web')->user()?->is($user))->toBeTrue()
         ->and(PersonalAccessToken::findToken($oldTokens['refresh_token']->plainTextToken))->toBeNull()
         ->and(PersonalAccessToken::findToken($newTokens['access_token']->plainTextToken)?->can(TokenAbility::AccessEmployeeAdvisorApi->value))->toBeTrue()
         ->and(PersonalAccessToken::findToken($newTokens['refresh_token']->plainTextToken)?->can(TokenAbility::IssueEmployeeAdvisorAccessToken->value))->toBeTrue();
 });
 
-it('does not revoke the tokens of the user\'s other sessions', function () use ($requestWithRefreshToken, $permittedUser): void {
+it('does not revoke the tokens of the user\'s other sessions', function () use ($permittedUser): void {
     $user = $permittedUser();
     $advisor = AiAssistant::factory()->create();
     $otherSessionTokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
     $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
 
-    app(RefreshEmployeeAdvisorEmbedTokens::class)($requestWithRefreshToken($tokens['refresh_token']->plainTextToken), $advisor);
+    app(RefreshEmployeeAdvisorEmbedTokens::class)($tokens['refresh_token']->plainTextToken, $advisor);
 
     expect(PersonalAccessToken::findToken($otherSessionTokens['access_token']->plainTextToken))->not->toBeNull()
         ->and(PersonalAccessToken::findToken($otherSessionTokens['refresh_token']->plainTextToken))->not->toBeNull();
 });
 
-it('does not refresh without a valid refresh token', function (Closure $makeRefreshToken) use ($requestWithRefreshToken): void {
+it('rejects a token that cannot be refreshed', function (Closure $makeRefreshToken, string $exception): void {
     $advisor = AiAssistant::factory()->create();
+    $refreshToken = $makeRefreshToken();
 
-    expect(app(RefreshEmployeeAdvisorEmbedTokens::class)($requestWithRefreshToken($makeRefreshToken()), $advisor))->toBeNull()
+    expect(fn () => app(RefreshEmployeeAdvisorEmbedTokens::class)($refreshToken, $advisor))->toThrow($exception)
         ->and(auth()->guard('web')->check())->toBeFalse();
 })->with([
-    'missing' => fn (): ?string => null,
-    'unknown' => fn (): string => '1|not-a-real-token',
-    'expired' => fn (): string => $permittedUser()
-        ->createToken(IssueEmployeeAdvisorEmbedTokens::REFRESH_TOKEN_NAME, [TokenAbility::IssueEmployeeAdvisorAccessToken], now()->subMinute())
-        ->plainTextToken,
-    'an access token' => fn (): string => $permittedUser()
-        ->createToken(IssueEmployeeAdvisorEmbedTokens::ACCESS_TOKEN_NAME, [TokenAbility::AccessEmployeeAdvisorApi], now()->addMinutes(15))
-        ->plainTextToken,
-    'a Customer Advisor refresh token' => fn (): string => Student::factory()->create()
-        ->createToken('customer_advisor_refresh_token', [TokenAbility::IssueCustomerAdvisorAccessToken], now()->addDays(3))
-        ->plainTextToken,
+    'unknown' => [
+        fn (): string => '1|not-a-real-token',
+        RefreshTokenNotFoundException::class,
+    ],
+    'empty' => [
+        fn (): string => '',
+        RefreshTokenNotFoundException::class,
+    ],
+    'an access token' => [
+        fn (): string => $permittedUser()
+            ->createToken(IssueEmployeeAdvisorEmbedTokens::ACCESS_TOKEN_NAME, [TokenAbility::AccessEmployeeAdvisorApi], now()->addMinutes(15))
+            ->plainTextToken,
+        RefreshTokenAbilityMissingException::class,
+    ],
+    'a Customer Advisor refresh token' => [
+        fn (): string => Student::factory()->create()
+            ->createToken('customer_advisor_refresh_token', [TokenAbility::IssueCustomerAdvisorAccessToken], now()->addDays(3))
+            ->plainTextToken,
+        RefreshTokenAbilityMissingException::class,
+    ],
+    'expired' => [
+        fn (): string => $permittedUser()
+            ->createToken(IssueEmployeeAdvisorEmbedTokens::REFRESH_TOKEN_NAME, [TokenAbility::IssueEmployeeAdvisorAccessToken], now()->subMinute())
+            ->plainTextToken,
+        RefreshTokenExpiredException::class,
+    ],
+    'not owned by a user' => [
+        fn (): string => Student::factory()->create()
+            ->createToken(IssueEmployeeAdvisorEmbedTokens::REFRESH_TOKEN_NAME, [TokenAbility::IssueEmployeeAdvisorAccessToken], now()->addDays(3))
+            ->plainTextToken,
+        RefreshTokenNotOwnedByUserException::class,
+    ],
 ]);
 
-it('does not refresh, or change any tokens, once the user may no longer use the advisor', function () use ($requestWithRefreshToken): void {
+it('does not refresh, or change any tokens, once the user may no longer use the advisor', function (): void {
     $user = user(permissions: ['assistant.view-any', 'assistant.*.view']);
     $advisor = AiAssistant::factory()->create();
     $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
 
-    expect(app(RefreshEmployeeAdvisorEmbedTokens::class)($requestWithRefreshToken($tokens['refresh_token']->plainTextToken), $advisor))->toBeNull()
+    expect(fn () => app(RefreshEmployeeAdvisorEmbedTokens::class)($tokens['refresh_token']->plainTextToken, $advisor))->toThrow(EmployeeAdvisorAccessDeniedException::class)
         ->and(auth()->guard('web')->check())->toBeFalse()
         ->and(PersonalAccessToken::findToken($tokens['refresh_token']->plainTextToken))->not->toBeNull()
         ->and(PersonalAccessToken::findToken($tokens['access_token']->plainTextToken))->not->toBeNull();
 });
 
-it('does not refresh when another request uses the refresh token first', function () use ($requestWithRefreshToken, $permittedUser): void {
+it('does not refresh when another request uses the refresh token first', function () use ($permittedUser): void {
     $user = $permittedUser();
     $advisor = AiAssistant::factory()->create();
     $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
@@ -131,7 +143,7 @@ it('does not refresh when another request uses the refresh token first', functio
         PersonalAccessToken::query()->whereKey($token->getKey())->delete();
     });
 
-    expect(app(RefreshEmployeeAdvisorEmbedTokens::class)($requestWithRefreshToken($tokens['refresh_token']->plainTextToken), $advisor))->toBeNull()
+    expect(fn () => app(RefreshEmployeeAdvisorEmbedTokens::class)($tokens['refresh_token']->plainTextToken, $advisor))->toThrow(RefreshTokenAlreadyUsedException::class)
         ->and(auth()->guard('web')->check())->toBeFalse()
         ->and($user->tokens()->where('name', IssueEmployeeAdvisorEmbedTokens::REFRESH_TOKEN_NAME)->count())->toBe(0);
 });

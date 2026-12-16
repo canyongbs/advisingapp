@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\Ai\Support;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use Laravel\Sanctum\NewAccessToken;
 use Symfony\Component\HttpFoundation\Cookie as SymfonyCookie;
@@ -54,5 +55,15 @@ class EmployeeAdvisorRefreshTokenCookie
             httpOnly: true,
             sameSite: 'none',
         );
+    }
+
+    /**
+     * Returns the refresh token sent with the request, ignoring a cookie sent as an array.
+     */
+    public static function fromRequest(Request $request): ?string
+    {
+        $value = $request->cookie(self::NAME);
+
+        return is_string($value) ? $value : null;
     }
 }

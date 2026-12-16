@@ -93,6 +93,15 @@ it('restores the sign-in from a valid refresh token cookie', function () use ($e
     expect(PersonalAccessToken::findToken($response->json('access_token'))?->tokenable?->is($user))->toBeTrue();
 });
 
+it('returns the advisor without signing in when the refresh token cannot be refreshed', function () use ($entryUrl): void {
+    withCookie(EmployeeAdvisorRefreshTokenCookie::NAME, '1|not-a-real-token')
+        ->withCredentials()
+        ->postJson($entryUrl(AiAssistant::factory()->embedEnabled()->create()))
+        ->assertSuccessful()
+        ->assertJsonMissingPath('access_token')
+        ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
+});
+
 it('rejects a website that is not authorized for the advisor', function (string $origin) use ($entryUrl): void {
     $advisor = AiAssistant::factory()->embedEnabled()->create();
 

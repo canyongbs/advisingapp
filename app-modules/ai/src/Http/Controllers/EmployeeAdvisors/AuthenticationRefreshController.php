@@ -37,6 +37,7 @@
 namespace AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors;
 
 use AdvisingApp\Ai\Actions\RefreshEmployeeAdvisorEmbedTokens;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\EmployeeAdvisorRefreshFailedException;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
 use Illuminate\Http\JsonResponse;
@@ -46,9 +47,16 @@ class AuthenticationRefreshController
 {
     public function __invoke(Request $request, AiAssistant $advisor, RefreshEmployeeAdvisorEmbedTokens $refreshEmployeeAdvisorEmbedTokens): JsonResponse
     {
-        $tokens = $refreshEmployeeAdvisorEmbedTokens($request, $advisor);
+        $refreshToken = EmployeeAdvisorRefreshTokenCookie::fromRequest($request);
 
-        if (! $tokens) {
+        if ($refreshToken === null) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        try {
+            $tokens = $refreshEmployeeAdvisorEmbedTokens($refreshToken, $advisor);
+        } catch (EmployeeAdvisorRefreshFailedException) {
+            // Every failure gets the same response, so that it reveals nothing about the token.
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 

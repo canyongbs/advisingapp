@@ -73,8 +73,17 @@ it('issues a new access token and rotates the refresh token cookie', function ()
         ->and(PersonalAccessToken::findToken($newRefreshToken)?->tokenable?->is($user))->toBeTrue();
 });
 
-it('is unauthorized without a valid refresh token cookie', function () use ($refreshUrl): void {
+it('is unauthorized without a refresh token cookie', function () use ($refreshUrl): void {
     postJson($refreshUrl(AiAssistant::factory()->embedEnabled()->create()))
         ->assertUnauthorized()
+        ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
+});
+
+it('is unauthorized with a refresh token that cannot be refreshed', function () use ($refreshUrl): void {
+    withCookie(EmployeeAdvisorRefreshTokenCookie::NAME, '1|not-a-real-token')
+        ->withCredentials()
+        ->postJson($refreshUrl(AiAssistant::factory()->embedEnabled()->create()))
+        ->assertUnauthorized()
+        ->assertExactJson(['error' => 'Unauthorized'])
         ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
 });
