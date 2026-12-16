@@ -47,8 +47,7 @@ use Illuminate\Support\Str;
 /**
  * Pushes a job onto a throwaway Redis queue and returns the `JobQueued` event it raised.
  */
-function queueJobForRecording(): JobQueued
-{
+$queueJobForRecording = function (): JobQueued {
     $queue = 'record-job-queued-' . Str::random();
     $queuedEvent = null;
 
@@ -69,12 +68,12 @@ function queueJobForRecording(): JobQueued
     assert($queuedEvent instanceof JobQueued);
 
     return $queuedEvent;
-}
+};
 
-it('records the tenant that dispatched the job when it is queued after that tenant was left', function () {
+it('records the tenant that dispatched the job when it is queued after that tenant was left', function () use ($queueJobForRecording): void {
     $tenant = Tenant::query()->firstOrFail();
 
-    $event = $tenant->execute(fn (): JobQueued => queueJobForRecording());
+    $event = $tenant->execute(fn (): JobQueued => $queueJobForRecording());
 
     Tenant::forgetCurrent();
 
@@ -85,10 +84,10 @@ it('records the tenant that dispatched the job when it is queued after that tena
     expect($jobMonitor->refresh()->getAttribute('tenant_id'))->toBe($tenant->getKey());
 });
 
-it('records no tenant for a job dispatched outside any tenant, even when one is current when it is queued', function () {
+it('records no tenant for a job dispatched outside any tenant, even when one is current when it is queued', function () use ($queueJobForRecording): void {
     Tenant::forgetCurrent();
 
-    $event = queueJobForRecording();
+    $event = $queueJobForRecording();
 
     $jobMonitor = Tenant::query()->firstOrFail()->execute(
         fn (): ?JobMonitor => app(RecordJobQueuedForDispatchingTenant::class)->execute($event),

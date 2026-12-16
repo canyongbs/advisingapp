@@ -369,7 +369,7 @@ it('pops nothing when the queue is empty', function (): void {
     expect($queue->pop())->toBeNull();
 });
 
-it('keeps a daemon worker running when a popped message has no readable payload', function () {
+it('keeps a daemon worker running when a popped message has no readable payload', function (): void {
     Storage::fake('sqs-overflow');
     Exceptions::fake();
 
@@ -455,12 +455,12 @@ function dispatchFromTenantCommittedAfterLeaving(Tenant $tenant, Closure $dispat
     $transactions->commit('landlord', 1, 0);
 }
 
-describe('after-commit dispatch', function () {
-    it('tags the job with the tenant it was dispatched from', function () {
+describe('after-commit dispatch', function (): void {
+    it('tags the job with the tenant it was dispatched from', function (): void {
         $sentMessages = [];
         $queue = tenantFairSqsQueueRecordingInto($sentMessages);
 
-        $job = CallQueuedClosure::create(static fn () => null)->afterCommit();
+        $job = CallQueuedClosure::create(static fn (): null => null)->afterCommit();
 
         $tenant = Tenant::query()->first();
 
@@ -474,7 +474,7 @@ describe('after-commit dispatch', function () {
             ->and($sentMessages[0]['MessageGroupId'])->toBe($tenant->getKey());
     });
 
-    it('stores a large payload under the tenant it was dispatched from', function () {
+    it('stores a large payload under the tenant it was dispatched from', function (): void {
         $overflowStorage = fakeTenantFairSqsOverflowStorage();
 
         $sentMessages = [];
@@ -494,13 +494,13 @@ describe('after-commit dispatch', function () {
             ->and($overflowStorage->store(null)->get($body['@pointer']))->toBeNull();
     });
 
-    it('tags every job in a batch with the tenant it was dispatched from', function () {
+    it('tags every job in a batch with the tenant it was dispatched from', function (): void {
         $sentMessages = [];
         $queue = tenantFairSqsQueueRecordingInto($sentMessages);
 
         $jobs = [
-            CallQueuedClosure::create(static fn () => null)->afterCommit(),
-            CallQueuedClosure::create(static fn () => null)->afterCommit(),
+            CallQueuedClosure::create(static fn (): null => null)->afterCommit(),
+            CallQueuedClosure::create(static fn (): null => null)->afterCommit(),
         ];
 
         $tenant = Tenant::query()->first();

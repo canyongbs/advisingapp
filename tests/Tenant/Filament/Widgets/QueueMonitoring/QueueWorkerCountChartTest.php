@@ -67,7 +67,7 @@ it('charts each known queue under its name', function (): void {
         ->and($data['labels'])->toHaveCount(2);
 });
 
-it('labels the chart in the display timezone', function () {
+it('labels the chart in the display timezone', function (): void {
     $timestamp = Carbon::parse('2026-12-09 22:01:00', 'UTC')->getTimestamp();
 
     app(WorkerCountHistory::class)->record('advisingapp-default', 3, $timestamp);

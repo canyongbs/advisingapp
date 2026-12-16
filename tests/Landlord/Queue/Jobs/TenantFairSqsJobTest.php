@@ -141,7 +141,7 @@ it('deletes the message and throws when the tenant named in the message no longe
         ->and($job->isDeleted())->toBeTrue();
 });
 
-it('leaves the message to be retried when its offloaded payload exists but cannot be read', function () {
+it('leaves the message to be retried when its offloaded payload exists but cannot be read', function () use ($sqsOverflowStorageWithTenantDisk, $tenantFairSqsJobWithBody): void {
     $tenant = Tenant::query()->first();
 
     // A real S3-style disk (`throw` off) whose reads fail, as a timeout, throttling or permissions error would.
@@ -154,7 +154,7 @@ it('leaves the message to be retried when its offloaded payload exists but canno
 
     $tenantDisk = new FilesystemAdapter(new Flysystem($adapter), $adapter, ['throw' => false]);
 
-    sqsOverflowStorageWithTenantDisk($tenant->getKey(), $tenantDisk);
+    $sqsOverflowStorageWithTenantDisk($tenant->getKey(), $tenantDisk);
 
     $pointer = 'laravel:sqs-payloads:' . Str::uuid();
 
@@ -165,14 +165,14 @@ it('leaves the message to be retried when its offloaded payload exists but canno
 
     assert($sqs instanceof SqsClient);
 
-    $job = tenantFairSqsJobWithBody(json_encode(['@pointer' => $pointer, 'tenantId' => $tenant->getKey()]), $sqs);
+    $job = $tenantFairSqsJobWithBody(json_encode(['@pointer' => $pointer, 'tenantId' => $tenant->getKey()]), $sqs);
 
-    expect(fn () => $job->getRawBody())->toThrow(RuntimeException::class, 'left to be retried')
+    expect(fn (): string => $job->getRawBody())->toThrow(RuntimeException::class, 'left to be retried')
         ->and($job->isDeleted())->toBeFalse()
         ->and($tenantDisk->allFiles())->toHaveCount(1);
 });
 
-it('leaves the message to be retried when the existence of its unreadable payload cannot be checked', function () {
+it('leaves the message to be retried when the existence of its unreadable payload cannot be checked', function () use ($sqsOverflowStorageWithTenantDisk, $tenantFairSqsJobWithBody): void {
     $tenant = Tenant::query()->first();
 
     $adapter = new class (Storage::fake('tenant-sqs-overflow')->path('')) extends LocalFilesystemAdapter {
@@ -187,15 +187,15 @@ it('leaves the message to be retried when the existence of its unreadable payloa
         }
     };
 
-    sqsOverflowStorageWithTenantDisk($tenant->getKey(), new FilesystemAdapter(new Flysystem($adapter), $adapter, ['throw' => false]));
+    $sqsOverflowStorageWithTenantDisk($tenant->getKey(), new FilesystemAdapter(new Flysystem($adapter), $adapter, ['throw' => false]));
 
     $sqs = Mockery::mock(SqsClient::class);
     $sqs->shouldNotReceive('deleteMessage');
 
     assert($sqs instanceof SqsClient);
 
-    $job = tenantFairSqsJobWithBody(json_encode(['@pointer' => 'laravel:sqs-payloads:' . Str::uuid(), 'tenantId' => $tenant->getKey()]), $sqs);
+    $job = $tenantFairSqsJobWithBody(json_encode(['@pointer' => 'laravel:sqs-payloads:' . Str::uuid(), 'tenantId' => $tenant->getKey()]), $sqs);
 
-    expect(fn () => $job->getRawBody())->toThrow(UnableToCheckFileExistence::class)
+    expect(fn (): string => $job->getRawBody())->toThrow(UnableToCheckFileExistence::class)
         ->and($job->isDeleted())->toBeFalse();
 });
