@@ -102,6 +102,8 @@ class AiAssistant extends Model implements HasMedia, Auditable
         'created_by_id',
         'last_updated_by_id',
         'resource_hub_article_access',
+        'is_embed_enabled',
+        'authorized_domains',
     ];
 
     protected $casts = [
@@ -111,6 +113,8 @@ class AiAssistant extends Model implements HasMedia, Auditable
         'is_confidential' => 'bool',
         'has_resource_hub_knowledge' => 'bool',
         'resource_hub_article_access' => EmployeeAdvisorResourceHubArticleAccess::class,
+        'is_embed_enabled' => 'bool',
+        'authorized_domains' => 'json',
     ];
 
     protected ?bool $isUpvoted = null;
