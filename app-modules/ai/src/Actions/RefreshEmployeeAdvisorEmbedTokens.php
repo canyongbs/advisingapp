@@ -91,11 +91,17 @@ class RefreshEmployeeAdvisorEmbedTokens
             return null;
         }
 
-        $refreshToken->delete();
+        // Only the request that actually deletes the refresh token may use it, so that two
+        // requests presenting the same token at once cannot both be issued new tokens.
+        $wasConsumed = PersonalAccessToken::query()
+            ->whereKey($refreshToken->getKey())
+            ->delete() === 1;
 
-        $user->tokens()
-            ->where('name', IssueEmployeeAdvisorEmbedTokens::ACCESS_TOKEN_NAME)
-            ->delete();
+        if (! $wasConsumed) {
+            auth()->guard('web')->forgetUser();
+
+            return null;
+        }
 
         return ($this->issueEmployeeAdvisorEmbedTokens)($user);
     }

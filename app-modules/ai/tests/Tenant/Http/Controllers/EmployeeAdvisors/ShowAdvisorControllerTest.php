@@ -41,6 +41,7 @@ use AdvisingApp\Authorization\Enums\LicenseType;
 use App\Features\EmployeeAdvisorEmbedFeature;
 use Laravel\Sanctum\PersonalAccessToken;
 
+use function Pest\Laravel\options;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\withCookie;
 use function Pest\Laravel\withHeader;
@@ -120,5 +121,17 @@ it('is not found when the `EmployeeAdvisorEmbedFeature` flag is inactive', funct
     EmployeeAdvisorEmbedFeature::deactivate();
 
     postJson($entryUrl(AiAssistant::factory()->embedEnabled()->create()))
-        ->assertNotFound();
+        ->assertNotFound()
+        ->assertHeaderMissing('Access-Control-Allow-Origin');
+});
+
+it('fails preflight requests when the `EmployeeAdvisorEmbedFeature` flag is inactive', function () use ($entryUrl): void {
+    EmployeeAdvisorEmbedFeature::deactivate();
+
+    options($entryUrl(AiAssistant::factory()->embedEnabled()->create()), headers: [
+        'Origin' => 'https://intranet.example.edu',
+        'Access-Control-Request-Method' => 'POST',
+    ])
+        ->assertNotFound()
+        ->assertHeaderMissing('Access-Control-Allow-Origin');
 });
