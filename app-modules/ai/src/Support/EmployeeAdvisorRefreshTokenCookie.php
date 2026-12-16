@@ -47,8 +47,10 @@ class EmployeeAdvisorRefreshTokenCookie
     public const NAME = 'advising_app_employee_advisor_refresh_token';
 
     /**
-     * The cookie is only sent to the embed endpoints of the advisor it was issued for, so that
-     * several advisors embedded on the same website each keep their own sign-in.
+     * The cookie is partitioned, so that the browser keeps it for the page the widget is embedded
+     * in. Chrome also allows partitioned cookies when third-party cookies are blocked. It is only
+     * sent to the embed endpoints of the advisor it was issued for, so that several advisors
+     * embedded on the same website each keep their own sign-in.
      */
     public static function make(NewAccessToken $refreshToken, AiAssistant $advisor): SymfonyCookie
     {
@@ -60,7 +62,7 @@ class EmployeeAdvisorRefreshTokenCookie
             secure: true,
             httpOnly: true,
             sameSite: 'none',
-        );
+        )->withPartitioned();
     }
 
     /**
