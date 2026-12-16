@@ -41,4 +41,8 @@ enum TokenAbility: string
     case AccessCustomerAdvisorApi = 'access_customer_advisor_api';
 
     case IssueCustomerAdvisorAccessToken = 'issue_customer_advisor_access_token';
+
+    case AccessEmployeeAdvisorApi = 'access_employee_advisor_api';
+
+    case IssueEmployeeAdvisorAccessToken = 'issue_employee_advisor_access_token';
 }

@@ -38,8 +38,11 @@ namespace App\Providers;
 
 use App\Enums\Feature;
 use App\Models\Authenticatable;
+use App\Models\User;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Guard;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -78,5 +81,11 @@ class AuthServiceProvider extends ServiceProvider
 
         collect(Feature::cases())
             ->each(fn (Feature $feature) => $feature->generateGate());
+
+        // Staff tokens are only for the embedded Employee Advisor, which checks them itself, so the
+        // Sanctum guard (the public API and widget broadcasting) must never accept them.
+        Sanctum::authenticateAccessTokensUsing(
+            fn (PersonalAccessToken $accessToken, bool $isValid): bool => $isValid && (! $accessToken->tokenable instanceof User),
+        );
     }
 }

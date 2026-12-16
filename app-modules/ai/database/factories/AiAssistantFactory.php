@@ -62,4 +62,15 @@ class AiAssistantFactory extends Factory
             ),
         ];
     }
+
+    /**
+     * @param array<string> $authorizedDomains
+     */
+    public function embedEnabled(array $authorizedDomains = ['intranet.example.edu']): static
+    {
+        return $this->state([
+            'is_embed_enabled' => true,
+            'authorized_domains' => $authorizedDomains,
+        ]);
+    }
 }
