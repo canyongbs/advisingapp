@@ -83,9 +83,13 @@
     let lastUserMessage = null;
     let wasLastUserMessageAccepted = false;
     let rateLimitRetryTimer = null;
+    let responseTimeout = null;
     let signInPopupWatcher = null;
 
     class SessionEndedError extends Error {}
+
+    // Another tab on the site signed in someone else, so the chat was cleared and the request dropped.
+    class SignedInUserChangedError extends Error {}
 
     function renderMarkdown(raw) {
         return DOMPurify.sanitize(marked.parse(raw), {
@@ -126,6 +130,7 @@
         }
 
         clearTimeout(rateLimitRetryTimer);
+        clearTimeout(responseTimeout);
 
         threadId.value = null;
         messages.value = [];
@@ -141,6 +146,8 @@
     }
 
     function endSession() {
+        clearTimeout(responseTimeout);
+
         accessToken = null;
         isSignedIn.value = false;
         hasSessionEnded.value = true;
@@ -148,16 +155,23 @@
     }
 
     // Requests that fail with a 401 while a refresh is already running wait for that refresh, since a
-    // refresh token can only be used once.
+    // refresh token can only be used once. The identity is checked here, once, so that no waiting
+    // request is sent again as a different user.
     function refreshAccessToken() {
         refreshPromise ??= http
             .post(config.value.refresh_url)
             .then((response) => {
+                if (response.data.user_id !== signedInUserId) {
+                    signedIn(response.data.access_token, response.data.user_id);
+
+                    return 'user-changed';
+                }
+
                 accessToken = response.data.access_token;
 
-                return true;
+                return 'refreshed';
             })
-            .catch(() => false)
+            .catch(() => 'failed')
             .finally(() => {
                 refreshPromise = null;
             });
@@ -175,10 +189,16 @@
                 throw error;
             }
 
-            if (!(await refreshAccessToken())) {
+            const refreshResult = await refreshAccessToken();
+
+            if (refreshResult === 'failed') {
                 endSession();
 
                 throw new SessionEndedError();
+            }
+
+            if (refreshResult === 'user-changed') {
+                throw new SignedInUserChangedError();
             }
 
             return await send();
@@ -205,6 +225,7 @@
         window.removeEventListener('message', handleSignInMessage);
         clearInterval(signInPopupWatcher);
         clearTimeout(rateLimitRetryTimer);
+        clearTimeout(responseTimeout);
         echo?.disconnect();
     });
 
@@ -290,13 +311,21 @@
                 },
             }),
         });
+
+        // Pusher subscribes the channel again once it reconnects, which makes it ready again.
+        echo.connector.pusher.connection.bind('state_change', ({ current }) => {
+            if (current !== 'connected') {
+                isChannelReady.value = false;
+            }
+        });
     }
 
     // Messages can only be sent once the channel is subscribed, or the start of the reply could be missed.
     function subscribeToThread() {
         connectToWebsockets();
 
-        const channelName = `advisor-thread-${threadId.value}`;
+        const subscribedThreadId = threadId.value;
+        const channelName = `advisor-thread-${subscribedThreadId}`;
 
         // A channel whose authorization failed is not subscribed again unless it is left first.
         echo.leave(channelName);
@@ -306,19 +335,45 @@
 
         echo.private(channelName)
             .subscribed(() => {
-                isChannelReady.value = true;
+                if (threadId.value === subscribedThreadId) {
+                    isChannelReady.value = true;
+                }
             })
             .error(() => {
+                if (threadId.value !== subscribedThreadId) {
+                    return;
+                }
+
+                isChannelReady.value = false;
+
                 // When the session has ended, the channel is subscribed again once the user signs in.
                 if (isSignedIn.value) {
                     channelError.value = 'We could not connect to the advisor.';
                 }
             })
             .listen('.advisor-message.chunk', (data) => {
+                startResponseTimeout();
+
                 currentResponse.value += data.content;
                 scrollToLatestMessage();
             })
             .listen('.advisor-message.finished', handleResponseFinished);
+    }
+
+    // A reply whose events were missed, such as while the connection dropped, would otherwise wait
+    // forever. This matches the in-app advisor.
+    function startResponseTimeout() {
+        clearTimeout(responseTimeout);
+
+        responseTimeout = setTimeout(
+            () => {
+                responseError.value = 'An error happened when sending your message.';
+                isRateLimited.value = false;
+                currentResponse.value = '';
+                isLoading.value = false;
+            },
+            10 * 60 * 1000,
+        );
     }
 
     async function startChat() {
@@ -331,7 +386,7 @@
 
             subscribeToThread();
         } catch (error) {
-            if (!(error instanceof SessionEndedError)) {
+            if (!(error instanceof SessionEndedError || error instanceof SignedInUserChangedError)) {
                 loadingError.value = 'An error occurred while starting the chat.';
             }
         } finally {
@@ -340,6 +395,8 @@
     }
 
     function handleResponseFinished(data) {
+        clearTimeout(responseTimeout);
+
         // Heavy traffic: wait for the rate limit to reset, then retry, as the in-app advisor does.
         if (data.rate_limit_resets_after_seconds) {
             responseError.value = 'Heavy traffic, just a few more moments...';
@@ -379,17 +436,25 @@
         isLoading.value = true;
         currentResponse.value = '';
 
+        startResponseTimeout();
+
         try {
             await authorizedPost(url, { thread_id: threadId.value, content });
 
             wasLastUserMessageAccepted = true;
         } catch (error) {
+            if (error instanceof SignedInUserChangedError) {
+                return;
+            }
+
             if (error instanceof SessionEndedError) {
                 // Shown once the user signs in again, so that they can send the message again.
                 responseError.value = 'Your message was not sent because your session ended.';
 
                 return;
             }
+
+            clearTimeout(responseTimeout);
 
             responseError.value = error.response?.data?.message ?? 'An error happened when sending your message.';
             isLoading.value = false;
