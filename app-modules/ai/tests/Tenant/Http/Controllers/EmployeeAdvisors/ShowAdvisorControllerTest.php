@@ -126,12 +126,24 @@ it('rejects an advisor that cannot be embedded', function (array $attributes) us
     'archived advisor' => [['archived_at' => now()]],
 ]);
 
-it('is not found when the `EmployeeAdvisorEmbedFeature` flag is inactive', function () use ($entryUrl): void {
+it('is not found, and does not use the refresh token, when the `EmployeeAdvisorEmbedFeature` flag is inactive', function () use ($entryUrl): void {
+    $user = user(
+        licenses: LicenseType::ConversationalAi,
+        permissions: ['assistant.view-any', 'assistant.*.view'],
+    );
+    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
+
     EmployeeAdvisorEmbedFeature::deactivate();
 
-    postJson($entryUrl(AiAssistant::factory()->embedEnabled()->create()))
+    withCookie(EmployeeAdvisorRefreshTokenCookie::NAME, $tokens['refresh_token']->plainTextToken)
+        ->withCredentials()
+        ->postJson($entryUrl(AiAssistant::factory()->embedEnabled()->create()))
         ->assertNotFound()
-        ->assertHeaderMissing('Access-Control-Allow-Origin');
+        ->assertHeaderMissing('Access-Control-Allow-Origin')
+        ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
+
+    expect(PersonalAccessToken::findToken($tokens['refresh_token']->plainTextToken))->not->toBeNull()
+        ->and($user->tokens()->count())->toBe(2);
 });
 
 it('fails preflight requests when the `EmployeeAdvisorEmbedFeature` flag is inactive', function () use ($entryUrl): void {

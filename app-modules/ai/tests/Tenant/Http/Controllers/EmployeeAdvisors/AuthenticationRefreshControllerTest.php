@@ -87,3 +87,23 @@ it('is unauthorized with a refresh token that cannot be refreshed', function () 
         ->assertExactJson(['error' => 'Unauthorized'])
         ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
 });
+
+it('is not found, and does not use the refresh token, when the `EmployeeAdvisorEmbedFeature` flag is inactive', function () use ($refreshUrl): void {
+    $user = user(
+        licenses: LicenseType::ConversationalAi,
+        permissions: ['assistant.view-any', 'assistant.*.view'],
+    );
+    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
+
+    EmployeeAdvisorEmbedFeature::deactivate();
+
+    withCookie(EmployeeAdvisorRefreshTokenCookie::NAME, $tokens['refresh_token']->plainTextToken)
+        ->withCredentials()
+        ->postJson($refreshUrl(AiAssistant::factory()->embedEnabled()->create()))
+        ->assertNotFound()
+        ->assertHeaderMissing('Access-Control-Allow-Origin')
+        ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
+
+    expect(PersonalAccessToken::findToken($tokens['refresh_token']->plainTextToken))->not->toBeNull()
+        ->and($user->tokens()->count())->toBe(2);
+});
