@@ -89,7 +89,7 @@
 
     class SessionEndedError extends Error {}
 
-    // Another tab on the site signed in someone else, so the chat was cleared and the request dropped.
+    // Someone else signed in while the request was in flight, so the chat was cleared and the request dropped.
     class SignedInUserChangedError extends Error {}
 
     function renderMarkdown(raw) {
@@ -181,8 +181,23 @@
         return refreshPromise;
     }
 
+    // Each request belongs to the user who sent it, so it is dropped if someone else has signed in since.
     async function authorizedPost(url, data = {}) {
-        const send = () => http.post(url, data, { headers: { Authorization: `Bearer ${accessToken}` } });
+        const requestUserId = signedInUserId;
+
+        const ensureUserIsUnchanged = () => {
+            if (signedInUserId !== requestUserId) {
+                throw new SignedInUserChangedError();
+            }
+        };
+
+        const send = async () => {
+            const response = await http.post(url, data, { headers: { Authorization: `Bearer ${accessToken}` } });
+
+            ensureUserIsUnchanged();
+
+            return response;
+        };
 
         try {
             return await send();
@@ -190,6 +205,8 @@
             if (error.response?.status !== 401) {
                 throw error;
             }
+
+            ensureUserIsUnchanged();
 
             const refreshResult = await refreshAccessToken();
 
@@ -202,6 +219,8 @@
             if (refreshResult === 'user-changed') {
                 throw new SignedInUserChangedError();
             }
+
+            ensureUserIsUnchanged();
 
             return await send();
         }
