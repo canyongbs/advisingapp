@@ -42,6 +42,7 @@ use App\Enums\RetentionCrmRestriction;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 
+use function Pest\Laravel\actingAs;
 use function Tests\setStudentManagementEnabled;
 
 it('allows tasks for a converted prospect while student management is off', function (): void {
@@ -83,7 +84,7 @@ it('denies tasks for a converted prospect to a care team restricted user who can
     ]);
     $user->givePermissionTo('task.create');
 
-    $this->actingAs($user);
+    actingAs($user);
 
     expect(Student::find($student->sisid))->toBeNull()
         ->and(Gate::forUser($user)->inspect('create', [Task::class, $prospect])->message())

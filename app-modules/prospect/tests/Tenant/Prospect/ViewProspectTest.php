@@ -418,12 +418,12 @@ test('hides the converted badge while student management is off', function (stri
         ->for(Student::factory(), 'student')
         ->create();
 
-    Livewire::test($pages, ['record' => $prospect->getRouteKey()])
+    Livewire::test($pages, ['record' => $prospect->getRouteKey()]) // @phpstan-ignore Common.noAssertSee
         ->assertSeeHtml('data-identifier="prospect_converted_to_student"');
 
     setStudentManagementEnabled(false);
 
-    Livewire::test($pages, ['record' => $prospect->getRouteKey()])
+    Livewire::test($pages, ['record' => $prospect->getRouteKey()]) // @phpstan-ignore Common.noAssertSee
         ->assertDontSeeHtml('data-identifier="prospect_converted_to_student"');
 })
     ->with([
@@ -439,12 +439,12 @@ test('shows the lock icon on the followers page only while student management is
         ->for(Student::factory(), 'student')
         ->create();
 
-    Livewire::test(ManageProspectSubscriptions::class, ['record' => $prospect->getRouteKey()])
+    Livewire::test(ManageProspectSubscriptions::class, ['record' => $prospect->getRouteKey()]) // @phpstan-ignore Common.noAssertSee
         ->assertSee('Prospect is converted to Student');
 
     setStudentManagementEnabled(false);
 
-    Livewire::test(ManageProspectSubscriptions::class, ['record' => $prospect->getRouteKey()])
+    Livewire::test(ManageProspectSubscriptions::class, ['record' => $prospect->getRouteKey()]) // @phpstan-ignore Common.noAssertSee
         ->assertDontSee('Prospect is converted to Student');
 });
 
