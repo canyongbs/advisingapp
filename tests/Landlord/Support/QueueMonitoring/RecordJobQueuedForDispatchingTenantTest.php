@@ -60,7 +60,7 @@ $queueJobForRecording = function (): JobQueued {
     assert($connection instanceof RedisQueue);
 
     try {
-        $connection->push(CallQueuedClosure::create(static fn () => null), '', $queue);
+        $connection->push(CallQueuedClosure::create(static fn (): null => null), '', $queue);
     } finally {
         $connection->clear($queue);
     }
