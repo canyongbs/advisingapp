@@ -49,7 +49,9 @@ class WithoutUnavailableProspectStatuses
     public function __construct(protected ?string $keepStatusId = null) {}
 
     /**
-     * @param Builder<Model> $query
+     * @template TModel of Model
+     *
+     * @param Builder<TModel> $query
      */
     public function __invoke(Builder $query): void
     {

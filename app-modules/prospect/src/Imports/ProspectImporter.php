@@ -39,6 +39,7 @@ namespace AdvisingApp\Prospect\Imports;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
+use AdvisingApp\Prospect\Models\Scopes\WithoutUnavailableProspectStatuses;
 use App\Models\User;
 use App\Settings\ImportSettings;
 use Filament\Actions\Imports\ImportColumn;
@@ -106,6 +107,7 @@ class ProspectImporter extends Importer
             ImportColumn::make('status')
                 ->relationship(
                     resolveUsing: fn (mixed $state) => ProspectStatus::query()
+                        ->tap(new WithoutUnavailableProspectStatuses())
                         ->when(
                             Str::isUuid($state),
                             fn (Builder $query) => $query->whereKey($state),
@@ -121,7 +123,7 @@ class ProspectImporter extends Importer
                 )
                 ->guess(['status_id', 'status_name'])
                 ->requiredMapping()
-                ->example(fn (): ?string => ProspectStatus::query()->value('name')),
+                ->example(fn (): ?string => ProspectStatus::query()->tap(new WithoutUnavailableProspectStatuses())->value('name')),
             ImportColumn::make('source')
                 ->relationship(
                     resolveUsing: fn (mixed $state) => ProspectSource::query()
