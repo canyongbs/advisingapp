@@ -49,6 +49,7 @@ use AdvisingApp\MeetingCenter\Jobs\DispatchRefreshCalendarRefreshTokensForEachTe
 use AdvisingApp\MeetingCenter\Jobs\DispatchSyncCalendarsForEachTenant;
 use AdvisingApp\Organization\Jobs\DispatchMatchUnaffiliatedProspectsForEachTenant;
 use AdvisingApp\Workflow\Jobs\DispatchExecuteWorkflowActionStepsForEachTenant;
+use App\Jobs\DispatchExpiredPersonalAccessTokenPruningForEachTenant;
 use App\Jobs\DispatchHealthChecksForEachTenant;
 use App\Jobs\DispatchModelPruningForEachTenant;
 use App\Jobs\DispatchStaleCacheTagPruningForEachTenant;
@@ -91,6 +92,7 @@ describe('schedule', function () {
         Queue::assertPushed(DispatchUnmatchedInboundCommunicationsForEachTenant::class);
         Queue::assertPushed(DispatchDeleteUnsavedAiThreadsForEachTenant::class);
         Queue::assertPushed(DispatchModelPruningForEachTenant::class);
+        Queue::assertPushed(DispatchExpiredPersonalAccessTokenPruningForEachTenant::class);
         Queue::assertPushed(DispatchRefreshCalendarRefreshTokensForEachTenant::class);
         Queue::assertPushed(DispatchMatchUnaffiliatedProspectsForEachTenant::class);
 
@@ -124,6 +126,7 @@ describe('schedule', function () {
         Queue::assertNotPushed(DispatchUnmatchedInboundCommunicationsForEachTenant::class);
         Queue::assertNotPushed(DispatchDeleteUnsavedAiThreadsForEachTenant::class);
         Queue::assertNotPushed(DispatchModelPruningForEachTenant::class);
+        Queue::assertNotPushed(DispatchExpiredPersonalAccessTokenPruningForEachTenant::class);
         Queue::assertNotPushed(DispatchRefreshCalendarRefreshTokensForEachTenant::class);
         Queue::assertNotPushed(DispatchMatchUnaffiliatedProspectsForEachTenant::class);
         Queue::assertNotPushed(DispatchUpdateCurrentAiAssistantLinksForEachTenant::class);
