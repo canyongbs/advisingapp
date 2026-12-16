@@ -69,7 +69,8 @@ it('exchanges the sign-in code for an access token and a partitioned refresh tok
 
     $response = postJson($signInUrl($advisor), ['sign_in_code' => $signInCode])
         ->assertSuccessful()
-        ->assertCookie(EmployeeAdvisorRefreshTokenCookie::NAME);
+        ->assertCookie(EmployeeAdvisorRefreshTokenCookie::NAME)
+        ->assertJsonPath('user_id', $user->getKey());
 
     $accessToken = PersonalAccessToken::findToken($response->json('access_token'));
     $refreshTokenCookie = $response->getCookie(EmployeeAdvisorRefreshTokenCookie::NAME);
