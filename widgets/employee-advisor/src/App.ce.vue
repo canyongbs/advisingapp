@@ -37,7 +37,7 @@
     import Echo from 'laravel-echo';
     import { marked } from 'marked';
     import Pusher from 'pusher-js/dist/web/pusher';
-    import { nextTick, onMounted, onUnmounted, ref } from 'vue';
+    import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
     import advisorDefaultAvatarUrl from '../../../resources/images/canyon-ai-headshot.jpg?url';
     import loadingSpinner from '../../customer-advisor/public/images/loading-spinner.svg?url';
     import userAvatar from '../../customer-advisor/public/images/user-default-avatar.svg?url';
@@ -85,6 +85,7 @@
     let rateLimitRetryTimer = null;
     let responseTimeout = null;
     let signInPopupWatcher = null;
+    let stopWaitingToRetry = null;
 
     class SessionEndedError extends Error {}
 
@@ -131,6 +132,7 @@
 
         clearTimeout(rateLimitRetryTimer);
         clearTimeout(responseTimeout);
+        stopWaitingToRetry?.();
 
         threadId.value = null;
         messages.value = [];
@@ -226,6 +228,7 @@
         clearInterval(signInPopupWatcher);
         clearTimeout(rateLimitRetryTimer);
         clearTimeout(responseTimeout);
+        stopWaitingToRetry?.();
         echo?.disconnect();
     });
 
@@ -483,6 +486,23 @@
             return;
         }
 
+        stopWaitingToRetry?.();
+        stopWaitingToRetry = null;
+
+        // Retrying while the channel is not subscribed could miss the reply, so wait until it is.
+        if (!(isSignedIn.value && isChannelReady.value)) {
+            stopWaitingToRetry = watch(
+                () => isSignedIn.value && isChannelReady.value,
+                (canRetry) => {
+                    if (canRetry) {
+                        retryMessage();
+                    }
+                },
+            );
+
+            return;
+        }
+
         postMessage(
             wasLastUserMessageAccepted ? config.value.retry_message_url : config.value.send_message_url,
             lastUserMessage,
@@ -590,7 +610,12 @@
                     class="mx-4 mb-2 flex items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
                 >
                     <span>{{ responseError }}</span>
-                    <button v-if="!isRateLimited" class="shrink-0 font-semibold underline" @click="retryMessage">
+                    <button
+                        v-if="!isRateLimited"
+                        class="shrink-0 font-semibold underline disabled:cursor-not-allowed disabled:opacity-50"
+                        :disabled="!isChannelReady"
+                        @click="retryMessage"
+                    >
                         Try again
                     </button>
                 </div>
