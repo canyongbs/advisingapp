@@ -39,6 +39,7 @@ use AdvisingApp\Prospect\Database\Seeders\ProspectStatusSeeder;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Actions\ConvertToStudent;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Actions\DisassociateStudent;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Pages\EditProspect;
+use AdvisingApp\Prospect\Filament\Resources\Prospects\Pages\ViewProspect;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\ProspectResource;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectStatus;
@@ -46,11 +47,13 @@ use AdvisingApp\Prospect\Tests\Tenant\Prospect\RequestFactories\EditProspectRequ
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Models\User;
 use Filament\Forms\Components\Select;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\seed;
 use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 // TODO: Write EditProspect page tests
 //test('A successful action on the EditProspect page', function () {});
@@ -142,6 +145,92 @@ test('edit page is forbidden when prospect is converted to student', function ()
         'record' => $prospect->getRouteKey(),
     ])
         ->assertForbidden();
+});
+
+it('hides the convert and disassociate actions while student management is off', function (): void {
+    $user = User::factory()->licensed(Prospect::getLicenseType())->create();
+    $user->givePermissionTo('prospect.view-any');
+    $user->givePermissionTo('prospect.*.update');
+
+    $converted = Prospect::factory()->for(Student::factory(), 'student')->create();
+    $unconverted = Prospect::factory()->create();
+
+    setStudentManagementEnabled(false);
+
+    actingAs($user);
+
+    foreach ([$converted, $unconverted] as $prospect) {
+        Livewire::test(EditProspect::class, [
+            'record' => $prospect->getRouteKey(),
+        ])
+            ->assertSuccessful()
+            ->assertActionHidden(ConvertToStudent::class)
+            ->assertActionHidden(DisassociateStudent::class);
+    }
+});
+
+it('restores the lock and disassociate action when student management is turned back on', function (): void {
+    $user = User::factory()->licensed([Prospect::getLicenseType(), Student::getLicenseType()])->create();
+    $user->givePermissionTo('prospect.view-any');
+    $user->givePermissionTo('prospect.*.view');
+    $user->givePermissionTo('prospect.*.update');
+
+    $student = Student::factory()->create();
+    $prospect = Prospect::factory()->for($student, 'student')->create();
+
+    actingAs($user);
+
+    setStudentManagementEnabled(false);
+
+    Livewire::test(EditProspect::class, ['record' => $prospect->getRouteKey()])
+        ->assertSuccessful()
+        ->assertActionHidden(DisassociateStudent::class);
+
+    setStudentManagementEnabled(true);
+
+    Livewire::test(EditProspect::class, ['record' => $prospect->getRouteKey()])
+        ->assertForbidden();
+
+    Livewire::test(ViewProspect::class, ['record' => $prospect->getRouteKey()])
+        ->assertActionVisible(DisassociateStudent::class);
+
+    expect($prospect->fresh()->student_id)->toBe($student->getKey());
+});
+
+it('allows updating a converted prospect while student management is off', function (): void {
+    setStudentManagementEnabled(false);
+
+    $user = User::factory()->licensed(Prospect::getLicenseType())->create();
+    $user->givePermissionTo('prospect.*.update');
+
+    $prospect = Prospect::factory()->for(Student::factory(), 'student')->create();
+
+    expect(Gate::forUser($user)->allows('update', $prospect))->toBeTrue();
+});
+
+it('still requires the update permission for a converted prospect while student management is off', function (): void {
+    setStudentManagementEnabled(false);
+
+    $user = User::factory()->licensed(Prospect::getLicenseType())->create();
+
+    $prospect = Prospect::factory()->for(Student::factory(), 'student')->create();
+
+    expect(Gate::forUser($user)->inspect('update', $prospect)->message())
+        ->toBe('You do not have permission to update this prospect.');
+});
+
+it('allows updating a prospect whose student is archived while student management is on', function (): void {
+    setStudentManagementEnabled(true);
+
+    $user = User::factory()->licensed(Prospect::getLicenseType())->create();
+    $user->givePermissionTo('prospect.*.update');
+
+    $student = Student::factory()->create();
+    $prospect = Prospect::factory()->for($student, 'student')->create();
+
+    $student->delete();
+
+    expect(Gate::forUser($user)->allows('update', $prospect->refresh()))->toBeTrue();
 });
 
 test('convert prospect to student', function (): void {

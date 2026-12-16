@@ -75,7 +75,7 @@ class ConcernPolicy
 
     public function create(Authenticatable $authenticatable, ?Prospect $prospect = null): Response
     {
-        if ($prospect?->student()->exists()) {
+        if ($prospect?->isLockedByConversion()) {
             return Response::deny('You cannot create concerns for a Prospect that has been converted to a Student.');
         }
 
@@ -87,7 +87,7 @@ class ConcernPolicy
 
     public function update(Authenticatable $authenticatable, Concern $concern): Response
     {
-        if ($concern->concern_type === (new Prospect())->getMorphClass() && filled($concern->concern->student_id)) {
+        if ($concern->concern_type === (new Prospect())->getMorphClass() && $concern->concern->isLockedByConversion()) {
             return Response::deny('You cannot edit this concern as the related Prospect has been converted to a Student.');
         }
 

@@ -75,7 +75,7 @@ class EngagementPolicy
 
     public function create(Authenticatable $authenticatable, ?Prospect $prospect = null): Response
     {
-        if (filled($prospect?->student_id)) {
+        if ($prospect?->isLockedByConversion()) {
             return Response::deny('You cannot create an engagement for a Prospect that has been converted to a Student.');
         }
 

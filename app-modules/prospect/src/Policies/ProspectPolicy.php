@@ -85,7 +85,7 @@ class ProspectPolicy
 
     public function update(Authenticatable $authenticatable, Prospect $prospect): Response
     {
-        if (filled($prospect->student_id)) {
+        if ($prospect->isLockedByConversion()) {
             return Response::deny('Edit access denied as Prospect has been converted to a Student.');
         }
 

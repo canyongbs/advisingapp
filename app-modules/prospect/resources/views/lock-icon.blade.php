@@ -31,7 +31,7 @@
     
     </COPYRIGHT>
 --}}
-@if ($this->getRecord()->student()->exists())
+@if ($this->getRecord()->isLockedByConversion())
     <x-filament::icon-button
         icon="heroicon-m-lock-closed"
         color="gray"

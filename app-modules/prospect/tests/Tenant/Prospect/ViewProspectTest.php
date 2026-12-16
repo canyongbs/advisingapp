@@ -67,6 +67,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\seed;
 use function Tests\asSuperAdmin;
 use function Tests\setOrganizationSupportEnabled;
+use function Tests\setStudentManagementEnabled;
 
 // TODO: Write ViewProspectSource page test
 //test('The correct details are displayed on the ViewProspect page', function () {});
@@ -389,6 +390,63 @@ test('can see prospect converted to student badge on', function (string $pages):
         ManageProspectTasks::class,
         ManageProspectCareTeam::class,
     ]);
+
+test('hides the converted badge while student management is off', function (string $pages): void {
+    $user = User::factory()->licensed([Prospect::getLicenseType(), Student::getLicenseType()])->create();
+
+    $user->givePermissionTo([
+        'prospect.view-any',
+        'prospect.*.view',
+        'prospect.*.update',
+        'engagement.view-any',
+        'engagement.*.view',
+        'student.view-any',
+        'concern.view-any',
+        'user.view-any',
+        'engagement_file.view-any',
+        'interaction.view-any',
+        'task.*.view',
+        'task.view-any',
+        'care_team.view-any',
+        'event_attendee.view-any',
+        'settings.view-any',
+    ]);
+
+    actingAs($user);
+
+    $prospect = Prospect::factory()
+        ->for(Student::factory(), 'student')
+        ->create();
+
+    expect(Livewire::test($pages, ['record' => $prospect->getRouteKey()])->html())
+        ->toContain('data-identifier="prospect_converted_to_student"');
+
+    setStudentManagementEnabled(false);
+
+    expect(Livewire::test($pages, ['record' => $prospect->getRouteKey()])->html())
+        ->not->toContain('data-identifier="prospect_converted_to_student"');
+})
+    ->with([
+        ViewProspect::class,
+        ManageProspectConcerns::class,
+        ManageProspectTasks::class,
+    ]);
+
+test('shows the lock icon on the followers page only while student management is on', function (): void {
+    asSuperAdmin();
+
+    $prospect = Prospect::factory()
+        ->for(Student::factory(), 'student')
+        ->create();
+
+    expect(Livewire::test(ManageProspectSubscriptions::class, ['record' => $prospect->getRouteKey()])->html())
+        ->toContain('Prospect is converted to Student');
+
+    setStudentManagementEnabled(false);
+
+    expect(Livewire::test(ManageProspectSubscriptions::class, ['record' => $prospect->getRouteKey()])->html())
+        ->not->toContain('Prospect is converted to Student');
+});
 
 test('renders the EngagementsRelationManager based on proper access', function (): void {
     $user = User::factory()->licensed(Prospect::getLicenseType())->create();
