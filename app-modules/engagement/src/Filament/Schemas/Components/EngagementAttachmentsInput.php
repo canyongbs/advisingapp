@@ -38,7 +38,6 @@ namespace AdvisingApp\Engagement\Filament\Schemas\Components;
 
 use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Engagement\Models\EngagementSentAttachment;
-use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use CanyonGBS\Common\Filament\Forms\Components\Concerns\HasMaxTotalSize;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -102,7 +101,6 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
         $this->multiple();
         $this->downloadable();
         $this->previewable(false);
-        $this->visible(fn (): bool => EmailAttachmentsFeature::active());
         $this->columnSpanFull();
 
         // Filament's uploader does not reload its files while it holds an upload that has not been saved, so files

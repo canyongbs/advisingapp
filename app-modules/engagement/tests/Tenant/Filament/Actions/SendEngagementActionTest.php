@@ -44,7 +44,6 @@ use AdvisingApp\StudentDataModel\Models\BouncedEmailAddress;
 use AdvisingApp\StudentDataModel\Models\BouncedPhoneNumber;
 use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\StudentDataModel\Models\StudentPhoneNumber;
-use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\UploadedFile;
@@ -274,8 +273,6 @@ describe('attachments', function (): void {
     });
 
     it('attaches the uploaded files to the email engagement', function () use ($sendEmail): void {
-        EmailAttachmentsFeature::activate();
-
         $student = Student::factory()->create();
 
         $sendEmail($student, [
@@ -291,8 +288,6 @@ describe('attachments', function (): void {
     });
 
     it('rejects attachments larger than 25 MB in total', function () use ($sendEmail): void {
-        EmailAttachmentsFeature::activate();
-
         $student = Student::factory()->create();
 
         $sendEmail($student, [
@@ -303,22 +298,7 @@ describe('attachments', function (): void {
         expect($student->engagements()->count())->toBe(0);
     });
 
-    it('does not attach files while the feature is inactive', function () use ($sendEmail): void {
-        EmailAttachmentsFeature::deactivate();
-
-        $student = Student::factory()->create();
-
-        $sendEmail($student, [
-            UploadedFile::fake()->createWithContent('Quarterly Report.txt', 'Quarterly report'),
-        ])->assertHasNoFormErrors();
-
-        expect($student->engagements()->count())->toBe(1)
-            ->and($student->engagements()->first()->getAttachments())->toBeEmpty();
-    });
-
     it('adds the template attachments when a template is loaded, and copies them to the email when it is sent', function (): void {
-        EmailAttachmentsFeature::activate();
-
         $student = Student::factory()->create();
 
         $template = EmailTemplate::factory()->create();
@@ -367,8 +347,6 @@ describe('attachments', function (): void {
     });
 
     it('counts the template attachments towards the 25 MB total', function () use ($sendEmail): void {
-        EmailAttachmentsFeature::activate();
-
         $student = Student::factory()->create();
 
         $templateAttachment = EmailTemplate::factory()->create()
@@ -386,8 +364,6 @@ describe('attachments', function (): void {
     });
 
     it('does not copy a submitted file that is not an email template attachment', function () use ($sendEmail): void {
-        EmailAttachmentsFeature::activate();
-
         $student = Student::factory()->create();
 
         $otherEngagementAttachment = Engagement::factory()->email()->create()
@@ -407,7 +383,6 @@ describe('attachments', function (): void {
     });
 
     it('does not copy an email template attachment into the body as an image', function (): void {
-        EmailAttachmentsFeature::activate();
         Storage::fake('s3-public');
 
         $student = Student::factory()->create();

@@ -64,7 +64,6 @@ use AdvisingApp\Timeline\Models\Contracts\ProvidesATimeline;
 use AdvisingApp\Timeline\Models\Timeline;
 use AdvisingApp\Timeline\Timelines\EngagementTimeline;
 use AdvisingApp\Workflow\Models\WorkflowEngagementEmailDetails;
-use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use App\Models\User;
 use CanyonGBS\Common\Parser\Parser;
@@ -406,9 +405,7 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
         }
 
         if (in_array($this->source_type, [(new CampaignAction())->getMorphClass(), (new WorkflowEngagementEmailDetails())->getMorphClass()], strict: true)) {
-            return EmailAttachmentsFeature::active()
-                ? new MediaCollection($this->sentAttachments->all())
-                : new MediaCollection();
+            return new MediaCollection($this->sentAttachments->all());
         }
 
         return $this->getMedia('attachments');
