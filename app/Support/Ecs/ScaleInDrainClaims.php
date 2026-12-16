@@ -59,7 +59,9 @@ class ScaleInDrainClaims
     // the slot and drain as well. The drain healthcheck replaces a task stuck draining this long, so its slot is freed.
     private const int CLAIM_STALE_AFTER_SECONDS = WorkerDrainState::MAX_DRAIN_MINUTES * 60;
 
-    private const int RETENTION_SECONDS = 600;
+    // Outlives the longest-lived entry, so the claims survive checks failing across the whole service for that long.
+    // Stale entries are still pruned on every write.
+    private const int RETENTION_SECONDS = self::CLAIM_STALE_AFTER_SECONDS + 300;
 
     private const int LOCK_SECONDS = 10;
 

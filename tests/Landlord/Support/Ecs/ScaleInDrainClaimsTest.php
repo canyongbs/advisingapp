@@ -38,6 +38,7 @@ use App\Support\Ecs\EcsTaskIdentity;
 use App\Support\Ecs\ScaleInDrainClaims;
 use App\Support\Ecs\WorkerDrainState;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\travel;
@@ -137,6 +138,20 @@ it('keeps the slot of a draining task that stopped checking in while ECS still l
     $reconcile('task-b', 1);
 
     travel(61)->seconds();
+
+    expect($reconcile('task-c', 1))->toBeFalse();
+});
+
+it('keeps the slot of a draining task when no task in the service checks in for a while', function () use ($workerService) {
+    // An array store, so the cache entry's own expiry follows the test's clock.
+    config(['cache.stores.landlord' => ['driver' => 'array']]);
+    Cache::purge('landlord');
+
+    $reconcile = $workerService();
+    $reconcile('task-b', 1);
+
+    // Longer than the claims used to be kept for when nothing wrote them, as in an ECS outage across the service.
+    travel(11)->minutes();
 
     expect($reconcile('task-c', 1))->toBeFalse();
 });
