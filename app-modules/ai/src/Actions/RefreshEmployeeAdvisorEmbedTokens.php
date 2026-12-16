@@ -63,7 +63,7 @@ class RefreshEmployeeAdvisorEmbedTokens
     {
         $refreshTokenValue = $request->cookie(EmployeeAdvisorRefreshTokenCookie::NAME);
 
-        if (! is_string($refreshTokenValue) || blank($refreshTokenValue)) {
+        if (! is_string($refreshTokenValue)) {
             return null;
         }
 
