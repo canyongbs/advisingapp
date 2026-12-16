@@ -63,6 +63,8 @@ class AuthenticationRefreshController
         return response()
             ->json([
                 'access_token' => $tokens['access_token']->plainTextToken,
+                // The refresh token cookie is shared by every tab on the site, so another tab may have signed in someone else.
+                'user_id' => $tokens['access_token']->accessToken->tokenable_id,
             ])
             ->withCookie(EmployeeAdvisorRefreshTokenCookie::make($tokens['refresh_token'], $advisor));
     }
