@@ -109,6 +109,20 @@ describe('status resolution', function () use ($resolveImportColumn): void {
             ->and($resolveImportColumn('status', 'Fresh')?->getKey())->toBe($new->getKey());
     });
 
+    it('does not use a converted status as the example while student management is off', function (): void {
+        asSuperAdmin();
+        ProspectStatus::factory()->create(['name' => 'Graduated', 'classification' => SystemProspectClassification::Converted]);
+
+        $column = collect(ProspectImporter::getColumns())
+            ->first(fn (ImportColumn $column): bool => $column->getName() === 'status');
+
+        expect($column->getExample())->toBe('Graduated');
+
+        setStudentManagementEnabled(false);
+
+        expect($column->getExample())->toBeNull();
+    });
+
     it('resolves a converted status while student management is on', function () use ($resolveImportColumn): void {
         $converted = ProspectStatus::factory()->create(['name' => 'Graduated', 'classification' => SystemProspectClassification::Converted]);
 

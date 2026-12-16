@@ -94,7 +94,10 @@ class UpdateProspectController
         ]);
 
         $status = isset($data['status'])
-            ? ProspectStatus::query()->tap(new WithoutUnavailableProspectStatuses($prospect->status_id))->whereRaw('LOWER(name) = ?', [Str::lower($data['status'])])->first()
+            ? ProspectStatus::query()
+                ->tap(new WithoutUnavailableProspectStatuses($prospect->status_id))
+                ->whereRaw('LOWER(name) = ?', [Str::lower($data['status'])])
+                ->first()
             : null;
 
         if (isset($data['status']) && ! $status) {
