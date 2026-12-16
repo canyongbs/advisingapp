@@ -214,9 +214,18 @@ class AiAssistant extends Model implements HasMedia, Auditable
             && blank($this->archived_at);
     }
 
-    public function isAuthorizedEmbedDomain(string $host): bool
+    /**
+     * Whether a page at the given URL may embed this advisor. Only `https` pages on the app's own
+     * host or an authorized domain qualify, so that tokens are never sent to a page that could
+     * be read or altered in transit.
+     */
+    public function isAuthorizedEmbedOrigin(string $url): bool
     {
-        return in_array($host, [
+        if (parse_url($url, PHP_URL_SCHEME) !== 'https') {
+            return false;
+        }
+
+        return in_array(parse_url($url, PHP_URL_HOST), [
             parse_url(Config::string('app.url'), PHP_URL_HOST),
             ...($this->authorized_domains ?? []),
         ], strict: true);

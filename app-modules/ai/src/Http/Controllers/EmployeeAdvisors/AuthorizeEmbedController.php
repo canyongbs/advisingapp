@@ -89,23 +89,14 @@ class AuthorizeEmbedController
     {
         $origin = $request->query('origin');
 
-        if (! is_string($origin)) {
+        if (! is_string($origin) || ! $advisor->isAuthorizedEmbedOrigin($origin)) {
             return null;
         }
 
-        $scheme = parse_url($origin, PHP_URL_SCHEME);
         $host = parse_url($origin, PHP_URL_HOST);
         $port = parse_url($origin, PHP_URL_PORT);
 
-        if (! in_array($scheme, ['http', 'https'], strict: true) || ! is_string($host)) {
-            return null;
-        }
-
-        if (! $advisor->isAuthorizedEmbedDomain($host)) {
-            return null;
-        }
-
-        return "{$scheme}://{$host}" . ($port ? ":{$port}" : '');
+        return "https://{$host}" . ($port ? ":{$port}" : '');
     }
 
     protected function respond(AiAssistant $advisor, ?string $targetOrigin = null, ?string $accessToken = null, ?string $error = null): Response

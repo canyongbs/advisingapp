@@ -121,6 +121,12 @@ it('does not issue tokens when it cannot be used from the embedding page', funct
         null,
         'This website is not authorized to embed this advisor.',
     ],
+    'origin not https' => [
+        fn (): AiAssistant => AiAssistant::factory()->embedEnabled()->create(),
+        'http://intranet.example.edu',
+        null,
+        'This website is not authorized to embed this advisor.',
+    ],
     'embed disabled' => [
         fn (): AiAssistant => AiAssistant::factory()->embedEnabled()->create(['is_embed_enabled' => false]),
         'https://intranet.example.edu',

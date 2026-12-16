@@ -92,14 +92,17 @@ it('restores the sign-in from a valid refresh token cookie', function () use ($e
     expect(PersonalAccessToken::findToken($response->json('access_token'))?->tokenable?->is($user))->toBeTrue();
 });
 
-it('rejects a website that is not authorized for the advisor', function () use ($entryUrl): void {
+it('rejects a website that is not authorized for the advisor', function (string $origin) use ($entryUrl): void {
     $advisor = AiAssistant::factory()->embedEnabled()->create();
 
-    withHeader('Origin', 'https://elsewhere.example.com')
+    withHeader('Origin', $origin)
         ->postJson($entryUrl($advisor))
         ->assertForbidden()
         ->assertHeaderMissing('Access-Control-Allow-Origin');
-});
+})->with([
+    'unauthorized domain' => ['https://elsewhere.example.com'],
+    'authorized domain over http' => ['http://intranet.example.edu'],
+]);
 
 it('rejects an advisor that cannot be embedded', function (array $attributes) use ($entryUrl): void {
     $advisor = AiAssistant::factory()->embedEnabled()->create($attributes);
