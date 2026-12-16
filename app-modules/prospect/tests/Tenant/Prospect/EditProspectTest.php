@@ -46,11 +46,13 @@ use AdvisingApp\Prospect\Tests\Tenant\Prospect\RequestFactories\EditProspectRequ
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Models\User;
 use Filament\Forms\Components\Select;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\seed;
 use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 // TODO: Write EditProspect page tests
 //test('A successful action on the EditProspect page', function () {});
@@ -142,6 +144,42 @@ test('edit page is forbidden when prospect is converted to student', function ()
         'record' => $prospect->getRouteKey(),
     ])
         ->assertForbidden();
+});
+
+it('allows updating a converted prospect while student management is off', function (): void {
+    setStudentManagementEnabled(false);
+
+    $user = User::factory()->licensed(Prospect::getLicenseType())->create();
+    $user->givePermissionTo('prospect.*.update');
+
+    $prospect = Prospect::factory()->for(Student::factory(), 'student')->create();
+
+    expect(Gate::forUser($user)->allows('update', $prospect))->toBeTrue();
+});
+
+it('still requires the update permission for a converted prospect while student management is off', function (): void {
+    setStudentManagementEnabled(false);
+
+    $user = User::factory()->licensed(Prospect::getLicenseType())->create();
+
+    $prospect = Prospect::factory()->for(Student::factory(), 'student')->create();
+
+    expect(Gate::forUser($user)->inspect('update', $prospect)->message())
+        ->toBe('You do not have permission to update this prospect.');
+});
+
+it('allows updating a prospect whose student is archived while student management is on', function (): void {
+    setStudentManagementEnabled(true);
+
+    $user = User::factory()->licensed(Prospect::getLicenseType())->create();
+    $user->givePermissionTo('prospect.*.update');
+
+    $student = Student::factory()->create();
+    $prospect = Prospect::factory()->for($student, 'student')->create();
+
+    $student->delete();
+
+    expect(Gate::forUser($user)->allows('update', $prospect->refresh()))->toBeTrue();
 });
 
 test('convert prospect to student', function (): void {

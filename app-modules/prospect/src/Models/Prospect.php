@@ -62,6 +62,7 @@ use AdvisingApp\Prospect\Observers\ProspectObserver;
 use AdvisingApp\StudentDataModel\Enums\EmailAddressOptInOptOutStatus;
 use AdvisingApp\StudentDataModel\Enums\EmailHealthStatus;
 use AdvisingApp\StudentDataModel\Models\Contracts\Educatable;
+use AdvisingApp\StudentDataModel\Models\Scopes\RetentionCrmRestrictionScope;
 use AdvisingApp\StudentDataModel\Models\Scopes\Textable;
 use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\Task\Models\Task;
@@ -184,6 +185,12 @@ class Prospect extends BaseAuthenticatable implements Auditable, Subscribable, E
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class, 'student_id', 'sisid');
+    }
+
+    public function isLockedByConversion(): bool
+    {
+        return LicenseType::RetentionCrm->isEnabled()
+            && $this->student()->withoutGlobalScopes([RetentionCrmRestrictionScope::class])->exists();
     }
 
     /**
