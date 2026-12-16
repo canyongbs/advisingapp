@@ -35,6 +35,7 @@
 */
 
 use AdvisingApp\Organization\Models\Organization;
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Pages\CreateProspect;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\ProspectResource;
 use AdvisingApp\Prospect\Models\Prospect;
@@ -55,6 +56,7 @@ use function Pest\Laravel\assertDatabaseHas;
 use function PHPUnit\Framework\assertCount;
 use function Tests\asSuperAdmin;
 use function Tests\setOrganizationSupportEnabled;
+use function Tests\setStudentManagementEnabled;
 
 // TODO: Write CreateProspect page tests
 //test('A successful action on the CreateProspect page', function () {});
@@ -317,4 +319,40 @@ it('hides the organization field without the `organization.view-any` permission'
 
     Livewire::test(CreateProspect::class)
         ->assertFormFieldHidden('organization_id');
+});
+
+it('does not allow choosing a converted status while student management is off', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
+
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateProspect::class)
+        ->fillForm([...CreateProspectRequestFactory::new()->create(), 'status_id' => $converted->getKey()])
+        ->call('create')
+        ->assertHasFormErrors(['status_id']);
+
+    $undoRepeaterFake();
+
+    expect(Prospect::query()->count())->toBe(0);
+});
+
+it('allows choosing a converted status while student management is on', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(true);
+
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateProspect::class)
+        ->fillForm([...CreateProspectRequestFactory::new()->create(), 'status_id' => $converted->getKey()])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $undoRepeaterFake();
+
+    expect(Prospect::query()->where('status_id', $converted->getKey())->count())->toBe(1);
 });

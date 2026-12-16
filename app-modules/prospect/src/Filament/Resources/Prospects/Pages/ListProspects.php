@@ -54,6 +54,7 @@ use AdvisingApp\Prospect\Imports\ProspectImporter;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
+use AdvisingApp\Prospect\Models\Scopes\WithoutUnavailableProspectStatuses;
 use App\Enums\CareTeamRoleType;
 use App\Enums\Feature;
 use App\Enums\TagType;
@@ -245,7 +246,7 @@ class ListProspects extends ListRecords
                                     ->visible(fn (Get $get): bool => $get('field') === 'source_id'),
                                 Select::make('status_id')
                                     ->label('Status')
-                                    ->relationship('status', 'name', fn (Builder $query) => $query->orderBy('sort'))
+                                    ->relationship('status', 'name', fn (Builder $query) => $query->tap(new WithoutUnavailableProspectStatuses())->orderBy('sort'))
                                     ->exists(
                                         table: (new ProspectStatus())->getTable(),
                                         column: (new ProspectStatus())->getKeyName()

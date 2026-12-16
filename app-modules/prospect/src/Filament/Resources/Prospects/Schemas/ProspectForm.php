@@ -42,6 +42,7 @@ use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
+use AdvisingApp\Prospect\Models\Scopes\WithoutUnavailableProspectStatuses;
 use App\DataTransferObjects\AutocompletedAddress;
 use App\Filament\Forms\Components\AddressInput;
 use CanyonGBS\Common\Filament\Forms\Components\PhoneInput\PhoneInput;
@@ -298,7 +299,7 @@ class ProspectForm
                         Select::make('status_id')
                             ->label('Status')
                             ->required()
-                            ->relationship('status', 'name', fn (Builder $query) => $query->orderBy('sort'))
+                            ->relationship('status', 'name', fn (Builder $query, ?Prospect $record) => $query->tap(new WithoutUnavailableProspectStatuses($record?->status_id))->orderBy('sort'))
                             ->default(fn () => ProspectStatus::query()
                                 ->orderBy('sort')
                                 ->first()
