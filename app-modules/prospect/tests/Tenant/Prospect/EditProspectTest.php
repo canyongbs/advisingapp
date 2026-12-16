@@ -36,6 +36,7 @@
 
 use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Prospect\Database\Seeders\ProspectStatusSeeder;
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Actions\ConvertToStudent;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Actions\DisassociateStudent;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Pages\EditProspect;
@@ -385,4 +386,73 @@ it('keeps the organization chosen when editing a prospect with an email address 
         ->assertHasNoFormErrors();
 
     expect($prospect->refresh()->organization_id)->toBe($organization->getKey());
+});
+
+it('keeps the current converted status on a prospect while student management is off, but does not allow choosing it again', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
+
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+    $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+    $prospect = Prospect::factory()
+        ->for(Student::factory(), 'student')
+        ->for($converted, 'status')
+        ->create(['preferred' => 'Original']);
+
+    $component = Livewire::test(EditProspect::class, ['record' => $prospect->getRouteKey()])
+        ->assertSchemaStateSet(['status_id' => $converted->getKey()])
+        ->fillForm(['preferred' => 'Updated'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($prospect->refresh())
+        ->preferred->toBe('Updated')
+        ->status_id->toBe($converted->getKey());
+
+    $component
+        ->fillForm(['status_id' => $new->getKey()])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($prospect->refresh()->status_id)->toBe($new->getKey());
+
+    $component
+        ->fillForm(['status_id' => $converted->getKey()])
+        ->call('save')
+        ->assertHasFormErrors(['status_id']);
+
+    expect($prospect->refresh()->status_id)->toBe($new->getKey());
+});
+
+it('does not allow choosing a converted status on a prospect without one while student management is off', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
+
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+    $prospect = Prospect::factory()
+        ->for(ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]), 'status')
+        ->create();
+
+    Livewire::test(EditProspect::class, ['record' => $prospect->getRouteKey()])
+        ->fillForm(['status_id' => $converted->getKey()])
+        ->call('save')
+        ->assertHasFormErrors(['status_id']);
+});
+
+it('allows choosing a converted status while student management is on', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(true);
+
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+    $prospect = Prospect::factory()
+        ->for(ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]), 'status')
+        ->create();
+
+    Livewire::test(EditProspect::class, ['record' => $prospect->getRouteKey()])
+        ->fillForm(['status_id' => $converted->getKey()])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($prospect->refresh()->status_id)->toBe($converted->getKey());
 });

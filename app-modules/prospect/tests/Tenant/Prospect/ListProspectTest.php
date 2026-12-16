@@ -43,8 +43,10 @@ use AdvisingApp\Group\Enums\GroupModel;
 use AdvisingApp\Group\Models\Group;
 use AdvisingApp\Notification\Models\Subscription;
 use AdvisingApp\Organization\Models\Organization;
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Pages\ListProspects;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\ProspectResource;
+use AdvisingApp\Prospect\Filament\Resources\Prospects\Tables\ProspectsTable;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
@@ -54,12 +56,16 @@ use App\Models\User;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Select;
+use Filament\QueryBuilder\Constraints\Constraint;
+use Filament\QueryBuilder\Constraints\RelationshipConstraint\Operators\IsRelatedToOperator;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Tests\asSuperAdmin;
 use function Tests\setOrganizationSupportEnabled;
 use function Tests\setProspectManagementEnabled;
+use function Tests\setStudentManagementEnabled;
 
 // TODO: Write ListProspects page test
 //test('The correct details are displayed on the ListProspects page', function () {});
@@ -83,6 +89,25 @@ it('can update a prospect from the list edit slide-over', function (): void {
         ->assertNoRedirect();
 
     expect($prospect->refresh())->preferred->toBe('Updated');
+});
+
+it('does not allow choosing a converted status from the list edit slide-over while student management is off', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
+
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+    $prospect = Prospect::factory()
+        ->for(ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]), 'status')
+        ->create();
+    $originalStatusId = $prospect->status_id;
+
+    Livewire::test(ListProspects::class)
+        ->mountAction(TestAction::make('edit')->table($prospect))
+        ->fillForm(['status_id' => $converted->getKey()])
+        ->callMountedAction()
+        ->assertHasFormErrors(['status_id']);
+
+    expect($prospect->refresh()->status_id)->toBe($originalStatusId);
 });
 
 // Permission Tests
@@ -518,5 +543,164 @@ describe('prospect management', function (): void {
         actingAs($user)
             ->get(ProspectResource::getUrl('index'))
             ->assertForbidden();
+    });
+});
+
+it('bulk updates the status to a converted status while student management is on', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(true);
+
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+    $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+    $prospects = Prospect::factory()->count(2)->for($new, 'status')->create();
+
+    Livewire::test(ListProspects::class)
+        ->callTableBulkAction('bulk_update', $prospects, ['field' => 'status_id', 'status_id' => $converted->getKey()])
+        ->assertHasNoTableBulkActionErrors();
+
+    foreach ($prospects as $prospect) {
+        expect($prospect->refresh()->status_id)->toBe($converted->getKey());
+    }
+});
+
+it('does not bulk update the status to a converted status while student management is off', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
+
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+    $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+    $prospects = Prospect::factory()->count(2)->for($new, 'status')->create();
+
+    Livewire::test(ListProspects::class)
+        ->callTableBulkAction('bulk_update', $prospects, ['field' => 'status_id', 'status_id' => $converted->getKey()])
+        ->assertHasTableBulkActionErrors(['status_id']);
+
+    foreach ($prospects as $prospect) {
+        expect($prospect->refresh()->status_id)->toBe($new->getKey());
+    }
+
+    Livewire::test(ListProspects::class)
+        ->callTableBulkAction('bulk_update', $prospects, ['field' => 'status_id', 'status_id' => $new->getKey()])
+        ->assertHasNoTableBulkActionErrors();
+});
+
+describe('status filters', function (): void {
+    $statusFilterOptions = function (): array {
+        $select = Livewire::test(ListProspects::class)
+            ->instance()
+            ->getTableFiltersForm()
+            ->getFlatComponents()['status_id.values'];
+
+        assert($select instanceof Select);
+
+        return $select->getOptions();
+    };
+
+    it('offers a converted status in the list filter only while student management is on or a prospect uses it', function (bool $studentManagementEnabled, ?string $prospectState, bool $expectedOffered) use ($statusFilterOptions): void {
+        asSuperAdmin();
+        setStudentManagementEnabled($studentManagementEnabled);
+
+        $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+        $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+        if ($prospectState !== null) {
+            $prospect = Prospect::factory()->for($converted, 'status')->create();
+
+            if ($prospectState === 'trashed') {
+                $prospect->delete();
+            }
+        }
+
+        $options = $statusFilterOptions();
+
+        expect($options)->toHaveKey($new->getKey())
+            ->and(array_key_exists($converted->getKey(), $options))->toBe($expectedOffered);
+    })->with([
+        'on, unused' => [true, null, true],
+        'off, unused' => [false, null, false],
+        'off, in use' => [false, 'active', true],
+        'off, only a soft-deleted prospect' => [false, 'trashed', false],
+    ]);
+
+    it('filters by a converted status that is offered while student management is off', function (): void {
+        asSuperAdmin();
+        setStudentManagementEnabled(false);
+
+        $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+        $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+        $convertedProspect = Prospect::factory()->for($converted, 'status')->create();
+        $otherProspect = Prospect::factory()->for($new, 'status')->create();
+
+        Livewire::test(ListProspects::class)
+            ->assertTableColumnStateSet('status.name', $converted->name, $convertedProspect)
+            ->filterTable('status_id', [$converted->getKey()])
+            ->assertCanSeeTableRecords([$convertedProspect])
+            ->assertCanNotSeeTableRecords([$otherProspect]);
+    });
+
+    it('offers a converted status in the group status constraint only while a prospect uses it when student management is off', function (): void {
+        asSuperAdmin();
+        setStudentManagementEnabled(false);
+
+        $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+        $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+        $offeredStatusIds = function (): array {
+            $constraint = collect(ProspectsTable::getQueryBuilderConstraints())
+                ->first(fn (Constraint $constraint): bool => $constraint->getName() === 'status')
+                ->model(Prospect::class);
+
+            $operator = $constraint->getOperators()['isRelatedTo'];
+            assert($operator instanceof IsRelatedToOperator);
+            $operator->constraint($constraint);
+
+            return $operator->getRelationshipQuery()->pluck('prospect_statuses.id')->all();
+        };
+
+        expect($offeredStatusIds())->toContain($new->getKey())->not->toContain($converted->getKey());
+
+        Prospect::factory()->for($converted, 'status')->create();
+
+        expect($offeredStatusIds())->toContain($new->getKey(), $converted->getKey());
+    });
+
+    it('still resolves a group filtering on a converted status while student management is off', function (): void {
+        asSuperAdmin();
+        setStudentManagementEnabled(false);
+        $user = auth()->user();
+
+        $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+        $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+        $convertedProspects = Prospect::factory()->count(2)->for($converted, 'status')->create();
+        $otherProspects = Prospect::factory()->count(2)->for($new, 'status')->create();
+
+        $idsFor = function (string $operator) use ($user, $converted): array {
+            $group = Group::factory()->create([
+                'model' => GroupModel::Prospect,
+                'user_id' => $user->getKey(),
+                'filters' => [
+                    'queryBuilder' => [
+                        'rules' => [
+                            'r1' => [
+                                'type' => 'status',
+                                'data' => [
+                                    'operator' => $operator,
+                                    'settings' => ['value' => $converted->getKey()],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ]);
+
+            return app(TranslateGroupFilters::class)->execute($group)->pluck('prospects.id')->all();
+        };
+
+        expect($idsFor('isRelatedTo'))->toEqualCanonicalizing($convertedProspects->pluck('id')->all())
+            ->and($idsFor('isRelatedTo.inverse'))->toEqualCanonicalizing($otherProspects->pluck('id')->all());
     });
 });

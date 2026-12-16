@@ -34,14 +34,18 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectEmailAddress;
+use AdvisingApp\Prospect\Models\ProspectStatus;
 use AdvisingApp\Prospect\Tests\Tenant\Http\Controllers\Api\V1\Prospects\RequestFactories\UpdateProspectRequestFactory;
 use App\Models\SystemUser;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\patchJson;
+use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 beforeEach(function (): void {
     config()->set('audit.enabled', false);
@@ -130,6 +134,54 @@ it('updates a prospect', function (): void {
         expect($response['data']['hsgrad'] ?? null)
             ->toBe($updateProspectRequestData['hsgrad']);
     }
+});
+
+it('rejects changing to a converted status while student management is off', function (): void {
+    asSuperAdmin();
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+    $current = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+    $prospect = Prospect::factory()->create(['status_id' => $current->getKey()]);
+    setStudentManagementEnabled(false);
+
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo(['prospect.view-any', 'prospect.*.update']);
+    Sanctum::actingAs($user, ['api']);
+
+    patchJson(route('api.v1.prospects.update', ['prospect' => $prospect], false), ['status' => $converted->name])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['status' => ['Status does not exist.']]);
+
+    expect($prospect->refresh()->status_id)->toBe($current->getKey());
+});
+
+it('accepts re-sending its own converted status while student management is off', function (): void {
+    asSuperAdmin();
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+    $prospect = Prospect::factory()->create(['status_id' => $converted->getKey()]);
+    setStudentManagementEnabled(false);
+
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo(['prospect.view-any', 'prospect.*.update']);
+    Sanctum::actingAs($user, ['api']);
+
+    patchJson(route('api.v1.prospects.update', ['prospect' => $prospect], false), ['status' => $converted->name])
+        ->assertOk();
+
+    expect($prospect->refresh()->status_id)->toBe($converted->getKey());
+});
+
+it('accepts changing to a converted status while student management is on', function (): void {
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+    $prospect = Prospect::factory()->create();
+
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo(['prospect.view-any', 'prospect.*.update']);
+    Sanctum::actingAs($user, ['api']);
+
+    patchJson(route('api.v1.prospects.update', ['prospect' => $prospect], false), ['status' => $converted->name])
+        ->assertOk();
+
+    expect($prospect->refresh()->status_id)->toBe($converted->getKey());
 });
 
 it('updates a prospect\'s primary email address', function (): void {

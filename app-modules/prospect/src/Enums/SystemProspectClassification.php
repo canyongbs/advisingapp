@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\Prospect\Enums;
 
+use AdvisingApp\Authorization\Enums\LicenseType;
 use Filament\Support\Contracts\HasLabel;
 
 enum SystemProspectClassification: string implements HasLabel
@@ -61,5 +62,24 @@ enum SystemProspectClassification: string implements HasLabel
             SystemProspectClassification::NotInterested => 'Not Interested',
             default => $this->name,
         };
+    }
+
+    public function isAvailable(): bool
+    {
+        return match ($this) {
+            SystemProspectClassification::Converted => LicenseType::RetentionCrm->isEnabled(),
+            default => true,
+        };
+    }
+
+    /**
+     * @return array<SystemProspectClassification>
+     */
+    public static function availableCases(): array
+    {
+        return array_values(array_filter(
+            self::cases(),
+            fn (SystemProspectClassification $classification): bool => $classification->isAvailable(),
+        ));
     }
 }

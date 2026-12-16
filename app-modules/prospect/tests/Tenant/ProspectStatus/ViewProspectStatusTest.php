@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\Pages\ViewProspectStatus;
 use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\ProspectStatusResource;
 use AdvisingApp\Prospect\Models\Prospect;
@@ -43,6 +44,7 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 test('The correct details are displayed on the ViewProspectStatus page', function (): void {
     $prospectStatus = ProspectStatus::factory()->create();
@@ -116,4 +118,20 @@ it('displays the lock icon rather than the edit action when the prospect status 
         ->assertSeeHtml('data-identifier="prospect_status_system_protected"')
         ->assertActionHidden('edit')
         ->assertActionDisabled('edit');
+});
+
+it('returns not found for a converted status while student management is disabled', function (): void {
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+
+    asSuperAdmin();
+
+    actingAs(auth()->user())
+        ->get(ProspectStatusResource::getUrl('view', ['record' => $converted]))
+        ->assertSuccessful();
+
+    setStudentManagementEnabled(false);
+
+    actingAs(auth()->user())
+        ->get(ProspectStatusResource::getUrl('view', ['record' => $converted]))
+        ->assertNotFound();
 });

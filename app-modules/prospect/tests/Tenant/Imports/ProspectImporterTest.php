@@ -34,10 +34,14 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Imports\ProspectImporter;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
 use Filament\Actions\Imports\ImportColumn;
+
+use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 /**
  * The 'name' columns are citext, so a case-insensitive lookup would let a legacy import
@@ -91,5 +95,37 @@ describe('status resolution', function () use ($resolveImportColumn): void {
         ProspectStatus::factory()->create(['name' => 'Engaged']);
 
         expect($resolveImportColumn('status', 'engaged'))->toBeNull();
+    });
+
+    it('does not resolve a converted status by name or id while student management is off', function () use ($resolveImportColumn): void {
+        asSuperAdmin();
+        $converted = ProspectStatus::factory()->create(['name' => 'Graduated', 'classification' => SystemProspectClassification::Converted]);
+        $new = ProspectStatus::factory()->create(['name' => 'Fresh', 'classification' => SystemProspectClassification::New]);
+
+        setStudentManagementEnabled(false);
+
+        expect($resolveImportColumn('status', 'Graduated'))->toBeNull()
+            ->and($resolveImportColumn('status', $converted->getKey()))->toBeNull()
+            ->and($resolveImportColumn('status', 'Fresh')?->getKey())->toBe($new->getKey());
+    });
+
+    it('does not use a converted status as the example while student management is off', function (): void {
+        asSuperAdmin();
+        ProspectStatus::factory()->create(['name' => 'Graduated', 'classification' => SystemProspectClassification::Converted]);
+
+        $column = collect(ProspectImporter::getColumns())
+            ->first(fn (ImportColumn $column): bool => $column->getName() === 'status');
+
+        expect($column->getExample())->toBe('Graduated');
+
+        setStudentManagementEnabled(false);
+
+        expect($column->getExample())->toBeNull();
+    });
+
+    it('resolves a converted status while student management is on', function () use ($resolveImportColumn): void {
+        $converted = ProspectStatus::factory()->create(['name' => 'Graduated', 'classification' => SystemProspectClassification::Converted]);
+
+        expect($resolveImportColumn('status', 'Graduated')?->getKey())->toBe($converted->getKey());
     });
 });

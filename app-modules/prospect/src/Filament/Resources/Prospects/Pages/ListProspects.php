@@ -47,6 +47,7 @@ use AdvisingApp\Group\Models\Group;
 use AdvisingApp\Interaction\Filament\Actions\BulkCreateInteractionAction;
 use AdvisingApp\Notification\Filament\Actions\SubscribeBulkAction;
 use AdvisingApp\Notification\Filament\Actions\SubscribeTableAction;
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Filament\Actions\ProspectTagsBulkAction;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\ProspectResource;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Schemas\EditProspectForm;
@@ -54,6 +55,7 @@ use AdvisingApp\Prospect\Imports\ProspectImporter;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
+use AdvisingApp\Prospect\Models\Scopes\WithoutUnavailableProspectStatuses;
 use App\Enums\CareTeamRoleType;
 use App\Enums\Feature;
 use App\Enums\TagType;
@@ -82,6 +84,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rules\Exists;
 
 class ListProspects extends ListRecords
 {
@@ -165,7 +168,7 @@ class ListProspects extends ListRecords
                     ->preload()
                     ->optionsLimit(20),
                 SelectFilter::make('status_id')
-                    ->relationship('status', 'name', fn (Builder $query) => $query->orderBy('sort'))
+                    ->relationship('status', 'name', fn (Builder $query) => $query->orderBy('sort')->where(fn (Builder $query) => $query->tap(new WithoutUnavailableProspectStatuses())->orWhereHas('prospects')))
                     ->multiple()
                     ->preload(),
                 SelectFilter::make('source_id')
@@ -245,10 +248,17 @@ class ListProspects extends ListRecords
                                     ->visible(fn (Get $get): bool => $get('field') === 'source_id'),
                                 Select::make('status_id')
                                     ->label('Status')
-                                    ->relationship('status', 'name', fn (Builder $query) => $query->orderBy('sort'))
+                                    ->relationship('status', 'name', fn (Builder $query) => $query->tap(new WithoutUnavailableProspectStatuses())->orderBy('sort'))
                                     ->exists(
                                         table: (new ProspectStatus())->getTable(),
-                                        column: (new ProspectStatus())->getKeyName()
+                                        column: (new ProspectStatus())->getKeyName(),
+                                        modifyRuleUsing: fn (Exists $rule): Exists => $rule->whereIn(
+                                            'classification',
+                                            array_map(
+                                                fn (SystemProspectClassification $classification): string => $classification->value,
+                                                SystemProspectClassification::availableCases(),
+                                            ),
+                                        ),
                                     )
                                     ->required()
                                     ->visible(fn (Get $get): bool => $get('field') === 'status_id'),

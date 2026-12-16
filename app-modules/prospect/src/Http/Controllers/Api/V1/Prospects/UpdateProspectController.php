@@ -43,6 +43,7 @@ use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectEmailAddress;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
+use AdvisingApp\Prospect\Models\Scopes\WithoutUnavailableProspectStatuses;
 use App\Http\Controllers\Api\Concerns\CanIncludeRelationships;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
@@ -93,7 +94,10 @@ class UpdateProspectController
         ]);
 
         $status = isset($data['status'])
-            ? ProspectStatus::whereRaw('LOWER(name) = ?', [Str::lower($data['status'])])->first()
+            ? ProspectStatus::query()
+                ->tap(new WithoutUnavailableProspectStatuses($prospect->status_id))
+                ->whereRaw('LOWER(name) = ?', [Str::lower($data['status'])])
+                ->first()
             : null;
 
         if (isset($data['status']) && ! $status) {

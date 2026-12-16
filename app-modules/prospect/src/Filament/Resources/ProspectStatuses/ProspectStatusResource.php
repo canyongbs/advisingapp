@@ -41,10 +41,13 @@ use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\Pages\EditProspectS
 use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\Pages\ListProspectStatuses;
 use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\Pages\ViewProspectStatus;
 use AdvisingApp\Prospect\Models\ProspectStatus;
+use AdvisingApp\Prospect\Models\Scopes\WithoutUnavailableProspectStatuses;
 use App\Filament\Clusters\ConstituentManagement;
 use App\Filament\Clusters\ConstituentManagementNavigationGroup;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class ProspectStatusResource extends Resource
@@ -58,6 +61,14 @@ class ProspectStatusResource extends Resource
     protected static ?string $cluster = ConstituentManagement::class;
 
     protected static string | UnitEnum | null $navigationGroup = ConstituentManagementNavigationGroup::Prospects;
+
+    /**
+     * @return Builder<Model>
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->tap(new WithoutUnavailableProspectStatuses());
+    }
 
     public static function form(Schema $schema): Schema
     {

@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\Pages\ListProspectStatuses;
 use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\ProspectStatusResource;
 use AdvisingApp\Prospect\Models\Prospect;
@@ -46,6 +47,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
 use function Tests\setProspectManagementEnabled;
+use function Tests\setStudentManagementEnabled;
 
 test('The correct details are displayed on the ListProspectStatuses page', function (): void {
     $prospectStatuses = ProspectStatus::factory()
@@ -136,5 +138,33 @@ describe('authorization', function (): void {
         setProspectManagementEnabled(false);
 
         get(ProspectStatusResource::getUrl('index'))->assertForbidden();
+    });
+});
+
+describe('converted statuses', function (): void {
+    it('hides converted statuses while student management is disabled', function (): void {
+        asSuperAdmin();
+        setStudentManagementEnabled(false);
+
+        $systemConverted = ProspectStatus::factory()->create([
+            'classification' => SystemProspectClassification::Converted,
+            'is_system_protected' => true,
+        ]);
+        $customConverted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+        $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+        Livewire::test(ListProspectStatuses::class)
+            ->assertCanNotSeeTableRecords([$systemConverted, $customConverted])
+            ->assertCanSeeTableRecords([$new]);
+    });
+
+    it('shows converted statuses while student management is enabled', function (): void {
+        asSuperAdmin();
+
+        $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+        $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+        Livewire::test(ListProspectStatuses::class)
+            ->assertCanSeeTableRecords([$converted, $new]);
     });
 });

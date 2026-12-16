@@ -34,18 +34,21 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\Pages\EditProspectStatus;
 use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\ProspectStatusResource;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectStatus;
 use AdvisingApp\Prospect\Tests\Tenant\ProspectStatus\RequestFactories\EditProspectStatusRequestFactory;
 use App\Models\User;
+use Filament\Forms\Components\Select;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
 use function PHPUnit\Framework\assertEquals;
 use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 test('A successful action on the EditProspectStatus page', function (): void {
     $prospectStatus = ProspectStatus::factory()->create();
@@ -249,4 +252,44 @@ test('allows updating a prospect status to a name freed up by a soft-deleted pro
         ->assertHasNoFormErrors(['name']);
 
     expect($prospectStatus->refresh()->name)->toBe('engaged');
+});
+
+it('returns not found for a converted status while student management is disabled', function (): void {
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
+
+    actingAs(auth()->user())
+        ->get(ProspectStatusResource::getUrl('edit', ['record' => $converted]))
+        ->assertNotFound();
+});
+
+it('does not allow changing to the converted classification while student management is disabled', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
+
+    $prospectStatus = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+    Livewire::test(EditProspectStatus::class, ['record' => $prospectStatus->getRouteKey()])
+        ->assertFormFieldExists('classification', fn (Select $field): bool => ! array_key_exists(SystemProspectClassification::Converted->value, $field->getOptions()))
+        ->fillForm(['classification' => SystemProspectClassification::Converted])
+        ->call('save')
+        ->assertHasFormErrors(['classification']);
+
+    expect($prospectStatus->refresh()->classification)->toBe(SystemProspectClassification::New);
+});
+
+it('still allows changing between available classifications while student management is disabled', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
+
+    $prospectStatus = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+    Livewire::test(EditProspectStatus::class, ['record' => $prospectStatus->getRouteKey()])
+        ->fillForm(['classification' => SystemProspectClassification::Assigned])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($prospectStatus->refresh()->classification)->toBe(SystemProspectClassification::Assigned);
 });
