@@ -432,6 +432,22 @@ test('hides the converted badge while student management is off', function (stri
         ManageProspectTasks::class,
     ]);
 
+test('shows the lock icon on the followers page only while student management is on', function (): void {
+    asSuperAdmin();
+
+    $prospect = Prospect::factory()
+        ->for(Student::factory(), 'student')
+        ->create();
+
+    Livewire::test(ManageProspectSubscriptions::class, ['record' => $prospect->getRouteKey()])
+        ->assertSee('Prospect is converted to Student');
+
+    setStudentManagementEnabled(false);
+
+    Livewire::test(ManageProspectSubscriptions::class, ['record' => $prospect->getRouteKey()])
+        ->assertDontSee('Prospect is converted to Student');
+});
+
 test('renders the EngagementsRelationManager based on proper access', function (): void {
     $user = User::factory()->licensed(Prospect::getLicenseType())->create();
 
