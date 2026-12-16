@@ -1,7 +1,7 @@
 ---
 title: Prospect Management
 created: 2026-12-14
-ready: false
+ready: true
 ---
 
 ## Feature Flags
@@ -12,7 +12,6 @@ ready: false
 
 ## Additional Cleanup
 
-- Do not action this task until OLYMPUS-1736 has merged and the `prospectManagement` addon is sent for every tenant.
 - Search for `TODO: Cleanup Task (prospect-management)` and follow the instructions at each site.
 
 <!--
