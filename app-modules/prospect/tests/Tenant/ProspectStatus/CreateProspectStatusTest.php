@@ -40,6 +40,7 @@ use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectStatus;
 use AdvisingApp\Prospect\Tests\Tenant\ProspectStatus\RequestFactories\CreateProspectStatusRequestFactory;
 use App\Models\User;
+use Filament\Forms\Components\Select;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -154,6 +155,7 @@ it('does not allow the converted classification while student management is disa
     setStudentManagementEnabled(false);
 
     Livewire::test(CreateProspectStatus::class)
+        ->assertFormFieldExists('classification', fn (Select $field): bool => ! array_key_exists(SystemProspectClassification::Converted->value, $field->getOptions()))
         ->fillForm(CreateProspectStatusRequestFactory::new()->state(['classification' => SystemProspectClassification::Converted])->create())
         ->call('create')
         ->assertHasFormErrors(['classification']);
@@ -165,6 +167,7 @@ it('allows the converted classification while student management is enabled', fu
     asSuperAdmin();
 
     Livewire::test(CreateProspectStatus::class)
+        ->assertFormFieldExists('classification', fn (Select $field): bool => array_key_exists(SystemProspectClassification::Converted->value, $field->getOptions()))
         ->fillForm(CreateProspectStatusRequestFactory::new()->state(['classification' => SystemProspectClassification::Converted])->create())
         ->call('create')
         ->assertHasNoFormErrors();

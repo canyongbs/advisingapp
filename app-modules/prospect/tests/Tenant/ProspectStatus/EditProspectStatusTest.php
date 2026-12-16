@@ -41,6 +41,7 @@ use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectStatus;
 use AdvisingApp\Prospect\Tests\Tenant\ProspectStatus\RequestFactories\EditProspectStatusRequestFactory;
 use App\Models\User;
+use Filament\Forms\Components\Select;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -271,6 +272,7 @@ it('does not allow changing to the converted classification while student manage
     $prospectStatus = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
 
     Livewire::test(EditProspectStatus::class, ['record' => $prospectStatus->getRouteKey()])
+        ->assertFormFieldExists('classification', fn (Select $field): bool => ! array_key_exists(SystemProspectClassification::Converted->value, $field->getOptions()))
         ->fillForm(['classification' => SystemProspectClassification::Converted])
         ->call('save')
         ->assertHasFormErrors(['classification']);

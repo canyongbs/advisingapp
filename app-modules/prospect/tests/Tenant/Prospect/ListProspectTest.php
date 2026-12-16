@@ -546,37 +546,45 @@ describe('prospect management', function (): void {
     });
 });
 
-it('only bulk updates the status to a converted status while student management is on', function (bool $studentManagementEnabled): void {
+it('bulk updates the status to a converted status while student management is on', function (): void {
     asSuperAdmin();
-    setStudentManagementEnabled($studentManagementEnabled);
+    setStudentManagementEnabled(true);
 
     $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
     $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
 
     $prospects = Prospect::factory()->count(2)->for($new, 'status')->create();
 
-    $component = Livewire::test(ListProspects::class)
-        ->callTableBulkAction('bulk_update', $prospects, ['field' => 'status_id', 'status_id' => $converted->getKey()]);
+    Livewire::test(ListProspects::class)
+        ->callTableBulkAction('bulk_update', $prospects, ['field' => 'status_id', 'status_id' => $converted->getKey()])
+        ->assertHasNoTableBulkActionErrors();
 
-    if ($studentManagementEnabled) {
-        $component->assertHasNoTableBulkActionErrors();
-
-        expect($prospects)->each(fn ($prospect) => $prospect->refresh()->status_id->toBe($converted->getKey()));
-
-        return;
+    foreach ($prospects as $prospect) {
+        expect($prospect->refresh()->status_id)->toBe($converted->getKey());
     }
+});
 
-    $component->assertHasTableBulkActionErrors(['status_id']);
+it('does not bulk update the status to a converted status while student management is off', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
 
-    expect($prospects)->each(fn ($prospect) => $prospect->refresh()->status_id->toBe($new->getKey()));
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+    $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+    $prospects = Prospect::factory()->count(2)->for($new, 'status')->create();
+
+    Livewire::test(ListProspects::class)
+        ->callTableBulkAction('bulk_update', $prospects, ['field' => 'status_id', 'status_id' => $converted->getKey()])
+        ->assertHasTableBulkActionErrors(['status_id']);
+
+    foreach ($prospects as $prospect) {
+        expect($prospect->refresh()->status_id)->toBe($new->getKey());
+    }
 
     Livewire::test(ListProspects::class)
         ->callTableBulkAction('bulk_update', $prospects, ['field' => 'status_id', 'status_id' => $new->getKey()])
         ->assertHasNoTableBulkActionErrors();
-})->with([
-    'student management on' => true,
-    'student management off' => false,
-]);
+});
 
 describe('status filters', function (): void {
     $statusFilterOptions = function (): array {

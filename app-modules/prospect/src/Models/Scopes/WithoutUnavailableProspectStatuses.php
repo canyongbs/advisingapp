@@ -65,7 +65,7 @@ class WithoutUnavailableProspectStatuses
             );
 
             if (filled($this->keepStatusId)) {
-                $query->orWhere('id', $this->keepStatusId);
+                $query->orWhereKey($this->keepStatusId);
             }
         });
     }
