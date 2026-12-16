@@ -47,6 +47,7 @@ use App\Support\QueueAutoscale\QueueAutoscaleService;
 use Aws\Command;
 use Aws\Exception\AwsException;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Process\InvokedProcess;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
@@ -106,6 +107,48 @@ $serviceState = fn (string $primaryDeploymentId = 'ecs-svc/current', int $deploy
 
 $wasLogged = fn (string $message): bool => Event::dispatched(MessageLogged::class)
     ->contains(fn (array $arguments): bool => $arguments[0]->message === $message);
+
+/**
+ * Starts a separate process that holds the drain lock, as the drain watcher or `ecs:worker-drain` would, and returns
+ * once it holds it. The process runs the `$whileLocked` PHP code and then releases the lock. With `$afterMarker`, it
+ * waits for that file before running the code, so the code lands only once the test has reached that point.
+ */
+$holdDrainLock = function (string $whileLocked, ?string $afterMarker = null) use ($directory): InvokedProcess {
+    $lockedMarker = "{$directory}/locked";
+
+    $wait = ($afterMarker === null)
+        ? 'usleep(500000);'
+        : sprintf('$deadline = microtime(true) + 5; while ((! is_file(%s)) && (microtime(true) < $deadline)) { usleep(10000); } usleep(200000);', var_export($afterMarker, true));
+
+    $process = Process::start([PHP_BINARY, '-r', sprintf(
+        '$lock = fopen(%s, "c"); flock($lock, LOCK_EX); touch(%s); %s %s flock($lock, LOCK_UN);',
+        var_export($directory . '/' . WorkerDrainState::LOCK_FILENAME, true),
+        var_export($lockedMarker, true),
+        $wait,
+        $whileLocked,
+    )]);
+
+    $deadline = microtime(true) + 5;
+
+    while ((! is_file($lockedMarker)) && (microtime(true) < $deadline)) {
+        Sleep::usleep(10000);
+    }
+
+    expect(is_file($lockedMarker))->toBeTrue();
+
+    return $process;
+};
+
+/**
+ * PHP code that writes the drain file as another process would.
+ *
+ * @param array<string, mixed> $drain
+ */
+$writeDrainFile = fn (array $drain): string => sprintf(
+    'file_put_contents(%s, %s);',
+    var_export($directory . '/' . WorkerDrainState::FILENAME, true),
+    var_export(json_encode($drain), true),
+);
 
 describe('deployment', function () use ($drainFixture, $serviceState, $wasLogged, $task) {
     it('drains the task once its deployment is no longer the primary one', function () use ($drainFixture, $serviceState, $wasLogged) {
@@ -463,7 +506,7 @@ describe('stuck drains', function () use ($drainFixture, $directory, $wasLogged)
     });
 });
 
-describe('manual drain', function () use ($drainFixture, $directory) {
+describe('manual drain', function () use ($drainFixture, $directory, $serviceState, $holdDrainLock, $writeDrainFile) {
     it('drains on request and takes jobs again when cancelled', function () use ($drainFixture) {
         [$coordinator, $state, , $queueAutoscale] = $drainFixture();
         $queueAutoscale->expects('stop')->once();
@@ -493,30 +536,15 @@ describe('manual drain', function () use ($drainFixture, $directory) {
         'a drain that released protection' => [WorkerDrainReason::Manual, true],
     ]);
 
-    it('waits for protection being released to finish before cancelling, then refuses', function () use ($drainFixture, $directory) {
+    it('waits for protection being released to finish before cancelling, then refuses', function () use ($drainFixture, $holdDrainLock, $writeDrainFile) {
         [$coordinator, $state, , $queueAutoscale] = $drainFixture();
         $state->start(WorkerDrainReason::Manual);
         $queueAutoscale->expects('start')->never();
 
-        $lockedMarker = "{$directory}/locked";
-
         // Stands in for the drain watcher part-way through releasing protection: it holds the drain lock, then records the release.
-        $watcher = Process::start([PHP_BINARY, '-r', sprintf(
-            '$lock = fopen(%s, "c"); flock($lock, LOCK_EX); touch(%s); usleep(500000); file_put_contents(%s, %s); flock($lock, LOCK_UN);',
-            var_export($directory . '/' . WorkerDrainState::LOCK_FILENAME, true),
-            var_export($lockedMarker, true),
-            var_export($directory . '/' . WorkerDrainState::FILENAME, true),
-            var_export(json_encode(['reason' => WorkerDrainReason::Manual->value, 'protection_released' => true]), true),
-        )]);
+        $watcher = $holdDrainLock($writeDrainFile(['reason' => WorkerDrainReason::Manual->value, 'protection_released' => true]));
 
-        $deadline = microtime(true) + 5;
-
-        while ((! is_file($lockedMarker)) && (microtime(true) < $deadline)) {
-            Sleep::usleep(10000);
-        }
-
-        expect(is_file($lockedMarker))->toBeTrue()
-            ->and($coordinator->resume())->toBeFalse()
+        expect($coordinator->resume())->toBeFalse()
             ->and($watcher->wait()->successful())->toBeTrue()
             ->and($state->isProtectionReleased())->toBeTrue();
     });
@@ -538,35 +566,79 @@ describe('manual drain', function () use ($drainFixture, $directory) {
         expect($coordinator->resume())->toBeTrue();
     });
 
-    it('does not start an automatic drain over a drain started by hand while it was deciding', function () use ($drainFixture, $directory) {
+    it('does not start an automatic drain over a drain started by hand while it was deciding', function () use ($drainFixture, $directory, $holdDrainLock, $writeDrainFile) {
         [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
-        $ecs->allows('describeService')->andReturn(new EcsServiceState('ecs-svc/newer', 2, 2, 2));
         $queueAutoscale->expects('stop')->never();
         $queueAutoscale->allows('isRunning')->andReturnTrue();
 
-        $lockedMarker = "{$directory}/locked";
+        $readMarker = "{$directory}/read";
 
-        // Stands in for `ecs:worker-drain` part-way through a manual drain: it holds the drain lock, then records the drain.
-        $command = Process::start([PHP_BINARY, '-r', sprintf(
-            '$lock = fopen(%s, "c"); flock($lock, LOCK_EX); touch(%s); usleep(500000); file_put_contents(%s, %s); flock($lock, LOCK_UN);',
-            var_export($directory . '/' . WorkerDrainState::LOCK_FILENAME, true),
-            var_export($lockedMarker, true),
-            var_export($directory . '/' . WorkerDrainState::FILENAME, true),
-            var_export(json_encode(['reason' => WorkerDrainReason::Manual->value, 'protection_released' => false]), true),
-        )]);
+        $ecs->allows('describeService')->andReturnUsing(function () use ($readMarker): EcsServiceState {
+            touch($readMarker);
 
-        $deadline = microtime(true) + 5;
+            return new EcsServiceState('ecs-svc/newer', 2, 2, 2);
+        });
 
-        while ((! is_file($lockedMarker)) && (microtime(true) < $deadline)) {
-            Sleep::usleep(10000);
-        }
+        // Stands in for `ecs:worker-drain`: once the check has read the drain state, it records a manual drain under the lock.
+        $command = $holdDrainLock($writeDrainFile(['reason' => WorkerDrainReason::Manual->value, 'protection_released' => false]), afterMarker: $readMarker);
 
-        expect(is_file($lockedMarker))->toBeTrue()
-            ->and($state->isDraining())->toBeFalse();
+        expect($state->isDraining())->toBeFalse();
 
         $coordinator->check();
 
         expect($command->wait()->successful())->toBeTrue()
             ->and($state->reason())->toBe(WorkerDrainReason::Manual);
+    });
+
+    it('does not cancel a drain started by hand while it was deciding to cancel a scale-in drain', function () use ($drainFixture, $directory, $serviceState, $holdDrainLock, $writeDrainFile) {
+        [$coordinator, $state, $ecs, $queueAutoscale, , $claims] = $drainFixture();
+        $state->start(WorkerDrainReason::ScaleIn);
+        $ecs->allows('runningTaskArns')->andReturn(['task-a', 'task-b']);
+        $claims->allows('reconcile')->andReturnFalse();
+        $queueAutoscale->expects('start')->never();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $readMarker = "{$directory}/read";
+
+        $ecs->allows('describeService')->andReturnUsing(function () use ($readMarker, $serviceState): EcsServiceState {
+            touch($readMarker);
+
+            return $serviceState();
+        });
+
+        // Stands in for `ecs:worker-drain --cancel` followed by `ecs:worker-drain`, landing after the check read the scale-in drain.
+        $command = $holdDrainLock($writeDrainFile(['reason' => WorkerDrainReason::Manual->value, 'protection_released' => false]), afterMarker: $readMarker);
+
+        $coordinator->check();
+
+        expect($command->wait()->successful())->toBeTrue()
+            ->and($state->reason())->toBe(WorkerDrainReason::Manual);
+    });
+});
+
+describe('cancelling while protection is released', function () use ($drainFixture, $directory, $serviceState, $holdDrainLock) {
+    it('does not release protection for a drain cancelled while it waited for the lock', function () use ($drainFixture, $directory, $serviceState, $holdDrainLock) {
+        [$coordinator, $state, $ecs, $queueAutoscale, $protector, $claims] = $drainFixture();
+        $state->start(WorkerDrainReason::Manual);
+        $claims->allows('reconcile')->andReturnFalse();
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $protector->expects('release')->never();
+
+        $readMarker = "{$directory}/read";
+
+        $ecs->allows('describeService')->andReturnUsing(function () use ($readMarker, $serviceState): EcsServiceState {
+            touch($readMarker);
+
+            return $serviceState();
+        });
+
+        // Stands in for `ecs:worker-drain --cancel`: once the check is under way, it clears the drain under the lock.
+        $command = $holdDrainLock(sprintf('unlink(%s);', var_export($directory . '/' . WorkerDrainState::FILENAME, true)), afterMarker: $readMarker);
+
+        $coordinator->check();
+
+        expect($command->wait()->successful())->toBeTrue()
+            ->and($state->isDraining())->toBeFalse();
     });
 });

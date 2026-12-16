@@ -114,24 +114,30 @@ class WorkerDrainCoordinator
     public function resume(): bool
     {
         // Under the drain lock, so protection cannot be released between these checks and the workers starting again.
-        return $this->state->whileLocked(function (): bool {
-            $reason = $this->state->reason();
+        return $this->state->whileLocked(fn (): bool => $this->cancelDrain());
+    }
 
-            if ($reason === null) {
-                return true;
-            }
+    /**
+     * Callers must hold the drain lock.
+     */
+    private function cancelDrain(): bool
+    {
+        $reason = $this->state->reason();
 
-            if (($reason === WorkerDrainReason::Deployment) || $this->state->isProtectionReleased()) {
-                return false;
-            }
-
-            $this->queueAutoscale->start();
-            $this->state->clear();
-
-            $this->log()->info('Worker task drain cancelled; taking jobs again', ['reason' => $reason->value]);
-
+        if ($reason === null) {
             return true;
-        });
+        }
+
+        if (($reason === WorkerDrainReason::Deployment) || $this->state->isProtectionReleased()) {
+            return false;
+        }
+
+        $this->queueAutoscale->start();
+        $this->state->clear();
+
+        $this->log()->info('Worker task drain cancelled; taking jobs again', ['reason' => $reason->value]);
+
+        return true;
     }
 
     /**
@@ -255,9 +261,24 @@ class WorkerDrainCoordinator
             if ($isReleased) {
                 $this->replaceIdleTask();
             } else {
-                $this->resume();
+                $this->resumeUnlessChanged($reason, $isReleased);
             }
         }
+    }
+
+    /**
+     * Cancels a scale-in drain no longer needed, under the drain lock. If the drain changed since this check read it
+     * (cancelled and started again by hand), it does nothing and the next check decides again.
+     */
+    private function resumeUnlessChanged(?WorkerDrainReason $readReason, bool $wasReleased): void
+    {
+        $this->state->whileLocked(function () use ($readReason, $wasReleased): void {
+            if (($this->state->reason() !== $readReason) || ($this->state->isProtectionReleased() !== $wasReleased)) {
+                return;
+            }
+
+            $this->cancelDrain();
+        });
     }
 
     /**

@@ -38,6 +38,7 @@ namespace App\Support\Ecs;
 
 use App\Enums\WorkerDrainReason;
 use Carbon\CarbonImmutable;
+use RuntimeException;
 
 /**
  * Task-local record that this worker task is draining: it takes no new jobs, finishes the ones it has, then releases
@@ -145,7 +146,7 @@ class WorkerDrainState
 
     /**
      * Holds this task's drain lock, so the drain watcher and `ecs:worker-drain` (separate processes) cannot change the
-     * drain at the same time.
+     * drain at the same time. Throws rather than running the callback unlocked.
      *
      * @template TReturn
      *
@@ -157,16 +158,20 @@ class WorkerDrainState
     {
         $lockPath = ($this->directory ?? sys_get_temp_dir()) . '/' . self::LOCK_FILENAME;
 
-        $handle = @fopen($lockPath, 'c');
+        // A lock file created as root under ECS Exec is only the app user's once it has been chowned, and `flock` works
+        // on a read-only handle too.
+        $handle = @fopen($lockPath, 'c') ?: @fopen($lockPath, 'r');
 
         if ($handle === false) {
-            return $callback();
+            throw new RuntimeException("The worker drain lock [{$lockPath}] could not be opened.");
         }
 
         $this->giveToAppUser($lockPath);
 
         try {
-            flock($handle, LOCK_EX);
+            if (! flock($handle, LOCK_EX)) {
+                throw new RuntimeException("The worker drain lock [{$lockPath}] could not be acquired.");
+            }
 
             return $callback();
         } finally {
