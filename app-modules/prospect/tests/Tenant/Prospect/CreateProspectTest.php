@@ -356,3 +356,16 @@ it('allows choosing a converted status while student management is on', function
 
     expect(Prospect::query()->where('status_id', $converted->getKey())->count())->toBe(1);
 });
+
+it('defaults to an available status when a converted status sorts first while student management is off', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
+
+    ProspectStatus::query()->delete();
+
+    ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted, 'sort' => 1]);
+    $available = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New, 'sort' => 2]);
+
+    Livewire::test(CreateProspect::class)
+        ->assertFormSet(['status_id' => $available->getKey()]);
+});

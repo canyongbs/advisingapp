@@ -301,6 +301,7 @@ class ProspectForm
                             ->required()
                             ->relationship('status', 'name', fn (Builder $query, ?Prospect $record) => $query->tap(new WithoutUnavailableProspectStatuses($record?->status_id))->orderBy('sort'))
                             ->default(fn () => ProspectStatus::query()
+                                ->tap(new WithoutUnavailableProspectStatuses())
                                 ->orderBy('sort')
                                 ->first()
                                 ?->getKey())
