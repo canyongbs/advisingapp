@@ -90,9 +90,21 @@ class WorkerDrainCoordinator
         return $this->state->isDraining();
     }
 
-    public function drainManually(): void
+    /**
+     * Returns false, leaving the drain as it is, when the task is already draining: starting again would replace the
+     * reason and release state that decide whether the drain can be cancelled.
+     */
+    public function drainManually(): bool
     {
-        $this->drain(WorkerDrainReason::Manual);
+        return $this->state->whileLocked(function (): bool {
+            if ($this->state->isDraining()) {
+                return false;
+            }
+
+            $this->drain(WorkerDrainReason::Manual);
+
+            return true;
+        });
     }
 
     /**
@@ -100,6 +112,15 @@ class WorkerDrainCoordinator
      * ECS may already be stopping the task.
      */
     public function resume(): bool
+    {
+        // Under the drain lock, so protection cannot be released between these checks and the workers starting again.
+        return $this->state->whileLocked(fn (): bool => $this->cancelDrain());
+    }
+
+    /**
+     * Callers must hold the drain lock.
+     */
+    private function cancelDrain(): bool
     {
         $reason = $this->state->reason();
 
@@ -180,7 +201,7 @@ class WorkerDrainCoordinator
         if ($service->primaryDeploymentId !== $task->startedBy) {
             // A task that has released protection is already free for the deployment to stop.
             if (! $isReleased) {
-                $this->drain(WorkerDrainReason::Deployment, [
+                $this->drainUnlessChanged($reason, $isReleased, WorkerDrainReason::Deployment, [
                     'started_by' => $task->startedBy,
                     'primary_deployment' => $service->primaryDeploymentId,
                 ]);
@@ -232,7 +253,7 @@ class WorkerDrainCoordinator
         );
 
         if ($shouldDrain && (! $isClaimed)) {
-            $this->drain(WorkerDrainReason::ScaleIn, [
+            $this->drainUnlessChanged($reason, $isReleased, WorkerDrainReason::ScaleIn, [
                 'desired_count' => $service->desiredCount,
                 'running_count' => $runningTaskArns === null ? $service->runningCount : count($runningTaskArns),
             ]);
@@ -240,9 +261,24 @@ class WorkerDrainCoordinator
             if ($isReleased) {
                 $this->replaceIdleTask();
             } else {
-                $this->resume();
+                $this->resumeUnlessChanged($reason, $isReleased);
             }
         }
+    }
+
+    /**
+     * Cancels a scale-in drain no longer needed, under the drain lock. If the drain changed since this check read it
+     * (cancelled and started again by hand), it does nothing and the next check decides again.
+     */
+    private function resumeUnlessChanged(?WorkerDrainReason $readReason, bool $wasReleased): void
+    {
+        $this->state->whileLocked(function () use ($readReason, $wasReleased): void {
+            if (($this->state->reason() !== $readReason) || ($this->state->isProtectionReleased() !== $wasReleased)) {
+                return;
+            }
+
+            $this->cancelDrain();
+        });
     }
 
     /**
@@ -256,6 +292,25 @@ class WorkerDrainCoordinator
     }
 
     /**
+     * Starts an automatic drain under the drain lock, so it cannot interleave with `ecs:worker-drain`. If the drain
+     * changed since this check read it (started or cancelled by hand), it does nothing and the next check decides again.
+     *
+     * @param array<string, mixed> $context
+     */
+    private function drainUnlessChanged(?WorkerDrainReason $readReason, bool $wasReleased, WorkerDrainReason $reason, array $context): void
+    {
+        $this->state->whileLocked(function () use ($readReason, $wasReleased, $reason, $context): void {
+            if (($this->state->reason() !== $readReason) || ($this->state->isProtectionReleased() !== $wasReleased)) {
+                return;
+            }
+
+            $this->drain($reason, $context);
+        });
+    }
+
+    /**
+     * Callers must hold the drain lock.
+     *
      * @param array<string, mixed> $context
      */
     private function drain(WorkerDrainReason $reason, array $context = []): void
@@ -279,31 +334,35 @@ class WorkerDrainCoordinator
 
     private function finishDrain(): void
     {
-        if ($this->state->isProtectionReleased()) {
-            return;
-        }
+        // Under the drain lock, so a cancelled drain cannot restart the workers while protection is being released.
+        $this->state->whileLocked(function (): void {
+            // A drain cancelled while this waited for the lock has nothing left to finish.
+            if ((! $this->state->isDraining()) || $this->state->isProtectionReleased()) {
+                return;
+            }
 
-        // The manager is still waiting for its workers to finish their jobs.
-        if ($this->queueAutoscale->isRunning()) {
-            return;
-        }
+            // The manager is still waiting for its workers to finish their jobs.
+            if ($this->queueAutoscale->isRunning()) {
+                return;
+            }
 
-        // Workers that outlived their manager would otherwise keep taking jobs.
-        if ($this->queueAutoscale->workerProcessIds() !== []) {
-            $this->queueAutoscale->terminateWorkers();
+            // Workers that outlived their manager would otherwise keep taking jobs.
+            if ($this->queueAutoscale->workerProcessIds() !== []) {
+                $this->queueAutoscale->terminateWorkers();
 
-            return;
-        }
+                return;
+            }
 
-        if (! $this->protector->release()) {
-            return;
-        }
+            if (! $this->protector->release()) {
+                return;
+            }
 
-        $this->state->markProtectionReleased();
+            $this->state->markProtectionReleased();
 
-        $this->log()->info('Worker task drained and released its scale-in protection', [
-            'reason' => $this->state->reason()?->value,
-        ]);
+            $this->log()->info('Worker task drained and released its scale-in protection', [
+                'reason' => $this->state->reason()?->value,
+            ]);
+        });
     }
 
     private function reportOverdueDrain(): void
