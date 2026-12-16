@@ -47,27 +47,20 @@ use AdvisingApp\Engagement\Models\Contracts\HasDeliveryMethod;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Engagement\Models\EngagementResponse;
 use AdvisingApp\Notification\Enums\NotificationChannel;
-use AdvisingApp\Notification\Models\EmailMessageEvent;
-use AdvisingApp\Notification\Models\SmsMessageEvent;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\Timeline\Models\Timeline;
-use App\Features\EmailAttachmentsFeature;
 use App\Infolists\Components\EngagementBody;
 use Carbon\Carbon;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
-use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -92,71 +85,11 @@ class EngagementsRelationManager extends RelationManager
     public function infolist(Schema $schema): Schema
     {
         return $schema->components(fn (Timeline $record): array => match ($record->timelineable::class) {
-            Engagement::class => EmailAttachmentsFeature::active() ? [
+            Engagement::class => [
                 Group::make()
                     ->model($record->timelineable)
                     ->schema(fn (Schema $schema): Schema => EngagementInfolist::configure($schema))
                     ->columnSpanFull(),
-            ] : [
-                Tabs::make()
-                    ->columnSpanFull()
-                    ->tabs([
-                        Tab::make('Content')
-                            ->schema([
-                                TextEntry::make('user.name')
-                                    ->label('Created By')
-                                    ->state(fn (Timeline $record): string => $record->timelineable->user->name ?? 'N/A'),
-                                Fieldset::make('Content')
-                                    ->schema([
-                                        TextEntry::make('subject')
-                                            ->state(function (Timeline $record): ?string {
-                                                $model = $record->timelineable;
-
-                                                if ($model instanceof Engagement && $model->channel === NotificationChannel::Email) {
-                                                    return (string) $model->getSubject();
-                                                }
-
-                                                return null;
-                                            })
-                                            ->visible(fn (Timeline $record): bool => $record->timelineable instanceof Engagement && $record->timelineable->channel === NotificationChannel::Email)
-                                            ->columnSpanFull(),
-                                        EngagementBody::make('body')
-                                            ->state(function (Timeline $record): HtmlString {
-                                                assert($record->timelineable instanceof Engagement);
-
-                                                return $record->timelineable->getBody();
-                                            })
-                                            ->columnSpanFull(),
-                                    ]),
-                            ]),
-                        Tab::make('Events')
-                            ->schema([
-                                RepeatableEntry::make('message_events')
-                                    ->state(function (Timeline $record) {
-                                        $timelineable = $record->timelineable;
-
-                                        if ($timelineable instanceof Engagement) {
-                                            return match ($timelineable->channel) {
-                                                NotificationChannel::Email => $timelineable->latestEmailMessage?->events()->orderByOccurrenceDesc()->get() ?? [],
-                                                NotificationChannel::Sms => $timelineable->latestSmsMessage?->events()->orderByOccurrenceDesc()->get() ?? [],
-                                                default => [],
-                                            };
-                                        }
-                                    })
-                                    ->schema([
-                                        Section::make()
-                                            ->schema([
-                                                TextEntry::make('type')
-                                                    ->state(fn (EmailMessageEvent|SmsMessageEvent $record): string => $record->type->getLabel()),
-                                                TextEntry::make('occurred_at')
-                                                    ->dateTime()
-                                                    ->state(fn (EmailMessageEvent|SmsMessageEvent $record): string => $record->occurred_at->format('Y-m-d H:i:s')),
-                                            ])
-                                            ->columns(),
-                                    ])
-                                    ->contained(false),
-                            ]),
-                    ]),
             ],
             EngagementResponse::class => [
                 Flex::make([

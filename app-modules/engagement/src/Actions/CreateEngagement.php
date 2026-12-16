@@ -42,7 +42,6 @@ use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Engagement\Notifications\EngagementNotification;
 use AdvisingApp\Notification\Enums\EmailType;
 use AdvisingApp\Workflow\Models\WorkflowEngagementEmailDetails;
-use App\Features\EmailAttachmentsFeature;
 use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -85,7 +84,7 @@ class CreateEngagement
                 $data->schema->model($engagement)->saveRelationships();
             }
 
-            if (EmailAttachmentsFeature::active() && (($data->source instanceof CampaignAction) || ($data->source instanceof WorkflowEngagementEmailDetails))) {
+            if (($data->source instanceof CampaignAction) || ($data->source instanceof WorkflowEngagementEmailDetails)) {
                 $engagement->sentAttachments()->attach($data->source->getMedia('attachments'));
             }
 

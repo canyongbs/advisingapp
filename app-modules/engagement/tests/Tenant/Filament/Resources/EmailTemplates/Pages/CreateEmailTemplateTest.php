@@ -36,7 +36,6 @@
 
 use AdvisingApp\Engagement\Filament\Resources\EmailTemplates\Pages\CreateEmailTemplate;
 use AdvisingApp\Engagement\Models\EmailTemplate;
-use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -50,7 +49,6 @@ beforeEach(function (): void {
 });
 
 it('attaches the uploaded files to the email template', function (): void {
-    EmailAttachmentsFeature::activate();
     Storage::fake('s3');
 
     Livewire::test(CreateEmailTemplate::class)
@@ -66,24 +64,6 @@ it('attaches the uploaded files to the email template', function (): void {
 
     expect(EmailTemplate::query()->sole()->getMedia('attachments')->map(fn (Media $media): string => $media->getDownloadFilename())->all())
         ->toBe(['Orientation Guide.txt']);
-});
-
-it('does not attach files to the email template while the feature is inactive', function (): void {
-    EmailAttachmentsFeature::deactivate();
-    Storage::fake('s3');
-
-    Livewire::test(CreateEmailTemplate::class)
-        ->fillForm([
-            'name' => 'Welcome Message',
-            'content' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hello there']]]]],
-            'attachments' => [
-                UploadedFile::fake()->createWithContent('Orientation Guide.txt', 'guide'),
-            ],
-        ])
-        ->call('create')
-        ->assertHasNoFormErrors();
-
-    expect(EmailTemplate::query()->sole()->getMedia('attachments'))->toBeEmpty();
 });
 
 it('does not allow creating an email template whose name matches another non-deleted template case-insensitively', function (): void {

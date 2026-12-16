@@ -36,7 +36,6 @@
 
 use AdvisingApp\Engagement\Filament\Resources\EmailTemplates\Pages\EditEmailTemplate;
 use AdvisingApp\Engagement\Models\EmailTemplate;
-use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -49,7 +48,6 @@ beforeEach(function (): void {
 });
 
 it('keeps the existing attachments of the email template when adding more', function (): void {
-    EmailAttachmentsFeature::activate();
     Storage::fake('s3');
 
     $template = EmailTemplate::factory()->create();

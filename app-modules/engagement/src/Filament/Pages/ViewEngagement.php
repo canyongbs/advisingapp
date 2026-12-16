@@ -41,24 +41,12 @@ use AdvisingApp\Engagement\Enums\InboxTab;
 use AdvisingApp\Engagement\Filament\Actions\SendEngagementAction;
 use AdvisingApp\Engagement\Filament\Schemas\EngagementInfolist;
 use AdvisingApp\Engagement\Models\Engagement;
-use AdvisingApp\Notification\Enums\NotificationChannel;
-use AdvisingApp\Notification\Models\EmailMessageEvent;
-use AdvisingApp\Notification\Models\SmsMessageEvent;
 use App\Enums\Feature;
-use App\Features\EmailAttachmentsFeature;
-use App\Infolists\Components\EngagementBody;
 use App\Models\User;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Pages\Page;
 use Filament\Panel;
-use Filament\Schemas\Components\Fieldset;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Tabs;
-use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
 
 class ViewEngagement extends Page
@@ -115,58 +103,7 @@ class ViewEngagement extends Page
 
     public function infolist(Schema $schema): Schema
     {
-        if (EmailAttachmentsFeature::active()) {
-            return EngagementInfolist::configure($schema)
-                ->record($this->record);
-        }
-
-        return $schema
-            ->components([
-                Tabs::make()
-                    ->columnSpanFull()
-                    ->tabs([
-                        Tab::make('Content')
-                            ->schema([
-                                TextEntry::make('user.name')
-                                    ->label('Created By'),
-                                Fieldset::make('Content')
-                                    ->schema([
-                                        TextEntry::make('subject')
-                                            ->state(function (Engagement $record): string {
-                                                return (string) $record->getSubject();
-                                            })
-                                            ->visible(fn (Engagement $record): bool => $record->channel === NotificationChannel::Email)
-                                            ->columnSpanFull(),
-                                        EngagementBody::make('body')
-                                            ->state(fn (Engagement $record): HtmlString => $record->getBody())
-                                            ->columnSpanFull(),
-                                    ]),
-                            ]),
-                        Tab::make('Events')
-                            ->schema([
-                                RepeatableEntry::make('message_events')
-                                    ->state(function (Engagement $record) {
-                                        return match ($record->channel) {
-                                            NotificationChannel::Email => $record->latestEmailMessage?->events()->orderByOccurrenceDesc()->get() ?? [],
-                                            NotificationChannel::Sms => $record->latestSmsMessage?->events()->orderByOccurrenceDesc()->get() ?? [],
-                                            default => [],
-                                        };
-                                    })
-                                    ->schema([
-                                        Section::make()
-                                            ->schema([
-                                                TextEntry::make('type')
-                                                    ->state(fn (EmailMessageEvent | SmsMessageEvent $record): string => $record->type->getLabel()),
-                                                TextEntry::make('occurred_at')
-                                                    ->dateTime()
-                                                    ->state(fn (EmailMessageEvent| SmsMessageEvent $record): string => $record->occurred_at->format('Y-m-d H:i:s')),
-                                            ])
-                                            ->columns(),
-                                    ])
-                                    ->contained(false),
-                            ]),
-                    ]),
-            ])
+        return EngagementInfolist::configure($schema)
             ->record($this->record);
     }
 
