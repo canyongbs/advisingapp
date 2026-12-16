@@ -37,8 +37,8 @@
 namespace AdvisingApp\Prospect\Models\Scopes;
 
 use AdvisingApp\Prospect\Enums\SystemProspectClassification;
-use AdvisingApp\Prospect\Models\ProspectStatus;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Excludes statuses whose classification is not available, such as Converted while
@@ -49,7 +49,7 @@ class WithoutUnavailableProspectStatuses
     public function __construct(protected ?string $keepStatusId = null) {}
 
     /**
-     * @param Builder<ProspectStatus> $query
+     * @param Builder<Model> $query
      */
     public function __invoke(Builder $query): void
     {
