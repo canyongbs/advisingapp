@@ -37,6 +37,7 @@
 namespace App\Filament\Widgets\QueueMonitoring;
 
 use App\Filament\Pages\QueueMonitoring;
+use App\Settings\DisplaySettings;
 use App\Support\QueueAutoscale\WorkerCountHistory;
 use App\Support\QueueMonitoring\KnownQueues;
 use Filament\Widgets\ChartWidget;
@@ -92,10 +93,12 @@ class QueueWorkerCountChart extends ChartWidget
             ];
         }
 
+        $timezone = app(DisplaySettings::class)->getTimezone();
+
         return [
             'datasets' => $datasets,
             'labels' => array_map(
-                fn (int $timestamp): string => Date::createFromTimestamp($timestamp)->format('H:i'),
+                fn (int $timestamp): string => Date::createFromTimestamp($timestamp, $timezone)->format('H:i'),
                 $aligned['timestamps'],
             ),
         ];
