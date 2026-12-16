@@ -36,10 +36,12 @@
 
 namespace AdvisingApp\Ai\Filament\Resources\AiAssistants\Pages;
 
+use AdvisingApp\Ai\Filament\Resources\AiAssistants\Actions\EmbedSnippetAction;
 use AdvisingApp\Ai\Filament\Resources\AiAssistants\AiAssistantResource;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Form\Rules\IsDomain;
 use App\Features\EmployeeAdvisorEmbedFeature;
+use Filament\Actions\Action;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Pages\EditRecord;
@@ -100,5 +102,23 @@ class EmployeeAdvisorEmbed extends EditRecord
     public function getRedirectUrl(): ?string
     {
         return null;
+    }
+
+    /**
+     * The snippet is only offered once embedding has been saved as enabled, since it does not
+     * work before then.
+     *
+     * @return array<Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        $advisor = $this->getRecord();
+
+        assert($advisor instanceof AiAssistant);
+
+        return [
+            EmbedSnippetAction::make($advisor)
+                ->visible(fn (): bool => $advisor->is_embed_enabled),
+        ];
     }
 }

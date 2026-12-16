@@ -41,6 +41,7 @@ use AdvisingApp\Authorization\Enums\LicenseType;
 use App\Features\EmployeeAdvisorEmbedFeature;
 use App\Models\Authenticatable;
 use App\Settings\LicenseSettings;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -138,6 +139,29 @@ it('validates the inputs', function (array $authorizedDomains): void {
     'authorized_domains domain with path' => [['intranet.example.edu/staff']],
     'authorized_domains not a domain' => [['intranet']],
 ]);
+
+describe('embed snippet', function (): void {
+    beforeEach(function (): void {
+        Storage::fake('public');
+        Storage::disk('public')->put('widgets/ai/employee-advisors/.vite/manifest.json', json_encode([
+            'src/loader.js' => ['file' => 'advising-app-employee-advisor-widget.js'],
+            'src/widget.js' => ['file' => 'advising-app-employee-advisor-widget-app-abc123.js'],
+        ]));
+    });
+
+    it('shows the `embedSnippet` action once embedding has been saved as enabled', function (): void {
+        $assistant = AiAssistant::factory()->create();
+
+        Livewire::test(EmployeeAdvisorEmbed::class, ['record' => $assistant->getRouteKey()])
+            ->assertActionHidden('embedSnippet')
+            ->fillForm(['is_embed_enabled' => true])
+            ->assertActionHidden('embedSnippet')
+            ->call('save')
+            ->assertActionVisible('embedSnippet')
+            ->mountAction('embedSnippet')
+            ->assertActionMounted('embedSnippet');
+    });
+});
 
 describe('authorization', function (): void {
     it('denies access to the embed page when the `EmployeeAdvisorEmbedFeature` flag is inactive', function (): void {
