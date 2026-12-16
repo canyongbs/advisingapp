@@ -46,6 +46,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Multitenancy\Jobs\NotTenantAware;
@@ -59,8 +60,6 @@ use Throwable;
 class PruneQueueMonitorJob implements ShouldBeUnique, ShouldQueue, NotTenantAware
 {
     use Queueable;
-
-    private const int JOB_RETENTION_DAYS = 14;
 
     private const int EVENT_RETENTION_DAYS = 7;
 
@@ -148,10 +147,12 @@ class PruneQueueMonitorJob implements ShouldBeUnique, ShouldQueue, NotTenantAwar
         $statuses = config('queue-monitor.retention.prune_statuses', ['completed', 'failed']);
         assert(is_array($statuses));
 
+        $retentionDays = Config::integer('queue-monitor.retention.days');
+
         $deleted = $this->deleteJobsInBatches(
             fn (EloquentBuilder $query): EloquentBuilder => $query
                 ->whereIn('status', $statuses)
-                ->where('created_at', '<', now()->subDays(self::JOB_RETENTION_DAYS)),
+                ->where('created_at', '<', now()->subDays($retentionDays)),
         );
 
         $maxRows = config('queue-monitor.retention.max_rows');
