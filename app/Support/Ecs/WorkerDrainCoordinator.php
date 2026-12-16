@@ -230,9 +230,12 @@ class WorkerDrainCoordinator
 
         $excess = ($runningTaskArns === null) ? 0 : (count($runningTaskArns) - $service->desiredCount);
 
+        $stoppableTaskArns = [];
+
         // ECS stops unprotected tasks itself, and runs an extra task while it replaces an unhealthy one, so neither needs a drain.
         if (($runningTaskArns !== null) && ($excess > 0)) {
-            $excess -= count($this->ecs->stoppableTaskArns($task, array_values(array_diff($runningTaskArns, [$task->taskArn]))));
+            $stoppableTaskArns = $this->ecs->stoppableTaskArns($task, array_values(array_diff($runningTaskArns, [$task->taskArn])));
+            $excess -= count($stoppableTaskArns);
         }
 
         if ($excess > 0) {
@@ -244,10 +247,12 @@ class WorkerDrainCoordinator
         // ECS needs a moment to pick an unprotected task to stop, so only excess that persists means every task is protected.
         $isExcessConfirmed = $this->excessSince?->addSeconds(self::EXCESS_CONFIRMATION_SECONDS)->isPast() ?? false;
 
+        // Tasks ECS can stop itself are already left out of the excess, so they must not hold a drain slot too: a task
+        // that has drained and released its protection would otherwise count twice and cancel a drain still needed.
         $shouldDrain = $this->claims->reconcile(
             $task,
             $this->protector->protectedUntil(),
-            $runningTaskArns,
+            ($runningTaskArns === null) ? null : array_values(array_diff($runningTaskArns, $stoppableTaskArns)),
             ($isClaimed || $isExcessConfirmed) ? $excess : 0,
             $isClaimed,
         );
