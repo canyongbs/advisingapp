@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\Prospect\Filament\Resources\Prospects\Pages\Concerns;
 
+use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Notification\Filament\Actions\SubscribeHeaderAction;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Actions\ConvertToStudent;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Actions\DisassociateStudent;
@@ -99,8 +100,8 @@ trait HasProspectHeader
     {
         return [
             ProspectTagsAction::make()->visible(fn (): bool => auth()->user()?->can('prospect.*.update')),
-            ConvertToStudent::make()->visible(fn (Prospect $record): bool => ! $record->student()->exists()),
-            DisassociateStudent::make()->visible(fn (Prospect $record) => $record->student()->exists()),
+            ConvertToStudent::make()->visible(fn (Prospect $record): bool => LicenseType::RetentionCrm->isEnabled() && ! $record->student()->exists()),
+            DisassociateStudent::make()->visible(fn (Prospect $record): bool => $record->isLockedByConversion()),
             SubscribeHeaderAction::make()
                 ->view('student-data-model::filament.resources.educatables.subscribe-header-action', ['record' => $this->getRecord()]),
         ];

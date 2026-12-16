@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\Prospect\Filament\Resources\Prospects\Pages;
 
+use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Prospect\Concerns\ProspectHolisticViewPage;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Actions\ConvertToStudent;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Actions\DisassociateStudent;
@@ -66,8 +67,8 @@ class EditProspect extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            ConvertToStudent::make()->visible(fn (Prospect $record): bool => ! $record->student()->exists()),
-            DisassociateStudent::make()->visible(fn (Prospect $record) => $record->student()->exists()),
+            ConvertToStudent::make()->visible(fn (Prospect $record): bool => LicenseType::RetentionCrm->isEnabled() && ! $record->student()->exists()),
+            DisassociateStudent::make()->visible(fn (Prospect $record): bool => $record->isLockedByConversion()),
             ViewAction::make(),
             DeleteAction::make(),
         ];

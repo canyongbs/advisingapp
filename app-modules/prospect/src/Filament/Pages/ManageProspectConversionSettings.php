@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\Prospect\Filament\Pages;
 
+use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Prospect\Models\Prospect;
 use App\Filament\Clusters\ConstituentManagement;
 use App\Filament\Clusters\ConstituentManagementNavigationGroup;
@@ -68,6 +69,10 @@ class ManageProspectConversionSettings extends SettingsPage
     {
         /** @var User $user */
         $user = auth()->user();
+
+        if (! LicenseType::RetentionCrm->isEnabled()) {
+            return false;
+        }
 
         if (! $user->hasLicense(Prospect::getLicenseType())) {
             return false;

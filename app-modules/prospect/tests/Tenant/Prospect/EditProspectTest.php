@@ -39,6 +39,7 @@ use AdvisingApp\Prospect\Database\Seeders\ProspectStatusSeeder;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Actions\ConvertToStudent;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Actions\DisassociateStudent;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Pages\EditProspect;
+use AdvisingApp\Prospect\Filament\Resources\Prospects\Pages\ViewProspect;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\ProspectResource;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectStatus;
@@ -144,6 +145,56 @@ test('edit page is forbidden when prospect is converted to student', function ()
         'record' => $prospect->getRouteKey(),
     ])
         ->assertForbidden();
+});
+
+it('hides the convert and disassociate actions while student management is off', function (): void {
+    $user = User::factory()->licensed(Prospect::getLicenseType())->create();
+    $user->givePermissionTo('prospect.view-any');
+    $user->givePermissionTo('prospect.*.update');
+
+    $converted = Prospect::factory()->for(Student::factory(), 'student')->create();
+    $unconverted = Prospect::factory()->create();
+
+    setStudentManagementEnabled(false);
+
+    actingAs($user);
+
+    foreach ([$converted, $unconverted] as $prospect) {
+        Livewire::test(EditProspect::class, [
+            'record' => $prospect->getRouteKey(),
+        ])
+            ->assertSuccessful()
+            ->assertActionHidden(ConvertToStudent::class)
+            ->assertActionHidden(DisassociateStudent::class);
+    }
+});
+
+it('restores the lock and disassociate action when student management is turned back on', function (): void {
+    $user = User::factory()->licensed([Prospect::getLicenseType(), Student::getLicenseType()])->create();
+    $user->givePermissionTo('prospect.view-any');
+    $user->givePermissionTo('prospect.*.view');
+    $user->givePermissionTo('prospect.*.update');
+
+    $student = Student::factory()->create();
+    $prospect = Prospect::factory()->for($student, 'student')->create();
+
+    actingAs($user);
+
+    setStudentManagementEnabled(false);
+
+    Livewire::test(EditProspect::class, ['record' => $prospect->getRouteKey()])
+        ->assertSuccessful()
+        ->assertActionHidden(DisassociateStudent::class);
+
+    setStudentManagementEnabled(true);
+
+    Livewire::test(EditProspect::class, ['record' => $prospect->getRouteKey()])
+        ->assertForbidden();
+
+    Livewire::test(ViewProspect::class, ['record' => $prospect->getRouteKey()])
+        ->assertActionVisible(DisassociateStudent::class);
+
+    expect($prospect->fresh()->student_id)->toBe($student->getKey());
 });
 
 it('allows updating a converted prospect while student management is off', function (): void {
