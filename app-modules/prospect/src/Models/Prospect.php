@@ -200,6 +200,7 @@ class Prospect extends BaseAuthenticatable implements Auditable, Subscribable, E
     public function isLockedByConversion(): bool
     {
         return LicenseType::RetentionCrm->isEnabled()
+            && filled($this->student_id)
             && $this->student()->withoutGlobalScopes(static::conversionLockIgnoredStudentScopes())->exists();
     }
 

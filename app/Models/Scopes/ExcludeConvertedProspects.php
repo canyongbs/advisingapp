@@ -45,6 +45,9 @@ class ExcludeConvertedProspects
     public function __invoke(Builder $query): void
     {
         if (! LicenseType::RetentionCrm->isEnabled()) {
+            // An explicit always-true predicate keeps a caller's appended orWhere from becoming the only condition.
+            $query->whereRaw('1 = 1');
+
             return;
         }
 

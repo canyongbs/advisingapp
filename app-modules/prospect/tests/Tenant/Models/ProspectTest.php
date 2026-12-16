@@ -40,6 +40,7 @@ use AdvisingApp\StudentDataModel\Models\Student;
 use App\Enums\RetentionCrmRestriction;
 use App\Models\Scopes\LockedByConversionProspects;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 use function Tests\setStudentManagementEnabled;
@@ -114,4 +115,20 @@ it('scopes to locked prospects only while student management is enabled', functi
     setStudentManagementEnabled(false);
 
     expect(Prospect::query()->tap(new LockedByConversionProspects())->exists())->toBeFalse();
+});
+
+it('does not query students for a prospect that was never converted', function (): void {
+    setStudentManagementEnabled(true);
+
+    $prospect = Prospect::factory()->create();
+
+    DB::enableQueryLog();
+
+    $isLocked = $prospect->isLockedByConversion();
+
+    $queries = DB::getQueryLog();
+    DB::disableQueryLog();
+
+    expect($isLocked)->toBeFalse()
+        ->and($queries)->toBeEmpty();
 });

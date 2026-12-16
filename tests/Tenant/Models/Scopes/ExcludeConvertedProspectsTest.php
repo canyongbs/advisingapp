@@ -40,6 +40,7 @@ use AdvisingApp\StudentDataModel\Models\Student;
 use App\Enums\RetentionCrmRestriction;
 use App\Models\Scopes\ExcludeConvertedProspects;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 
 use function Pest\Laravel\actingAs;
 use function Tests\setStudentManagementEnabled;
@@ -106,4 +107,18 @@ it('excludes converted prospects from a user without a student license', functio
     expect(Student::find($student->sisid))->toBeNull()
         ->and(Prospect::query()->tap(new ExcludeConvertedProspects())->pluck('id')->all())
         ->not->toContain($converted->getKey());
+});
+
+it('keeps every prospect selectable when a caller appends an orWhere inside a group while student management is off', function (): void {
+    $current = Prospect::factory()->create();
+    $other = Prospect::factory()->create();
+
+    setStudentManagementEnabled(false);
+
+    $ids = Prospect::query()
+        ->where(fn (Builder $query) => $query->tap(new ExcludeConvertedProspects())->orWhere('id', $current->getKey()))
+        ->pluck('id')
+        ->all();
+
+    expect($ids)->toContain($current->getKey(), $other->getKey());
 });
