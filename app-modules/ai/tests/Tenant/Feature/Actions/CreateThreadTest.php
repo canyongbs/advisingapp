@@ -200,6 +200,34 @@ it('does not match existing threads belonging to other assistants', function ():
         ->not->toBe($thread->getKey());
 });
 
+it('does not match existing preview threads', function (): void {
+    asSuperAdmin();
+
+    $assistant = AiAssistant::factory()->create([
+        'is_default' => true,
+        'model' => AiModel::Test,
+    ]);
+
+    $thread = AiThread::factory()
+        ->for($assistant, 'assistant')
+        ->for(auth()->user())
+        ->create([
+            'name' => null,
+            'is_preview' => true,
+        ]);
+
+    $settings = app(AiSettings::class);
+    $settings->default_model = AiModel::Test;
+    $settings->save();
+
+    $newThread = app(CreateThread::class)($assistant);
+
+    expect($newThread->getKey())
+        ->not->toBe($thread->getKey())
+        ->and($newThread->is_preview)
+        ->toBeFalsy();
+});
+
 it('does not match existing threads that have been renamed by the user', function (): void {
     asSuperAdmin();
 
