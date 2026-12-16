@@ -37,6 +37,7 @@
 namespace AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors;
 
 use AdvisingApp\Ai\Actions\RefreshEmployeeAdvisorEmbedTokens;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\EmployeeAdvisorRefreshFailedException;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
 use Illuminate\Http\JsonResponse;
@@ -56,9 +57,16 @@ class ShowAdvisorController
             ],
         ];
 
-        $tokens = $refreshEmployeeAdvisorEmbedTokens($request, $advisor);
+        $refreshToken = EmployeeAdvisorRefreshTokenCookie::fromRequest($request);
 
-        if (! $tokens) {
+        if ($refreshToken === null) {
+            return response()->json($data);
+        }
+
+        try {
+            $tokens = $refreshEmployeeAdvisorEmbedTokens($refreshToken, $advisor);
+        } catch (EmployeeAdvisorRefreshFailedException) {
+            // The widget signs the user in again instead of restoring the previous sign-in.
             return response()->json($data);
         }
 
