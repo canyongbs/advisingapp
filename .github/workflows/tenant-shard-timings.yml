@@ -48,6 +48,8 @@ jobs:
                   php-version: ${{ env.php-version }}
                   php-extensions: ${{ env.php-extensions }}
                   php-extensions-key: ${{ env.php-extensions-key }}
+                  dockerhub-username: ${{ vars.DOCKERHUB_PULL_USERNAME }}
+                  dockerhub-token: ${{ secrets.DOCKERHUB_PULL_TOKEN }} # zizmor: ignore[secrets-outside-env]
 
             # Same runner type and process count as each Tenant shard in Code Checks, so the timings match how the shards run.
             - name: Run the Tenant suite and record per-class timings

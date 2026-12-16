@@ -37,10 +37,16 @@ jobs:
             DB_DATABASE: testing_landlord
             REDIS_HOST: 127.0.0.1
             REDIS_PORT: '7000'
+            # Copilot sessions only receive Agents secrets and variables, so they skip the Docker Hub login and pull as before.
+            HAS_DOCKERHUB_PULL_CREDENTIALS: ${{ vars.DOCKERHUB_PULL_USERNAME != '' && secrets.DOCKERHUB_PULL_TOKEN != '' }} # zizmor: ignore[secrets-outside-env]
 
         services:
             postgres:
                 image: postgres:15@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
+                # Empty in Copilot sessions, which then pull as before.
+                credentials:
+                    username: ${{ vars.DOCKERHUB_PULL_USERNAME }}
+                    password: ${{ secrets.DOCKERHUB_PULL_TOKEN }} # zizmor: ignore[secrets-outside-env]
                 ports:
                     - 5432:5432
                 env:
@@ -54,6 +60,13 @@ jobs:
                     --health-retries 5
 
         steps:
+            - name: Log in to Docker Hub
+              if: ${{ env.HAS_DOCKERHUB_PULL_CREDENTIALS == 'true' }}
+              uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+              with:
+                  username: ${{ vars.DOCKERHUB_PULL_USERNAME }}
+                  password: ${{ secrets.DOCKERHUB_PULL_TOKEN }} # zizmor: ignore[secrets-outside-env]
+
             # A real 3-master cluster (ports 7000-7002) matching the cluster-mode ElastiCache Serverless used in staging and production.
             - name: Start Redis (3-master cluster)
               run: |

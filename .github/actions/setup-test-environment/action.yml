@@ -11,10 +11,26 @@ inputs:
     php-extensions-key:
         description: Cache key for the compiled PHP extensions.
         required: true
+    dockerhub-username:
+        description: Docker Hub username for pulling the Redis and PostgreSQL images. Without it and the token, the images are pulled as before.
+        required: false
+        default: ''
+    dockerhub-token:
+        description: Docker Hub access token for pulling the Redis and PostgreSQL images.
+        required: false
+        default: ''
 
 runs:
     using: composite
     steps:
+        # Fork and Dependabot pull requests don't receive the token, so they skip the login and pull as before.
+        - name: Log in to Docker Hub
+          if: ${{ inputs.dockerhub-username != '' && inputs.dockerhub-token != '' }}
+          uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+          with:
+              username: ${{ inputs.dockerhub-username }}
+              password: ${{ inputs.dockerhub-token }}
+
         # A real 3-master cluster (ports 7000-7002) so tests exercise the same cluster client and CROSSSLOT rules as ElastiCache Serverless.
         - name: Start Redis (3-master cluster)
           shell: bash
