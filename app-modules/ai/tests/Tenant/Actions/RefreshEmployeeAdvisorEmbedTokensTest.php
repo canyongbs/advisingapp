@@ -99,10 +99,10 @@ it('does not refresh without a valid refresh token', function (Closure $makeRefr
 })->with([
     'missing' => fn (): ?string => null,
     'unknown' => fn (): string => '1|not-a-real-token',
-    'expired' => fn (): string => User::factory()->create()
+    'expired' => fn (): string => $permittedUser()
         ->createToken(IssueEmployeeAdvisorEmbedTokens::REFRESH_TOKEN_NAME, [TokenAbility::IssueEmployeeAdvisorAccessToken], now()->subMinute())
         ->plainTextToken,
-    'an access token' => fn (): string => User::factory()->create()
+    'an access token' => fn (): string => $permittedUser()
         ->createToken(IssueEmployeeAdvisorEmbedTokens::ACCESS_TOKEN_NAME, [TokenAbility::AccessEmployeeAdvisorApi], now()->addMinutes(15))
         ->plainTextToken,
     'a Customer Advisor refresh token' => fn (): string => Student::factory()->create()
