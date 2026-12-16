@@ -619,8 +619,10 @@ describe('manual drain', function () use ($drainFixture, $directory, $serviceSta
 describe('cancelling while protection is released', function () use ($drainFixture, $directory, $serviceState, $holdDrainLock) {
     it('does not release protection for a drain cancelled while it waited for the lock', function () use ($drainFixture, $directory, $serviceState, $holdDrainLock) {
         [$coordinator, $state, $ecs, $queueAutoscale, $protector, $claims] = $drainFixture();
-        $state->start(WorkerDrainReason::Manual);
-        $claims->allows('reconcile')->andReturnFalse();
+        // A scale-in drain scale-in still needs, so the check reads ECS (and signals) before it finishes the drain.
+        $state->start(WorkerDrainReason::ScaleIn);
+        $ecs->allows('runningTaskArns')->andReturn(['task-a', 'task-b']);
+        $claims->allows('reconcile')->andReturnTrue();
         $queueAutoscale->allows('isRunning')->andReturnFalse();
         $queueAutoscale->allows('workerProcessIds')->andReturn([]);
         $protector->expects('release')->never();
