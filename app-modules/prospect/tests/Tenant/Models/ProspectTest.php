@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
