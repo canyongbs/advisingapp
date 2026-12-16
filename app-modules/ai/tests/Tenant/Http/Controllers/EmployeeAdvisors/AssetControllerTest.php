@@ -51,13 +51,18 @@ it('serves a file of the widget build', function (): void {
     expect($response->streamedContent())->toBe('console.log("widget");');
 });
 
-it('does not serve files outside the widget build', function (string $file): void {
-    Storage::disk('public')->put('secret.txt', 'secret');
-
+it('returns not found when the file is not part of the widget build', function (string $file): void {
     get(route('widgets.ai.employee-advisors.asset', ['file' => $file]))
         ->assertNotFound();
 })->with([
     'a missing file' => ['missing.js'],
-    'a path outside the build' => ['../../../secret.txt'],
     'no file' => [''],
 ]);
+
+it('does not serve files outside the widget build', function (): void {
+    Storage::disk('public')->put('secret.txt', 'secret');
+
+    // The router refuses dot segments itself when routes are cached, so the status depends on whether they are.
+    get(route('widgets.ai.employee-advisors.asset', ['file' => '../../../secret.txt']))
+        ->assertClientError();
+});
