@@ -185,9 +185,11 @@ describe('drain lock', function () use ($directory) {
 
         $hasRun = false;
 
-        expect(fn () => $state->whileLocked(function () use (&$hasRun): void {
-            $hasRun = true;
-        }))->toThrow(RuntimeException::class)
+        expect(function () use ($state, &$hasRun): void {
+            $state->whileLocked(function () use (&$hasRun): void {
+                $hasRun = true;
+            });
+        })->toThrow(RuntimeException::class)
             ->and($hasRun)->toBeFalse();
     });
 });
