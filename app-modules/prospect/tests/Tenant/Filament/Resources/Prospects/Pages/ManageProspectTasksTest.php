@@ -48,6 +48,7 @@ use CanyonGBS\Common\Filament\Actions\ArchiveBulkAction;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
+use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
@@ -94,6 +95,22 @@ it('lists the tasks of the prospect only', function () use ($createTaskUser): vo
     Livewire::test(ManageProspectTasks::class, ['record' => $prospect->getKey()])
         ->assertCanSeeTableRecords([$prospectTask])
         ->assertCanNotSeeTableRecords([$otherTask]);
+});
+
+it('shows spaced labels for the status filter options', function () use ($createTaskUser): void {
+    $user = $createTaskUser();
+
+    actingAs($user);
+
+    $prospect = Prospect::factory()->create();
+
+    Livewire::test(ManageProspectTasks::class, ['record' => $prospect->getKey()])
+        ->assertTableFilterExists('status', fn (SelectFilter $filter): bool => $filter->getFormField()->getOptions() === [
+            TaskStatus::Pending->value => 'Pending',
+            TaskStatus::InProgress->value => 'In Progress',
+            TaskStatus::Completed->value => 'Completed',
+            TaskStatus::Canceled->value => 'Canceled',
+        ]);
 });
 
 it('can create a task related to the prospect and assigned to the current user by default', function () use ($createTaskUser): void {

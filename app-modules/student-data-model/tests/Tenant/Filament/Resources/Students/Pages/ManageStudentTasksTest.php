@@ -51,6 +51,7 @@ use CanyonGBS\Common\Filament\Actions\UnarchiveBulkAction;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
+use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
@@ -99,6 +100,22 @@ it('lists the tasks of the student only', function () use ($createTaskUser): voi
     Livewire::test(ManageStudentTasks::class, ['record' => $student->getKey()])
         ->assertCanSeeTableRecords([$studentTask])
         ->assertCanNotSeeTableRecords([$otherTask]);
+});
+
+it('shows spaced labels for the status filter options', function () use ($createTaskUser): void {
+    $user = $createTaskUser();
+
+    actingAs($user);
+
+    $student = Student::factory()->create();
+
+    Livewire::test(ManageStudentTasks::class, ['record' => $student->getKey()])
+        ->assertTableFilterExists('status', fn (SelectFilter $filter): bool => $filter->getFormField()->getOptions() === [
+            TaskStatus::Pending->value => 'Pending',
+            TaskStatus::InProgress->value => 'In Progress',
+            TaskStatus::Completed->value => 'Completed',
+            TaskStatus::Canceled->value => 'Canceled',
+        ]);
 });
 
 it('can create a task related to the student and assigned to the current user by default', function () use ($createTaskUser): void {
