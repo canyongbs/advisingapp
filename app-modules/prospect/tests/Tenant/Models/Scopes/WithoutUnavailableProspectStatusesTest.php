@@ -42,50 +42,63 @@ use AdvisingApp\Prospect\Models\Scopes\WithoutUnavailableProspectStatuses;
 use function Pest\Laravel\seed;
 use function Tests\setStudentManagementEnabled;
 
-beforeEach(function (): void {
+/**
+ * @return array{ProspectStatus, ProspectStatus, ProspectStatus} The system Converted, a custom Converted and a New status.
+ */
+$seedStatusesForAvailabilityScope = function (): array {
     seed([ProspectStatusSeeder::class]);
 
-    $this->systemConverted = ProspectStatus::query()
-        ->where('classification', SystemProspectClassification::Converted)
-        ->firstOrFail();
-    $this->customConverted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
-    $this->newStatus = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
-});
+    return [
+        ProspectStatus::query()
+            ->where('classification', SystemProspectClassification::Converted)
+            ->firstOrFail(),
+        ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]),
+        ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]),
+    ];
+};
 
-it('excludes Converted statuses while Student Management is off', function (): void {
+it('excludes Converted statuses while Student Management is off', function () use ($seedStatusesForAvailabilityScope): void {
+    [$systemConverted, $customConverted, $newStatus] = $seedStatusesForAvailabilityScope();
+
     setStudentManagementEnabled(false);
 
     $ids = ProspectStatus::query()->tap(new WithoutUnavailableProspectStatuses())->pluck('id');
 
-    expect($ids)->toContain($this->newStatus->getKey())
-        ->not->toContain($this->systemConverted->getKey())
-        ->not->toContain($this->customConverted->getKey());
+    expect($ids)->toContain($newStatus->getKey())
+        ->not->toContain($systemConverted->getKey())
+        ->not->toContain($customConverted->getKey());
 });
 
-it('keeps only the given Converted status while Student Management is off', function (): void {
+it('keeps only the given Converted status while Student Management is off', function () use ($seedStatusesForAvailabilityScope): void {
+    [$systemConverted, $customConverted, $newStatus] = $seedStatusesForAvailabilityScope();
+
     setStudentManagementEnabled(false);
 
-    $ids = ProspectStatus::query()->tap(new WithoutUnavailableProspectStatuses($this->customConverted->getKey()))->pluck('id');
+    $ids = ProspectStatus::query()->tap(new WithoutUnavailableProspectStatuses($customConverted->getKey()))->pluck('id');
 
-    expect($ids)->toContain($this->newStatus->getKey(), $this->customConverted->getKey())
-        ->not->toContain($this->systemConverted->getKey());
+    expect($ids)->toContain($newStatus->getKey(), $customConverted->getKey())
+        ->not->toContain($systemConverted->getKey());
 });
 
-it('returns every status while Student Management is on', function (): void {
+it('returns every status while Student Management is on', function () use ($seedStatusesForAvailabilityScope): void {
+    [$systemConverted, $customConverted, $newStatus] = $seedStatusesForAvailabilityScope();
+
     expect(ProspectStatus::query()->tap(new WithoutUnavailableProspectStatuses())->pluck('id'))
-        ->toContain($this->newStatus->getKey(), $this->systemConverted->getKey(), $this->customConverted->getKey());
+        ->toContain($newStatus->getKey(), $systemConverted->getKey(), $customConverted->getKey());
 });
 
-it('composes with other conditions and does not resurrect soft-deleted statuses through the keep id', function (): void {
+it('composes with other conditions and does not resurrect soft-deleted statuses through the keep id', function () use ($seedStatusesForAvailabilityScope): void {
+    [, $customConverted, $newStatus] = $seedStatusesForAvailabilityScope();
+
     setStudentManagementEnabled(false);
 
-    $this->customConverted->delete();
+    $customConverted->delete();
 
     $query = ProspectStatus::query()
-        ->tap(new WithoutUnavailableProspectStatuses($this->customConverted->getKey()))
-        ->where('name', $this->newStatus->name);
+        ->tap(new WithoutUnavailableProspectStatuses($customConverted->getKey()))
+        ->where('name', $newStatus->name);
 
-    expect($query->pluck('id')->all())->toBe([$this->newStatus->getKey()])
-        ->and(ProspectStatus::query()->tap(new WithoutUnavailableProspectStatuses($this->customConverted->getKey()))->pluck('id'))
-        ->not->toContain($this->customConverted->getKey());
+    expect($query->pluck('id')->all())->toBe([$newStatus->getKey()])
+        ->and(ProspectStatus::query()->tap(new WithoutUnavailableProspectStatuses($customConverted->getKey()))->pluck('id'))
+        ->not->toContain($customConverted->getKey());
 });
