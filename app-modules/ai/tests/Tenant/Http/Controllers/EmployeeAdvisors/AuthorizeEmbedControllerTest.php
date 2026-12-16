@@ -90,6 +90,21 @@ it('sends a guest to the login page and returns them here afterwards', function 
         ->assertSessionHas('url.intended', $authorizeUrl($advisor));
 });
 
+it('logs out a session invalidated by a password change instead of issuing tokens', function () use ($permittedUser, $authorizeUrl): void {
+    $user = $permittedUser();
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
+
+    actingAs($user)
+        ->withSession(['password_hash_web' => 'hash-of-a-previous-password'])
+        ->get($authorizeUrl($advisor))
+        ->assertRedirect(Filament::getLoginUrl())
+        ->assertSessionHas('url.intended', $authorizeUrl($advisor))
+        ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
+
+    expect(auth()->guard('web')->check())->toBeFalse()
+        ->and($user->tokens()->count())->toBe(0);
+});
+
 it('does not issue tokens when it cannot be used from the embedding page', function (Closure $makeAdvisor, ?string $origin, ?string $expectedTargetOrigin, string $expectedError) use ($permittedUser, $authorizeUrl): void {
     $user = $permittedUser();
 

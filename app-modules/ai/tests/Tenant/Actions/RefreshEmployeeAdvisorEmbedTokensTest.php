@@ -75,9 +75,20 @@ it('rotates the tokens and authenticates the user', function () use ($requestWit
     expect($newTokens)->toBeArray()
         ->and(auth()->guard('web')->user()?->is($user))->toBeTrue()
         ->and(PersonalAccessToken::findToken($oldTokens['refresh_token']->plainTextToken))->toBeNull()
-        ->and(PersonalAccessToken::findToken($oldTokens['access_token']->plainTextToken))->toBeNull()
         ->and(PersonalAccessToken::findToken($newTokens['access_token']->plainTextToken)?->can(TokenAbility::AccessEmployeeAdvisorApi->value))->toBeTrue()
         ->and(PersonalAccessToken::findToken($newTokens['refresh_token']->plainTextToken)?->can(TokenAbility::IssueEmployeeAdvisorAccessToken->value))->toBeTrue();
+});
+
+it('does not revoke the tokens of the user\'s other sessions', function () use ($requestWithRefreshToken, $permittedUser): void {
+    $user = $permittedUser();
+    $advisor = AiAssistant::factory()->create();
+    $otherSessionTokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
+    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
+
+    app(RefreshEmployeeAdvisorEmbedTokens::class)($requestWithRefreshToken($tokens['refresh_token']->plainTextToken), $advisor);
+
+    expect(PersonalAccessToken::findToken($otherSessionTokens['access_token']->plainTextToken))->not->toBeNull()
+        ->and(PersonalAccessToken::findToken($otherSessionTokens['refresh_token']->plainTextToken))->not->toBeNull();
 });
 
 it('does not refresh without a valid refresh token', function (Closure $makeRefreshToken) use ($requestWithRefreshToken): void {
@@ -108,4 +119,19 @@ it('does not refresh, or change any tokens, once the user may no longer use the 
         ->and(auth()->guard('web')->check())->toBeFalse()
         ->and(PersonalAccessToken::findToken($tokens['refresh_token']->plainTextToken))->not->toBeNull()
         ->and(PersonalAccessToken::findToken($tokens['access_token']->plainTextToken))->not->toBeNull();
+});
+
+it('does not refresh when another request uses the refresh token first', function () use ($requestWithRefreshToken, $permittedUser): void {
+    $user = $permittedUser();
+    $advisor = AiAssistant::factory()->create();
+    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
+
+    // Simulates a concurrent request deleting the refresh token after this one has loaded it.
+    PersonalAccessToken::retrieved(function (PersonalAccessToken $token): void {
+        PersonalAccessToken::query()->whereKey($token->getKey())->delete();
+    });
+
+    expect(app(RefreshEmployeeAdvisorEmbedTokens::class)($requestWithRefreshToken($tokens['refresh_token']->plainTextToken), $advisor))->toBeNull()
+        ->and(auth()->guard('web')->check())->toBeFalse()
+        ->and($user->tokens()->where('name', IssueEmployeeAdvisorEmbedTokens::REFRESH_TOKEN_NAME)->count())->toBe(0);
 });
