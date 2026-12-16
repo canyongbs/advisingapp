@@ -65,6 +65,8 @@ class SignInController
         return response()
             ->json([
                 'access_token' => $tokens['access_token']->plainTextToken,
+                // Lets the widget tell whether someone else signed in after a session ended.
+                'user_id' => $tokens['access_token']->accessToken->tokenable_id,
             ])
             ->withCookie(EmployeeAdvisorRefreshTokenCookie::make($tokens['refresh_token'], $advisor));
     }

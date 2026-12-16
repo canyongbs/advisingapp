@@ -72,12 +72,17 @@
     const isLoading = ref(false);
     const responseError = ref(null);
     const isRateLimited = ref(false);
+    const isChannelReady = ref(false);
+    const channelError = ref(null);
     const messagesContainer = ref(null);
 
     let accessToken = null;
+    let signedInUserId = null;
     let refreshPromise = null;
     let echo = null;
     let lastUserMessage = null;
+    let wasLastUserMessageAccepted = false;
+    let rateLimitRetryTimer = null;
     let signInPopupWatcher = null;
 
     class SessionEndedError extends Error {}
@@ -97,11 +102,42 @@
         });
     }
 
-    function signedIn(token) {
+    function signedIn(token, userId) {
+        // Someone else signed in after the session ended, so they must not see the previous user's chat.
+        if (signedInUserId !== null && userId !== signedInUserId) {
+            resetChat();
+        }
+
+        signedInUserId = userId;
         accessToken = token;
         isSignedIn.value = true;
         hasSessionEnded.value = false;
         signInError.value = null;
+
+        // The channel could not be authorized while the session was over.
+        if (threadId.value && !isChannelReady.value) {
+            subscribeToThread();
+        }
+    }
+
+    function resetChat() {
+        if (threadId.value) {
+            echo?.leave(`advisor-thread-${threadId.value}`);
+        }
+
+        clearTimeout(rateLimitRetryTimer);
+
+        threadId.value = null;
+        messages.value = [];
+        message.value = '';
+        currentResponse.value = '';
+        responseError.value = null;
+        isRateLimited.value = false;
+        isLoading.value = false;
+        isChannelReady.value = false;
+        channelError.value = null;
+        lastUserMessage = null;
+        wasLastUserMessageAccepted = false;
     }
 
     function endSession() {
@@ -158,7 +194,7 @@
             config.value = response.data;
 
             if (response.data.access_token) {
-                signedIn(response.data.access_token);
+                signedIn(response.data.access_token, response.data.user_id);
             }
         } catch (error) {
             loadingError.value = error.response?.data?.error ?? 'An error occurred while loading the advisor.';
@@ -168,6 +204,7 @@
     onUnmounted(() => {
         window.removeEventListener('message', handleSignInMessage);
         clearInterval(signInPopupWatcher);
+        clearTimeout(rateLimitRetryTimer);
         echo?.disconnect();
     });
 
@@ -224,7 +261,7 @@
         try {
             const response = await http.post(config.value.sign_in_url, { sign_in_code: event.data.sign_in_code });
 
-            signedIn(response.data.access_token);
+            signedIn(response.data.access_token, response.data.user_id);
         } catch {
             signInError.value = 'We could not sign you in. Please try again.';
         } finally {
@@ -255,6 +292,35 @@
         });
     }
 
+    // Messages can only be sent once the channel is subscribed, or the start of the reply could be missed.
+    function subscribeToThread() {
+        connectToWebsockets();
+
+        const channelName = `advisor-thread-${threadId.value}`;
+
+        // A channel whose authorization failed is not subscribed again unless it is left first.
+        echo.leave(channelName);
+
+        isChannelReady.value = false;
+        channelError.value = null;
+
+        echo.private(channelName)
+            .subscribed(() => {
+                isChannelReady.value = true;
+            })
+            .error(() => {
+                // When the session has ended, the channel is subscribed again once the user signs in.
+                if (isSignedIn.value) {
+                    channelError.value = 'We could not connect to the advisor.';
+                }
+            })
+            .listen('.advisor-message.chunk', (data) => {
+                currentResponse.value += data.content;
+                scrollToLatestMessage();
+            })
+            .listen('.advisor-message.finished', handleResponseFinished);
+    }
+
     async function startChat() {
         isStartingThread.value = true;
 
@@ -263,14 +329,7 @@
 
             threadId.value = response.data.thread_id;
 
-            connectToWebsockets();
-
-            echo.private(`advisor-thread-${threadId.value}`)
-                .listen('.advisor-message.chunk', (data) => {
-                    currentResponse.value += data.content;
-                    scrollToLatestMessage();
-                })
-                .listen('.advisor-message.finished', handleResponseFinished);
+            subscribeToThread();
         } catch (error) {
             if (!(error instanceof SessionEndedError)) {
                 loadingError.value = 'An error occurred while starting the chat.';
@@ -287,7 +346,7 @@
             isRateLimited.value = true;
             currentResponse.value = '';
 
-            setTimeout(() => retryMessage(), data.rate_limit_resets_after_seconds * 1000);
+            rateLimitRetryTimer = setTimeout(() => retryMessage(), data.rate_limit_resets_after_seconds * 1000);
 
             return;
         }
@@ -313,12 +372,17 @@
     }
 
     async function postMessage(url, content) {
+        clearTimeout(rateLimitRetryTimer);
+
         responseError.value = null;
+        isRateLimited.value = false;
         isLoading.value = true;
         currentResponse.value = '';
 
         try {
             await authorizedPost(url, { thread_id: threadId.value, content });
+
+            wasLastUserMessageAccepted = true;
         } catch (error) {
             if (error instanceof SessionEndedError) {
                 // Shown once the user signs in again, so that they can send the message again.
@@ -335,22 +399,29 @@
     function sendMessage() {
         const content = message.value.trim();
 
-        if (!content || isLoading.value) {
+        if (!content || isLoading.value || !isChannelReady.value) {
             return;
         }
 
         message.value = '';
         lastUserMessage = content;
+        wasLastUserMessageAccepted = false;
         messages.value.push({ from: 'user', content });
         scrollToLatestMessage();
 
         postMessage(config.value.send_message_url, content);
     }
 
+    // A message the server never accepted is sent again, since only sending it saves the thread.
     function retryMessage() {
-        if (lastUserMessage) {
-            postMessage(config.value.retry_message_url, lastUserMessage);
+        if (!lastUserMessage) {
+            return;
         }
+
+        postMessage(
+            wasLastUserMessageAccepted ? config.value.retry_message_url : config.value.send_message_url,
+            lastUserMessage,
+        );
     }
 
     function handleMessageKeydown(event) {
@@ -459,6 +530,14 @@
                     </button>
                 </div>
 
+                <div
+                    v-if="channelError"
+                    class="mx-4 mb-2 flex items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+                >
+                    <span>{{ channelError }}</span>
+                    <button class="shrink-0 font-semibold underline" @click="subscribeToThread">Try again</button>
+                </div>
+
                 <div class="border-t border-gray-200 p-3">
                     <label class="sr-only" for="employee-advisor-message">Message</label>
                     <textarea
@@ -466,14 +545,14 @@
                         v-model="message"
                         class="w-full resize-none rounded-md border border-gray-300 p-2 text-sm focus:border-gray-500 focus:outline-none"
                         rows="3"
-                        placeholder="Ask your question..."
-                        :disabled="isLoading"
+                        :placeholder="isChannelReady ? 'Ask your question...' : 'Connecting...'"
+                        :disabled="isLoading || !isChannelReady"
                         @keydown="handleMessageKeydown"
                     ></textarea>
                     <div class="mt-2 flex justify-end">
                         <button
                             class="rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
-                            :disabled="isLoading || !message.trim()"
+                            :disabled="isLoading || !isChannelReady || !message.trim()"
                             @click="sendMessage"
                         >
                             Send
