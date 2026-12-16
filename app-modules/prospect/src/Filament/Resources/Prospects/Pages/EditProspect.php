@@ -67,7 +67,7 @@ class EditProspect extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            ConvertToStudent::make()->visible(fn (Prospect $record): bool => LicenseType::RetentionCrm->isEnabled() && ! $record->student()->exists()),
+            ConvertToStudent::make()->visible(fn (Prospect $record): bool => LicenseType::RetentionCrm->isEnabled() && ! $record->isLockedByConversion()),
             DisassociateStudent::make()->visible(fn (Prospect $record): bool => $record->isLockedByConversion()),
             ViewAction::make(),
             DeleteAction::make(),

@@ -94,3 +94,16 @@ it('includes prospects whose student is archived', function (): void {
     expect(Prospect::query()->tap(new ExcludeConvertedProspects())->pluck('id')->all())
         ->toContain($prospect->getKey());
 });
+
+it('excludes converted prospects from a user without a student license', function (): void {
+    setStudentManagementEnabled(true);
+
+    $student = Student::factory()->create();
+    $converted = Prospect::factory()->for($student, 'student')->create();
+
+    actingAs(User::factory()->licensed([LicenseType::RecruitmentCrm])->create());
+
+    expect(Student::find($student->sisid))->toBeNull()
+        ->and(Prospect::query()->tap(new ExcludeConvertedProspects())->pluck('id')->all())
+        ->not->toContain($converted->getKey());
+});

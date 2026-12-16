@@ -38,6 +38,7 @@ use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Enums\RetentionCrmRestriction;
+use App\Models\Scopes\LockedByConversionProspects;
 use App\Models\User;
 
 use function Pest\Laravel\actingAs;
@@ -86,4 +87,31 @@ it('stays locked for a care team restricted user who cannot see the student', fu
 
     expect(Student::find($student->sisid))->toBeNull()
         ->and($prospect->refresh()->isLockedByConversion())->toBeTrue();
+});
+
+it('stays locked for a user without a student license who cannot see the student', function (): void {
+    setStudentManagementEnabled(true);
+
+    $student = Student::factory()->create();
+    $prospect = Prospect::factory()->for($student, 'student')->create();
+
+    actingAs(User::factory()->licensed([LicenseType::RecruitmentCrm])->create());
+
+    expect(Student::find($student->sisid))->toBeNull()
+        ->and($prospect->refresh()->isLockedByConversion())->toBeTrue();
+});
+
+it('scopes to locked prospects only while student management is enabled', function (): void {
+    $locked = Prospect::factory()->for(Student::factory(), 'student')->create();
+    $unlocked = Prospect::factory()->create();
+
+    setStudentManagementEnabled(true);
+
+    expect(Prospect::query()->tap(new LockedByConversionProspects())->pluck('id')->all())
+        ->toContain($locked->getKey())
+        ->not->toContain($unlocked->getKey());
+
+    setStudentManagementEnabled(false);
+
+    expect(Prospect::query()->tap(new LockedByConversionProspects())->exists())->toBeFalse();
 });

@@ -187,10 +187,20 @@ class Prospect extends BaseAuthenticatable implements Auditable, Subscribable, E
         return $this->belongsTo(Student::class, 'student_id', 'sisid');
     }
 
+    /**
+     * Global scopes on Student that depend on the viewing user and must not decide whether a prospect is converted.
+     *
+     * @return array<int, string>
+     */
+    public static function conversionLockIgnoredStudentScopes(): array
+    {
+        return [RetentionCrmRestrictionScope::class, 'licensed'];
+    }
+
     public function isLockedByConversion(): bool
     {
         return LicenseType::RetentionCrm->isEnabled()
-            && $this->student()->withoutGlobalScopes([RetentionCrmRestrictionScope::class])->exists();
+            && $this->student()->withoutGlobalScopes(static::conversionLockIgnoredStudentScopes())->exists();
     }
 
     /**

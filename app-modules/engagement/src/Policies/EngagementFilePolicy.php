@@ -39,6 +39,7 @@ namespace AdvisingApp\Engagement\Policies;
 use AdvisingApp\Engagement\Models\EngagementFile;
 use AdvisingApp\Prospect\Models\Prospect;
 use App\Models\Authenticatable;
+use App\Models\Scopes\LockedByConversionProspects;
 use Illuminate\Auth\Access\Response;
 
 class EngagementFilePolicy
@@ -73,7 +74,7 @@ class EngagementFilePolicy
 
     public function update(Authenticatable $authenticatable, EngagementFile $engagementFile): Response
     {
-        if ($engagementFile->prospects()->get()->contains(fn (Prospect $prospect): bool => $prospect->isLockedByConversion())) {
+        if ($engagementFile->prospects()->tap(new LockedByConversionProspects())->exists()) {
             return Response::deny('You cannot edit engagement file as the related Prospect has been converted to a Student.');
         }
 

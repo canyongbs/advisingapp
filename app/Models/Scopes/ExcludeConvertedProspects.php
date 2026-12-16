@@ -37,7 +37,7 @@
 namespace App\Models\Scopes;
 
 use AdvisingApp\Authorization\Enums\LicenseType;
-use AdvisingApp\StudentDataModel\Models\Scopes\RetentionCrmRestrictionScope;
+use AdvisingApp\Prospect\Models\Prospect;
 use Illuminate\Database\Eloquent\Builder;
 
 class ExcludeConvertedProspects
@@ -48,6 +48,6 @@ class ExcludeConvertedProspects
             return;
         }
 
-        $query->whereDoesntHave('student', fn (Builder $student) => $student->withoutGlobalScopes([RetentionCrmRestrictionScope::class]));
+        $query->whereDoesntHave('student', fn (Builder $student) => $student->withoutGlobalScopes(Prospect::conversionLockIgnoredStudentScopes()));
     }
 }
