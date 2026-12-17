@@ -38,6 +38,7 @@ declare(strict_types = 1);
 
 use App\Rector\AddInteractsWithMediaUseTagRector;
 use CanyonGBS\Common\Rector\CommonSetList;
+use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
 use Rector\Config\RectorConfig;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
 
@@ -60,4 +61,6 @@ return static function (RectorConfig $rectorConfig): void {
     $rectorConfig->rule(RemoveUnusedVariableInCatchRector::class);
 
     $rectorConfig->rule(AddInteractsWithMediaUseTagRector::class);
+
+    $rectorConfig->rule(SimplifyUselessVariableRector::class);
 };

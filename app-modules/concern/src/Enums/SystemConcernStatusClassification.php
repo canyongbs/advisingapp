@@ -54,8 +54,6 @@ enum SystemConcernStatusClassification: string implements HasLabel
 
     public static function default(): ?ConcernStatus
     {
-        $concernStatus = ConcernStatus::where('is_default', true)->first();
-
-        return $concernStatus;
+        return ConcernStatus::where('is_default', true)->first();
     }
 }

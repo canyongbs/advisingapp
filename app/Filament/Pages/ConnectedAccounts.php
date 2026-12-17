@@ -88,7 +88,7 @@ class ConnectedAccounts extends Page implements HasForms
      */
     private static function getConnectedAccounts(): Collection
     {
-        $connectedAccounts = collect([
+        return collect([
             Grid::make()
                 ->schema([
                     TextEntry::make('calendar')
@@ -146,7 +146,5 @@ class ConnectedAccounts extends Page implements HasForms
                     return filled($user->calendar?->oauth_token);
                 }),
         ])->filter(fn (Component $component): bool => $component->isVisible());
-
-        return $connectedAccounts;
     }
 }

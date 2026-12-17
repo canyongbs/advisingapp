@@ -119,9 +119,8 @@ class SisDataPipelineTable extends Component implements HasActions, HasForms, Ha
 
             if ($response->successful()) {
                 $responseData = $response->json();
-                $data = $responseData['data'] ?? [];
 
-                return $data;
+                return $responseData['data'] ?? [];
             }
         } catch (Exception $exception) {
             report($exception);

@@ -51,15 +51,11 @@ enum CareTeamRoleType: string implements HasLabel
 
     public static function prospectDefault(): ?CareTeamRole
     {
-        $careTeamRole = CareTeamRole::where('type', CareTeamRoleType::Prospect)->where('is_default', true)->first();
-
-        return $careTeamRole;
+        return CareTeamRole::where('type', CareTeamRoleType::Prospect)->where('is_default', true)->first();
     }
 
     public static function studentDefault(): ?CareTeamRole
     {
-        $careTeamRole = CareTeamRole::where('type', CareTeamRoleType::Student)->where('is_default', true)->first();
-
-        return $careTeamRole;
+        return CareTeamRole::where('type', CareTeamRoleType::Student)->where('is_default', true)->first();
     }
 }
