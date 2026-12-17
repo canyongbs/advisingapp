@@ -103,7 +103,6 @@ it('can sort by column', function (string $column, string $direction, array $exp
 
 it('can search by column', function (): void {
     asSuperAdmin();
-    
 
     $matchingUserGroup = UserGroup::factory()->create(['name' => 'Financial Aid Advisors']);
     $otherUserGroup = UserGroup::factory()->create(['name' => 'Registrar']);
