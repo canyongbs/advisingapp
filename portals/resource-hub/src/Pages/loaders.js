@@ -63,18 +63,18 @@ async function tolerant(promise, { notFound = false } = {}) {
     }
 }
 
-export const useCategoriesData = defineColadaLoader({
-    key: () => ['resource-hub', 'categories'],
+export const useCategoriesData = defineColadaLoader(() => ({
+    key: ['resource-hub', 'categories'],
     query: () => tolerant(apiGet('/categories')),
-});
+}));
 
-export const useCategoryData = defineColadaLoader({
-    key: (to) => ['resource-hub', 'category', String(to.params.categoryId)],
-    query: (to) => tolerant(apiGet(`/categories/${to.params.categoryId}`), { notFound: true }),
-});
+export const useCategoryData = defineColadaLoader((to) => ({
+    key: ['resource-hub', 'category', String(to.params.categoryId)],
+    query: () => tolerant(apiGet(`/categories/${to.params.categoryId}`), { notFound: true }),
+}));
 
-export const useArticleData = defineColadaLoader({
-    key: (to) => ['resource-hub', 'article', String(to.params.categoryId), String(to.params.articleId)],
-    query: (to) =>
+export const useArticleData = defineColadaLoader((to) => ({
+    key: ['resource-hub', 'article', String(to.params.categoryId), String(to.params.articleId)],
+    query: () =>
         tolerant(apiGet(`/categories/${to.params.categoryId}/articles/${to.params.articleId}`), { notFound: true }),
-});
+}));
