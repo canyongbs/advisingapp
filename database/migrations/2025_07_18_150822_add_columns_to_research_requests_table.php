@@ -41,7 +41,7 @@ use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::table('research_requests', function (Blueprint $table) {
+        Schema::table('research_requests', function (Blueprint $table): void {
             $table->string('research_model')->nullable();
             $table->dateTime('started_at')->nullable();
             $table->jsonb('search_queries')->nullable();
@@ -53,7 +53,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::table('research_requests', function (Blueprint $table) {
+        Schema::table('research_requests', function (Blueprint $table): void {
             $table->dropColumn('research_model');
             $table->dropColumn('started_at');
             $table->dropColumn('search_queries');

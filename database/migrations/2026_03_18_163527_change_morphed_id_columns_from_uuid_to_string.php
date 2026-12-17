@@ -40,7 +40,7 @@ use Illuminate\Support\Facades\DB;
 return new class () extends Migration {
     public function up(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             DB::statement('
                 ALTER TABLE prospect_phone_numbers
                 DROP CONSTRAINT prospect_phone_numbers_prospect_id_foreign
@@ -228,7 +228,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             DB::statement('
                 ALTER TABLE students
                 ALTER COLUMN primary_email_id TYPE varchar(255)

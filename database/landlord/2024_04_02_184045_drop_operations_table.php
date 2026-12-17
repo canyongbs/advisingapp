@@ -45,7 +45,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::create('operations', function (Blueprint $table) {
+        Schema::create('operations', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name')->unique();
             $table->string('dispatched');

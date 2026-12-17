@@ -59,7 +59,7 @@ class SuperAdminSeeder extends Seeder
             ->orderBy('sisid')
             ->limit(25)
             ->get()
-            ->each(function (Student $student) use ($user) {
+            ->each(function (Student $student) use ($user): void {
                 $user->subscriptions()->firstOrCreate([
                     'subscribable_id' => $student->sisid,
                     'subscribable_type' => resolve(Student::class)->getMorphClass(),
@@ -71,7 +71,7 @@ class SuperAdminSeeder extends Seeder
             ->orderBy('id')
             ->limit(25)
             ->get()
-            ->each(function (Prospect $prospect) use ($user) {
+            ->each(function (Prospect $prospect) use ($user): void {
                 $user->subscriptions()->firstOrCreate([
                     'subscribable_id' => $prospect->id,
                     'subscribable_type' => resolve(Prospect::class)->getMorphClass(),

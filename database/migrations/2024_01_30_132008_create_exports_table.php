@@ -42,7 +42,7 @@ use Illuminate\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::create('exports', function (Blueprint $table) {
+        Schema::create('exports', function (Blueprint $table): void {
             $table->uuid('id')->primary();
 
             $table->timestamp('completed_at')->nullable();

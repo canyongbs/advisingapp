@@ -45,7 +45,7 @@ return new class () extends Migration {
             ->where('collection_name', 'avatar')
             ->where('mime_type', 'application/json')
             ->get()
-            ->each(function (Media $media) {
+            ->each(function (Media $media): void {
                 $media->forceDelete();
             });
     }

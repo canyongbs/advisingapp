@@ -42,7 +42,7 @@ use Illuminate\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::create('permission_system_user', function (Blueprint $table) {
+        Schema::create('permission_system_user', function (Blueprint $table): void {
             $table->foreignUuid('system_user_id')->references('id')->on('system_users');
             $table->foreignUuid('permission_id')->references('id')->on('permissions');
             $table->timestamps();

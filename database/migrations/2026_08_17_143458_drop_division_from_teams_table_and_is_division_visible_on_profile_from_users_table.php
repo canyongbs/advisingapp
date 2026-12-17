@@ -42,12 +42,12 @@ use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        DB::transaction(function () {
-            Schema::table('teams', function (Blueprint $table) {
+        DB::transaction(function (): void {
+            Schema::table('teams', function (Blueprint $table): void {
                 $table->dropConstrainedForeignId('division_id');
             });
 
-            Schema::table('users', function (Blueprint $table) {
+            Schema::table('users', function (Blueprint $table): void {
                 $table->dropColumn('is_division_visible_on_profile');
             });
         });
@@ -55,12 +55,12 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        DB::transaction(function () {
-            Schema::table('teams', function (Blueprint $table) {
+        DB::transaction(function (): void {
+            Schema::table('teams', function (Blueprint $table): void {
                 $table->foreignUuid('division_id')->nullable()->constrained('divisions');
             });
 
-            Schema::table('users', function (Blueprint $table) {
+            Schema::table('users', function (Blueprint $table): void {
                 $table->boolean('is_division_visible_on_profile')->default(false);
             });
         });

@@ -186,7 +186,7 @@ trait FixesDuplicateNames
 
         /** @var array<string, int> $existingNames */
         $existingNames = $existingNamesQuery
-            ->where(function (Builder $query) use ($existingExact, $existingLike) {
+            ->where(function (Builder $query) use ($existingExact, $existingLike): void {
                 $query->whereRaw("LOWER({$this->column}) = ?", [$existingExact])
                     ->orWhereRaw("LOWER({$this->column}) LIKE ?", [$existingLike]);
             })
@@ -327,7 +327,7 @@ trait FixesDuplicateNames
                 }
 
                 if (! empty($updates)) {
-                    DB::transaction(function () use ($updates) {
+                    DB::transaction(function () use ($updates): void {
                         $this->batchUpdate($updates);
                     });
                 }
