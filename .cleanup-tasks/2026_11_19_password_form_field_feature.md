@@ -10,3 +10,5 @@ created: 2026-11-19
 ## Temporary Migrations
 
 ## Additional Cleanup
+
+- Search for `TODO: Cleanup Task (password-form-field-feature)` and follow its instructions.

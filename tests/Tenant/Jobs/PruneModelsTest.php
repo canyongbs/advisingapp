@@ -109,6 +109,7 @@ it('prunes stale unattached secrets and keeps recent or attached secrets', funct
         ->and(Secret::query()->whereKey($attached->getKey())->exists())->toBeTrue();
 });
 
+// TODO: Cleanup Task (password-form-field-feature): delete this test after rollout when PasswordFormFieldFeature is cleaned up.
 it('does not query secrets before their migration while the password feature is inactive', function (): void {
     PasswordFormFieldFeature::deactivate();
 
