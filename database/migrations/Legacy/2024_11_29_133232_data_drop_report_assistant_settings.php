@@ -48,7 +48,7 @@ return new class () extends SettingsMigration {
         $this->updateSettings(
             group: 'license',
             name: 'data',
-            modifyPayload: function (array $data) {
+            modifyPayload: function (array $data): array {
                 if (array_key_exists('experimentalReporting', $data['addons'] ?? [])) {
                     unset($data['addons']['experimentalReporting']);
                 }
@@ -65,7 +65,7 @@ return new class () extends SettingsMigration {
         $this->updateSettings(
             group: 'license',
             name: 'data',
-            modifyPayload: function (array $data) {
+            modifyPayload: function (array $data): array {
                 $data['addons']['experimentalReporting'] = false;
 
                 return $data;
