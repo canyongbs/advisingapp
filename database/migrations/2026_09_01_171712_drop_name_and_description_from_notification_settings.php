@@ -52,13 +52,13 @@ return new class () extends SettingsMigration {
         DB::transaction(function (): void {
             try {
                 $this->migrator->add('notifications.name');
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $this->migrator->add('notifications.description');
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
         });

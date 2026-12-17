@@ -109,7 +109,7 @@ return new class () extends SettingsMigration {
                         $key,
                         fn (array $values): array => array_values(array_diff($values, ['research_advisor'])),
                     );
-                } catch (SettingDoesNotExist $exception) {
+                } catch (SettingDoesNotExist) {
                     // Not every model has applicable features settings.
                 }
             }

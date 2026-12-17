@@ -89,7 +89,7 @@ function isolatedMigration(string $migrationName, callable $callback): void
 
     try {
         Artisan::call('migrate:fresh');
-    } catch (StopMigration $exception) { // @phpstan-ignore catch.neverThrown
+    } catch (StopMigration) { // @phpstan-ignore catch.neverThrown
         $stopped = true;
     }
 

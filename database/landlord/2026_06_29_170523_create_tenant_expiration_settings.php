@@ -46,7 +46,7 @@ return new class () extends SettingsMigration {
 
             try {
                 $this->migrator->add('tenant_expiration.period_2_banner_text', 'Your subscription has expired. Please contact us for more details.');
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
         });
