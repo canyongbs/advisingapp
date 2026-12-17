@@ -81,7 +81,7 @@ class FetchAiMessageFileParsingResults implements ShouldQueue, TenantAware, Shou
                 fileId: $this->file->file_id,
                 mimeType: $this->file->mime_type,
             );
-        } catch (FileParsingFailedException $exception) {
+        } catch (FileParsingFailedException) {
             return;
         }
 

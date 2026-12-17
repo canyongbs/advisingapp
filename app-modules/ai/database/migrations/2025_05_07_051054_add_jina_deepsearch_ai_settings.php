@@ -42,7 +42,7 @@ return new class () extends SettingsMigration {
     {
         try {
             $this->migrator->add('ai.jina_deepsearch_ai_api_key');
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
     }

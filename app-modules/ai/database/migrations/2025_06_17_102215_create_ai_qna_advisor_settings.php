@@ -44,25 +44,25 @@ return new class () extends SettingsMigration {
         $this->migrator->inGroup('ai-qna-advisor', function (SettingsBlueprint $blueprint): void {
             try {
                 $blueprint->add('allow_selection_of_model', true);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $blueprint->add('preselected_model', null);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $blueprint->add('instructions', null);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $blueprint->add('background_information', null);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
         });

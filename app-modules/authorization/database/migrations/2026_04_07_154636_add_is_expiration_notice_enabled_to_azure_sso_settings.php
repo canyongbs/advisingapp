@@ -44,7 +44,7 @@ return new class () extends SettingsMigration {
         $this->migrator->inGroup('azure_sso', function (SettingsBlueprint $blueprint): void {
             try {
                 $blueprint->add('is_expiration_notice_enabled', false);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
         });

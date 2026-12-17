@@ -43,19 +43,19 @@ return new class () extends SettingsMigration {
     {
         try {
             $this->migrator->add('ai.jina_deepsearch_v1_model_name');
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.jina_deepsearch_v1_applicable_features', []);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->rename('ai.jina_deepsearch_ai_api_key', 'ai.jina_deepsearch_v1_api_key');
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             $this->migrator->deleteIfExists('ai.jina_deepsearch_ai_api_key');
         }
     }

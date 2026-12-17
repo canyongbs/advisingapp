@@ -44,7 +44,7 @@ return new class () extends SettingsMigration {
         $this->migrator->inGroup('ai-qna-advisor', function (SettingsBlueprint $blueprint): void {
             try {
                 $blueprint->add('restrictions', null);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
         });

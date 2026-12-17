@@ -91,7 +91,7 @@ class BulkGroupAction
                             )
                     );
                     DB::commit();
-                } catch (Exception $exception) {
+                } catch (Exception) {
                     DB::rollBack();
                     Notification::make()
                         ->title('Could not save group')

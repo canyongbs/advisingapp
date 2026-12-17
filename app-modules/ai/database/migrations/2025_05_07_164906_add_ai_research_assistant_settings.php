@@ -43,13 +43,13 @@ return new class () extends SettingsMigration {
     {
         try {
             $this->migrator->add('ai_research_assistant.ai_model');
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai_research_assistant.context');
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
     }
