@@ -60,5 +60,5 @@ Route::post('branded-website-links', BrandedWebsiteLinksController::class)
 Route::post('all-users', AllUsersController::class)
     ->name('all-users');
 
-Route::post('test', fn () => true)
+Route::post('test', fn (): bool => true)
     ->name('test');
