@@ -48,6 +48,8 @@ return static function (RectorConfig $rectorConfig): void {
     $rectorConfig->paths([
         __DIR__ . '/app',
         __DIR__ . '/app-modules',
+        __DIR__ . '/database',
+        __DIR__ . '/routes',
     ]);
 
     $rectorConfig->skip([
