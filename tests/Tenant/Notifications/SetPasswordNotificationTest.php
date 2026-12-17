@@ -41,7 +41,7 @@ use App\Notifications\SetPasswordNotification;
 
 use function Pest\Laravel\freezeTime;
 
-it('creates a claimable one-time login code', function () {
+it('creates a claimable one-time login code', function (): void {
     $user = User::factory()->create();
 
     $mail = (new SetPasswordNotification())->toMail($user);
@@ -58,7 +58,7 @@ it('creates a claimable one-time login code', function () {
     expect(app(ClaimOneTimeLoginCode::class)($user, $matches[1] ?? ''))->toBeTrue();
 });
 
-it('links to the one-time login route', function () {
+it('links to the one-time login route', function (): void {
     $user = User::factory()->create();
 
     $mail = (new SetPasswordNotification())->toMail($user);
@@ -66,7 +66,7 @@ it('links to the one-time login route', function () {
     expect($mail->actionUrl)->toContain('auth/login');
 });
 
-it('expires the code in 24 hours', function () {
+it('expires the code in 24 hours', function (): void {
     freezeTime();
 
     $user = User::factory()->create();

@@ -44,12 +44,12 @@ use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['cache.stores.landlord' => ['driver' => 'array']]);
     Cache::purge('landlord');
 });
 
-it('lists monitored jobs', function () {
+it('lists monitored jobs', function (): void {
     asSuperAdmin();
 
     $jobs = JobMonitor::factory()->count(3)->create();
@@ -58,7 +58,7 @@ it('lists monitored jobs', function () {
         ->assertCanSeeTableRecords($jobs);
 });
 
-it('hides jobs from before the last day until the date filter is cleared', function () {
+it('hides jobs from before the last day until the date filter is cleared', function (): void {
     asSuperAdmin();
 
     $recentJob = JobMonitor::factory()->create(['created_at' => now()->subHour()]);
@@ -71,7 +71,7 @@ it('hides jobs from before the last day until the date filter is cleared', funct
         ->assertCanSeeTableRecords([$recentJob, $oldJob]);
 });
 
-it('filters by creation date in the user\'s timezone', function () {
+it('filters by creation date in the user\'s timezone', function (): void {
     asSuperAdmin(User::factory()->create(['timezone' => 'America/Los_Angeles']));
 
     $withinLastDayJob = JobMonitor::factory()->create(['created_at' => now()->subHours(20)]);
@@ -90,7 +90,7 @@ it('filters by creation date in the user\'s timezone', function () {
         ->assertCanNotSeeTableRecords([$beforePickedTimeJob]);
 });
 
-it('falls back to the job class when a job has no display name', function () {
+it('falls back to the job class when a job has no display name', function (): void {
     asSuperAdmin();
 
     $job = JobMonitor::factory()->create(['display_name' => null, 'job_class' => 'App\\Jobs\\ExampleJob']);
@@ -99,7 +99,7 @@ it('falls back to the job class when a job has no display name', function () {
         ->assertTableColumnStateSet('display_name', 'App\\Jobs\\ExampleJob', record: $job);
 });
 
-it('shows the tenant each job ran for', function () {
+it('shows the tenant each job ran for', function (): void {
     asSuperAdmin();
 
     $tenant = Tenant::current();
@@ -112,7 +112,7 @@ it('shows the tenant each job ran for', function () {
         ->assertTableColumnStateSet('tenant_id', 'Landlord', record: $landlordJob);
 });
 
-it('filters jobs by tenant', function () {
+it('filters jobs by tenant', function (): void {
     asSuperAdmin();
 
     $tenant = Tenant::current();
@@ -129,7 +129,7 @@ it('filters jobs by tenant', function () {
         ->assertCanNotSeeTableRecords([$tenantJob]);
 });
 
-it('filters jobs by a known queue', function () {
+it('filters jobs by a known queue', function (): void {
     config(['queue.queues' => ['advisingapp-default']]);
     app(WorkerCountHistory::class)->record('ad-hoc', 1);
 

@@ -63,7 +63,7 @@ $modules = (new ModuleRegistry(
         ->keyBy(fn (ModuleConfig $module) => $module->name),
 ))->modules();
 
-$modules->each(function (ModuleConfig $module) use ($legacyV4UuidModels) {
+$modules->each(function (ModuleConfig $module) use ($legacyV4UuidModels): void {
     arch("All {$module->name} Models should not use HasVersion4Uuids trait")
         ->expect($module->namespace() . 'Models')
         ->extending(Model::class)
@@ -71,7 +71,7 @@ $modules->each(function (ModuleConfig $module) use ($legacyV4UuidModels) {
         ->ignoring($legacyV4UuidModels);
 });
 
-test('Legacy models must not use HasUuids (UUIDv7)', function () {
+test('Legacy models must not use HasUuids (UUIDv7)', function (): void {
     $legacyModels = require __DIR__ . '/legacy-v4-uuid-models.php';
 
     foreach ($legacyModels as $class) {
@@ -89,7 +89,7 @@ test('Legacy models must not use HasUuids (UUIDv7)', function () {
     }
 });
 
-test('Only the listed legacy models use HasVersion4Uuids', function () use ($modules) {
+test('Only the listed legacy models use HasVersion4Uuids', function () use ($modules): void {
     $legacyModels = require __DIR__ . '/legacy-v4-uuid-models.php';
 
     // The arch rules above only see traits declared directly on a class, so models that inherit
@@ -121,7 +121,7 @@ test('Only the listed legacy models use HasVersion4Uuids', function () use ($mod
     expect($unlistedModels)->toBe([]);
 });
 
-test('product_admin. permission strings only appear in database/migrations', function () {
+test('product_admin. permission strings only appear in database/migrations', function (): void {
     $basePath = dirname(__DIR__, 3);
 
     $finder = Finder::create()

@@ -42,7 +42,7 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 
-it('hides the bulk delete action from a user without the delete permission', function () {
+it('hides the bulk delete action from a user without the delete permission', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('system_user.view-any');
     actingAs($user);
@@ -54,7 +54,7 @@ it('hides the bulk delete action from a user without the delete permission', fun
         ->assertTableBulkActionHidden(DeleteBulkAction::class);
 });
 
-it('shows the bulk delete action to a user with the delete permission', function () {
+it('shows the bulk delete action to a user with the delete permission', function (): void {
     $user = User::factory()->create();
     $user->givePermissionTo('system_user.view-any', 'system_user.*.delete');
     actingAs($user);

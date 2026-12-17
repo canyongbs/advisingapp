@@ -48,14 +48,14 @@ abstract class TenantTestCase extends TestCase
     {
         parent::setUp();
 
-        Event::listen(MadeTenantCurrentEvent::class, function () {
+        Event::listen(MadeTenantCurrentEvent::class, function (): void {
             $this->beginDatabaseTransactionOnConnection($this->tenantDatabaseConnectionName());
         });
 
         Tenant::first()->makeCurrent();
     }
 
-    protected function refreshTestDatabase()
+    protected function refreshTestDatabase(): void
     {
         if (! RefreshDatabaseState::$migrated) {
             $this->createLandlordTestingEnvironment();
@@ -65,7 +65,7 @@ abstract class TenantTestCase extends TestCase
             RefreshDatabaseState::$migrated = true;
         }
 
-        $beginLandlordTransaction = function () {
+        $beginLandlordTransaction = function (): void {
             $this->beginDatabaseTransactionOnConnection($this->landlordDatabaseConnectionName());
         };
 

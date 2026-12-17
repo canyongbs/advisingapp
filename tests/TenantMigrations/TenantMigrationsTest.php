@@ -76,10 +76,10 @@ use function Tests\storeLicenseSettingsPayload;
 //    });
 //});
 
-test('2026_04_08_145038_rename_campaign_action_id_to_source_morph_on_engagements_table renames column and backfills source_type', function () {
+test('2026_04_08_145038_rename_campaign_action_id_to_source_morph_on_engagements_table renames column and backfills source_type', function (): void {
     isolatedMigration(
         '2026_04_08_145038_rename_campaign_action_id_to_source_morph_on_engagements_table',
-        function () {
+        function (): void {
             $action = CampaignAction::factory()->createQuietly();
 
             // Create a prospect directly to avoid triggering ProspectFactory's
@@ -143,10 +143,10 @@ test('2026_04_08_145038_rename_campaign_action_id_to_source_morph_on_engagements
     );
 });
 
-test('2026_11_18_161629_drop_enrollment_semesters_table moves the audits of copied semesters to terms, deletes the rest and drops the table', function () {
+test('2026_11_18_161629_drop_enrollment_semesters_table moves the audits of copied semesters to terms, deletes the rest and drops the table', function (): void {
     isolatedMigration(
         '2026_11_18_161629_drop_enrollment_semesters_table',
-        function () {
+        function (): void {
             $term = Term::factory()->create();
             $orphanedSemesterId = (string) Str::uuid();
 
@@ -175,10 +175,10 @@ test('2026_11_18_161629_drop_enrollment_semesters_table moves the audits of copi
     );
 });
 
-test('2026_10_23_212020_remove_enrollment_semester_auto_import_settings removes the auto import settings', function () {
+test('2026_10_23_212020_remove_enrollment_semester_auto_import_settings removes the auto import settings', function (): void {
     isolatedMigration(
         '2026_10_23_212020_remove_enrollment_semester_auto_import_settings',
-        function () {
+        function (): void {
             $settings = [
                 ['group' => 'student_information_system', 'name' => 'is_enrollment_semester_auto_import_enabled'],
                 ['group' => 'student_information_system', 'name' => 'enrollment_semester_auto_import_default_order'],
@@ -201,10 +201,10 @@ test('2026_10_23_212020_remove_enrollment_semester_auto_import_settings removes 
     );
 });
 
-test('2026_10_29_215004_increase_occurred_at_precision_on_message_events_tables keeps fractional seconds on message event occurred_at', function () {
+test('2026_10_29_215004_increase_occurred_at_precision_on_message_events_tables keeps fractional seconds on message event occurred_at', function (): void {
     isolatedMigration(
         '2026_10_29_215004_increase_occurred_at_precision_on_message_events_tables',
-        function () {
+        function (): void {
             $emailMessage = EmailMessage::factory()->create();
             $smsMessage = SmsMessage::factory()->create();
 
@@ -229,11 +229,11 @@ test('2026_10_29_215004_increase_occurred_at_precision_on_message_events_tables 
     );
 });
 
-describe('2026_11_20_202309_add_active_sisid_index_to_enrollments_table', function () {
-    it('indexes the active enrollments, including those of imports in progress', function () {
+describe('2026_11_20_202309_add_active_sisid_index_to_enrollments_table', function (): void {
+    it('indexes the active enrollments, including those of imports in progress', function (): void {
         isolatedMigration(
             '2026_11_20_202309_add_active_sisid_index_to_enrollments_table',
-            function () {
+            function (): void {
                 $importTable = 'import_' . Str::uuid() . '_enrollments';
 
                 DB::statement("create table \"{$importTable}\" (like \"enrollments\" including all)");
@@ -261,10 +261,10 @@ describe('2026_11_20_202309_add_active_sisid_index_to_enrollments_table', functi
         );
     });
 
-    it('skips the table of an import that completes while it runs', function () {
+    it('skips the table of an import that completes while it runs', function (): void {
         isolatedMigration(
             '2026_11_20_202309_add_active_sisid_index_to_enrollments_table',
-            function () {
+            function (): void {
                 $importTable = 'import_' . Str::uuid() . '_enrollments';
 
                 DB::statement("create table \"{$importTable}\" (like \"enrollments\" including all)");
@@ -295,11 +295,11 @@ describe('2026_11_20_202309_add_active_sisid_index_to_enrollments_table', functi
     });
 });
 
-describe('2026_11_20_212842_create_matched_term_id_function', function () {
-    it('rebuilds the `enrollment_terms` view on `matched_term_id()` without changing the terms it matches', function () {
+describe('2026_11_20_212842_create_matched_term_id_function', function (): void {
+    it('rebuilds the `enrollment_terms` view on `matched_term_id()` without changing the terms it matches', function (): void {
         isolatedMigration(
             '2026_11_20_212842_create_matched_term_id_function',
-            function () {
+            function (): void {
                 $createEnrollment = fn (array $attributes): Enrollment => Enrollment::factory()->create([
                     'id' => (string) Str::uuid(),
                     'sis_term_id' => null,
@@ -348,11 +348,11 @@ describe('2026_11_20_212842_create_matched_term_id_function', function () {
     });
 });
 
-describe('2026_11_30_145212_add_status_to_enrollments_table', function () {
-    it('adds the `status` to the enrollments, including those of imports in progress', function () {
+describe('2026_11_30_145212_add_status_to_enrollments_table', function (): void {
+    it('adds the `status` to the enrollments, including those of imports in progress', function (): void {
         isolatedMigration(
             '2026_11_30_145212_add_status_to_enrollments_table',
-            function () {
+            function (): void {
                 $importTable = 'import_' . Str::uuid() . '_enrollments';
 
                 DB::statement("create table \"{$importTable}\" (like \"enrollments\" including all)");
@@ -375,10 +375,10 @@ describe('2026_11_30_145212_add_status_to_enrollments_table', function () {
         );
     });
 
-    it('skips the table of an import that ends while it runs', function () {
+    it('skips the table of an import that ends while it runs', function (): void {
         isolatedMigration(
             '2026_11_30_145212_add_status_to_enrollments_table',
-            function () {
+            function (): void {
                 $importTable = 'import_' . Str::uuid() . '_enrollments';
                 $endedImportTables = [];
 

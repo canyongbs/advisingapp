@@ -38,11 +38,11 @@ use App\Models\Tenant;
 
 use function PHPUnit\Framework\assertEquals;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Tenant::forgetCurrent();
 });
 
-it('switches the mail configs', function () {
+it('switches the mail configs', function (): void {
     $before = config()->getMany([
         'mail.from.address',
         'mail.from.name',

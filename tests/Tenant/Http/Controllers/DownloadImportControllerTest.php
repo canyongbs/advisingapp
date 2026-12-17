@@ -45,7 +45,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\setEnterpriseAiEnabled;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake('s3');
 });
 
@@ -64,8 +64,8 @@ $createImport = function (User $user, string $importer): Import {
     return $import;
 };
 
-describe('enterprise ai', function () use ($createImport) {
-    it('forbids downloading an Enterprise AI import while Enterprise AI is disabled', function () use ($createImport) {
+describe('enterprise ai', function () use ($createImport): void {
+    it('forbids downloading an Enterprise AI import while Enterprise AI is disabled', function () use ($createImport): void {
         $user = User::factory()->create();
         $user->givePermissionTo('export_hub.import');
 
@@ -81,7 +81,7 @@ describe('enterprise ai', function () use ($createImport) {
         get($downloadUrl)->assertForbidden();
     });
 
-    it('allows downloading other imports while Enterprise AI is disabled', function () use ($createImport) {
+    it('allows downloading other imports while Enterprise AI is disabled', function () use ($createImport): void {
         $user = User::factory()->create();
         $user->givePermissionTo('export_hub.import');
 

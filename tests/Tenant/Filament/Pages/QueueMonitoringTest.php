@@ -41,13 +41,13 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
 
-it('can be accessed by a super admin', function () {
+it('can be accessed by a super admin', function (): void {
     asSuperAdmin();
 
     get(QueueMonitoring::getUrl())->assertOk();
 });
 
-it('cannot be accessed without the super admin role', function () {
+it('cannot be accessed without the super admin role', function (): void {
     actingAs(User::factory()->create());
 
     get(QueueMonitoring::getUrl())->assertForbidden();

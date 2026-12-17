@@ -67,7 +67,7 @@ $components = [
     'icon column' => fn () => $mountComponent(IconColumn::make('value')),
 ];
 
-it('renders N/A for missing display values', function (TextEntry | TextColumn | ColorColumn | IconColumn $component, mixed $state) {
+it('renders N/A for missing display values', function (TextEntry | TextColumn | ColorColumn | IconColumn $component, mixed $state): void {
     $component->state($state);
 
     expect($component->toEmbeddedHtml())->toContain('N/A');
@@ -78,19 +78,19 @@ it('renders N/A for missing display values', function (TextEntry | TextColumn | 
     'empty list' => [[]],
 ]);
 
-it('allows an explicit placeholder override', function (TextEntry | TextColumn | ColorColumn | IconColumn $component) {
+it('allows an explicit placeholder override', function (TextEntry | TextColumn | ColorColumn | IconColumn $component): void {
     $component->state(null)->placeholder('Unavailable');
 
     expect($component->toEmbeddedHtml())->toContain('Unavailable')->not->toContain('N/A');
 })->with($components);
 
-it('allows the placeholder to be disabled', function (TextEntry | TextColumn | ColorColumn | IconColumn $component) {
+it('allows the placeholder to be disabled', function (TextEntry | TextColumn | ColorColumn | IconColumn $component): void {
     $component->state(null)->placeholder(null);
 
     expect($component->toEmbeddedHtml())->not->toContain('N/A');
 })->with($components);
 
-it('preserves legitimate falsy values', function (TextEntry | TextColumn | ColorColumn | IconColumn $component, mixed $state) {
+it('preserves legitimate falsy values', function (TextEntry | TextColumn | ColorColumn | IconColumn $component, mixed $state): void {
     $component->state($state);
 
     expect($component->getState())->toBe($state)
@@ -101,7 +101,7 @@ it('preserves legitimate falsy values', function (TextEntry | TextColumn | Color
     'string zero' => ['0'],
 ]);
 
-it('preserves non-missing values and their presentation', function (TextEntry | TextColumn | ColorColumn | IconColumn $component, mixed $state, string $expected) use ($mountComponent) {
+it('preserves non-missing values and their presentation', function (TextEntry | TextColumn | ColorColumn | IconColumn $component, mixed $state, string $expected) use ($mountComponent): void {
     $component = $mountComponent($component);
     $component->state($state);
 

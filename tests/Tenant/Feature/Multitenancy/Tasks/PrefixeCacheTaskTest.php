@@ -42,11 +42,11 @@ use function PHPUnit\Framework\assertNotSame;
 use function PHPUnit\Framework\assertStringContainsString;
 use function PHPUnit\Framework\assertStringNotContainsString;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Tenant::forgetCurrent();
 });
 
-it('switches the cache prefix', function () {
+it('switches the cache prefix', function (): void {
     $before = config()->get('cache.prefix');
     assertStringNotContainsString('tenant_id_', $before);
 
@@ -65,7 +65,7 @@ it('switches the cache prefix', function () {
     assertStringNotContainsString('tenant_id_', $before);
 });
 
-it('forgets the cache', function () {
+it('forgets the cache', function (): void {
     $before = cache()->store(config()->get('cache.default'))->getStore();
 
     Tenant::first()->makeCurrent();

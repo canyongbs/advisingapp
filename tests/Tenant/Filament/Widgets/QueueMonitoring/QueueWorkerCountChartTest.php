@@ -43,14 +43,14 @@ use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['cache.stores.landlord' => ['driver' => 'array']]);
     Cache::purge('landlord');
 
     config(['queue.queues' => ['advisingapp-default']]);
 });
 
-it('charts each known queue under its name', function () {
+it('charts each known queue under its name', function (): void {
     $now = now()->getTimestamp();
 
     app(WorkerCountHistory::class)->record('advisingapp-default', 3, $now - 60);
@@ -67,7 +67,7 @@ it('charts each known queue under its name', function () {
         ->and($data['labels'])->toHaveCount(2);
 });
 
-it('labels the chart in the display timezone', function () {
+it('labels the chart in the display timezone', function (): void {
     $timestamp = Carbon::parse('2026-12-09 22:01:00', 'UTC')->getTimestamp();
 
     app(WorkerCountHistory::class)->record('advisingapp-default', 3, $timestamp);
