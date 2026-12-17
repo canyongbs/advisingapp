@@ -67,6 +67,11 @@ class PromptTypesTable
                     ->counts('prompts')
                     ->sortable(),
             ])
+            ->recordUrl(fn (PromptType $record): ?string => match (true) {
+                PromptTypeResource::canView($record) => PromptTypeResource::getUrl('view', ['record' => $record]),
+                PromptTypeResource::canEdit($record) => PromptTypeResource::getUrl('edit', ['record' => $record]),
+                default => null,
+            })
             ->recordActions([
                 ViewAction::make()
                     ->url(fn (PromptType $record): string => PromptTypeResource::getUrl('view', ['record' => $record]))

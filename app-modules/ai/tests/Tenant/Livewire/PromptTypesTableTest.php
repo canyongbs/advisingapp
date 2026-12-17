@@ -111,6 +111,26 @@ it('can list records', function () use ($licenses, $permissions): void {
         ->assertCanSeeTableRecords($records);
 });
 
+it('links each prompt type row to its view page, or its edit page when it cannot be viewed', function () use ($licenses): void {
+    $promptType = PromptType::factory()->create();
+
+    $user = user(
+        licenses: $licenses,
+        permissions: ['settings.view-any', 'settings.*.view'],
+    );
+
+    actingAs($user);
+
+    expect(Livewire::test(PromptTypesTable::class)->instance()->getTable()->getRecordUrl($promptType))
+        ->toBe(PromptTypeResource::getUrl('view', ['record' => $promptType]));
+
+    $user->revokePermissionTo('settings.*.view');
+    $user->givePermissionTo('settings.*.update');
+
+    expect(Livewire::test(PromptTypesTable::class)->instance()->getTable()->getRecordUrl($promptType))
+        ->toBe(PromptTypeResource::getUrl('edit', ['record' => $promptType]));
+});
+
 it('hides the bulk delete action from a user without the delete permission', function () use ($licenses, $permissions): void {
     actingAs(user(
         licenses: $licenses,
