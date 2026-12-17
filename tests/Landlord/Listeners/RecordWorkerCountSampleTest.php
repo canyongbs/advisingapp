@@ -41,13 +41,7 @@ use Cbox\LaravelQueueAutoscale\Events\ScalingDecisionMade;
 use Cbox\LaravelQueueAutoscale\Scaling\ScalingDecision;
 use Illuminate\Support\Facades\Cache;
 
-beforeEach(function (): void {
-    config(['cache.stores.landlord' => ['driver' => 'array']]);
-    Cache::purge('landlord');
-});
-
-function scalingDecisionFor(string $queue): ScalingDecisionMade
-{
+$scalingDecisionFor = function (string $queue): ScalingDecisionMade {
     return new ScalingDecisionMade(new ScalingDecision(
         connection: 'sqs',
         queue: $queue,
@@ -55,39 +49,43 @@ function scalingDecisionFor(string $queue): ScalingDecisionMade
         targetWorkers: 6,
         reason: 'scale_up',
     ));
-}
+};
 
 /**
  * @param  list<array<string, mixed>>  $workloads
  */
-function clusterSummaryWith(array $workloads): ClusterSummaryPublished
-{
+$clusterSummaryWith = function (array $workloads): ClusterSummaryPublished {
     return new ClusterSummaryPublished(
         clusterId: 'test-cluster',
         leaderId: 'leader-1',
         summary: ['workloads' => $workloads],
         publishedAt: now()->getTimestamp() * 1000,
     );
-}
+};
 
-it("records the autoscaler's provisioned worker count from a scaling decision", function (): void {
-    app(RecordWorkerCountSample::class)->recordScalingDecision(scalingDecisionFor('default'));
+beforeEach(function (): void {
+    config(['cache.stores.landlord' => ['driver' => 'array']]);
+    Cache::purge('landlord');
+});
+
+it("records the autoscaler's provisioned worker count from a scaling decision", function () use ($scalingDecisionFor): void {
+    app(RecordWorkerCountSample::class)->recordScalingDecision($scalingDecisionFor('default'));
 
     expect(app(WorkerCountHistory::class)->series('default'))->toHaveCount(1)
         ->and(app(WorkerCountHistory::class)->latest('default'))->toBe(4);
 });
 
-it('records at most one sample per queue within the throttle window', function (): void {
+it('records at most one sample per queue within the throttle window', function () use ($scalingDecisionFor): void {
     $listener = app(RecordWorkerCountSample::class);
 
-    $listener->recordScalingDecision(scalingDecisionFor('default'));
-    $listener->recordScalingDecision(scalingDecisionFor('default'));
+    $listener->recordScalingDecision($scalingDecisionFor('default'));
+    $listener->recordScalingDecision($scalingDecisionFor('default'));
 
     expect(app(WorkerCountHistory::class)->series('default'))->toHaveCount(1);
 });
 
-it('records the cluster-wide worker count for each workload from the cluster summary', function (): void {
-    app(RecordWorkerCountSample::class)->recordClusterSummary(clusterSummaryWith([
+it('records the cluster-wide worker count for each workload from the cluster summary', function () use ($clusterSummaryWith): void {
+    app(RecordWorkerCountSample::class)->recordClusterSummary($clusterSummaryWith([
         ['name' => 'outbound-communication', 'current_workers' => 7],
         ['name' => 'default', 'current_workers' => 2],
     ]));
@@ -96,8 +94,8 @@ it('records the cluster-wide worker count for each workload from the cluster sum
         ->and(app(WorkerCountHistory::class)->latest('default'))->toBe(2);
 });
 
-it('ignores cluster summary workloads missing a name or count', function (): void {
-    app(RecordWorkerCountSample::class)->recordClusterSummary(clusterSummaryWith([
+it('ignores cluster summary workloads missing a name or count', function () use ($clusterSummaryWith): void {
+    app(RecordWorkerCountSample::class)->recordClusterSummary($clusterSummaryWith([
         ['name' => 'outbound-communication', 'current_workers' => 5],
         ['current_workers' => 9],
         ['name' => 'default'],
