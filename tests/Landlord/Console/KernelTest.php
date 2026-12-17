@@ -75,8 +75,8 @@ function assertEveryMinuteTasksPushed(): void
     Queue::assertPushed(DispatchHealthChecksForEachTenant::class);
 }
 
-describe('schedule', function () {
-    it('dispatches the tenant fan-out orchestrators on a daily run', function () {
+describe('schedule', function (): void {
+    it('dispatches the tenant fan-out orchestrators on a daily run', function (): void {
         Queue::fake();
 
         travelTo(now()->startOfMonth()->addDays(14)->startOfDay());
@@ -98,7 +98,7 @@ describe('schedule', function () {
         Queue::assertNotPushed(DispatchUpdateCurrentCustomerAdvisorLinksForEachTenant::class);
     });
 
-    it('dispatches the monthly orchestrator on the first of the month', function () {
+    it('dispatches the monthly orchestrator on the first of the month', function (): void {
         Queue::fake();
 
         travelTo(now()->startOfMonth());
@@ -109,7 +109,7 @@ describe('schedule', function () {
         Queue::assertPushed(DispatchUpdateCurrentCustomerAdvisorLinksForEachTenant::class);
     });
 
-    it('dispatches only the per-minute tasks on an off-cadence minute', function () {
+    it('dispatches only the per-minute tasks on an off-cadence minute', function (): void {
         Queue::fake();
 
         travelTo(now()->startOfDay()->setTime(10, 7));
@@ -131,7 +131,7 @@ describe('schedule', function () {
         Queue::assertNotPushed(PruneQueueMonitorJob::class);
     });
 
-    it('dispatches the fifteen-minute orchestrators on a fifteen-minute boundary', function () {
+    it('dispatches the fifteen-minute orchestrators on a fifteen-minute boundary', function (): void {
         Queue::fake();
 
         travelTo(now()->startOfDay()->setTime(10, 15));
@@ -147,7 +147,7 @@ describe('schedule', function () {
         Queue::assertNotPushed(DispatchStaleCacheTagPruningForEachTenant::class);
     });
 
-    it('dispatches the hourly orchestrator on the hour', function () {
+    it('dispatches the hourly orchestrator on the hour', function (): void {
         Queue::fake();
 
         travelTo(now()->startOfDay()->setTime(10, 0));
@@ -159,7 +159,7 @@ describe('schedule', function () {
         Queue::assertNotPushed(DispatchModelPruningForEachTenant::class);
     });
 
-    it('writes the schedule heartbeat to the shared store on each run', function () {
+    it('writes the schedule heartbeat to the shared store on each run', function (): void {
         Queue::fake();
 
         $check = Health::registeredChecks()->first(fn (Check $registeredCheck) => $registeredCheck instanceof ScheduleCheck);
@@ -177,7 +177,7 @@ describe('schedule', function () {
         cache()->store('health')->forget($check->getCacheKey());
     });
 
-    it('records the schedule heartbeat via the liveness beacon', function () {
+    it('records the schedule heartbeat via the liveness beacon', function (): void {
         $path = storage_path('framework/schedule-heartbeat');
 
         @unlink($path);
@@ -195,7 +195,7 @@ describe('schedule', function () {
         @unlink($path);
     });
 
-    it('only publishes the queue scale signal when running on ECS', function (string $ecsAgentUri, bool $publishes) {
+    it('only publishes the queue scale signal when running on ECS', function (string $ecsAgentUri, bool $publishes): void {
         config(['app.ecs_agent_uri' => $ecsAgentUri]);
 
         $scaleSignal = collect(app(Kernel::class)->resolveConsoleSchedule()->events())
@@ -209,7 +209,7 @@ describe('schedule', function () {
         'elsewhere' => ['', false],
     ]);
 
-    it('only consumes SES events when their queue is configured', function (?string $queueUrl, bool $consumes) {
+    it('only consumes SES events when their queue is configured', function (?string $queueUrl, bool $consumes): void {
         config(['services.ses_events_queue.url' => $queueUrl]);
 
         $consumer = collect(app(Kernel::class)->resolveConsoleSchedule()->events())
@@ -223,7 +223,7 @@ describe('schedule', function () {
         'not configured' => [null, false],
     ]);
 
-    it('runs the queue commands in the background without overlapping', function (string $command) {
+    it('runs the queue commands in the background without overlapping', function (string $command): void {
         $event = collect(app(Kernel::class)->resolveConsoleSchedule()->events())
             ->first(fn (Event $event): bool => str_contains("{$event->command} ", "{$command} "));
 

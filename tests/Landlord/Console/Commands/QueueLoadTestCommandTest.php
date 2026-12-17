@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\artisan;
 
-it('dispatches the requested number of jobs onto the queue', function () {
+it('dispatches the requested number of jobs onto the queue', function (): void {
     Queue::fake();
 
     artisan('queue:loadtest', ['queue' => 'import-export', 'count' => 3, '--duration' => 1])->assertSuccessful();
@@ -49,7 +49,7 @@ it('dispatches the requested number of jobs onto the queue', function () {
     Queue::assertPushed(LoadTestJob::class, 3);
 });
 
-it('sends the jobs in the given message group', function () {
+it('sends the jobs in the given message group', function (): void {
     Queue::fake();
 
     artisan('queue:loadtest', ['queue' => 'default', 'count' => 2, '--group' => 'noisy-tenant'])->assertSuccessful();
@@ -58,7 +58,7 @@ it('sends the jobs in the given message group', function () {
     Queue::assertPushed(LoadTestJob::class, 2);
 });
 
-it('gives each job a timeout just beyond its sleep', function () {
+it('gives each job a timeout just beyond its sleep', function (): void {
     Queue::fake();
 
     artisan('queue:loadtest', ['queue' => 'default', 'count' => 1, '--duration' => 120])->assertSuccessful();
@@ -66,7 +66,7 @@ it('gives each job a timeout just beyond its sleep', function () {
     Queue::assertPushed(LoadTestJob::class, fn (LoadTestJob $job): bool => $job->timeout === 150);
 });
 
-it('dispatches jobs without a timeout of their own', function () {
+it('dispatches jobs without a timeout of their own', function (): void {
     Queue::fake();
 
     artisan('queue:loadtest', ['queue' => 'default', 'count' => 2, '--duration' => 120, '--without-timeout' => true])->assertSuccessful();
@@ -75,7 +75,7 @@ it('dispatches jobs without a timeout of their own', function () {
     Queue::assertPushed(LoadTestJob::class, 2);
 });
 
-it('refuses to run in production', function () {
+it('refuses to run in production', function (): void {
     Queue::fake();
 
     app()->detectEnvironment(fn (): string => 'production');

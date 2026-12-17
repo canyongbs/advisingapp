@@ -48,18 +48,18 @@ use Illuminate\Support\Sleep;
 // Per process, so parallel test workers do not share protection state.
 $directory = sys_get_temp_dir() . '/ecs-task-protector-' . getmypid();
 
-beforeEach(function () use ($directory) {
+beforeEach(function () use ($directory): void {
     config(['app.ecs_agent_uri' => '']);
 
     File::deleteDirectory($directory);
     File::ensureDirectoryExists($directory);
 });
 
-afterEach(function () use ($directory) {
+afterEach(function () use ($directory): void {
     File::deleteDirectory($directory);
 });
 
-it('does not call ECS when the agent URI is absent', function () use ($directory) {
+it('does not call ECS when the agent URI is absent', function () use ($directory): void {
     Http::fake();
 
     (new EcsTaskProtector($directory))->protectForJobTimeout(600);
@@ -67,7 +67,7 @@ it('does not call ECS when the agent URI is absent', function () use ($directory
     Http::assertNothingSent();
 });
 
-it('enables protection with an expiry beyond the job timeout when on ECS', function () use ($directory) {
+it('enables protection with an expiry beyond the job timeout when on ECS', function () use ($directory): void {
     config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
     Http::fake(['*' => Http::response([], 200)]);
 
@@ -79,7 +79,7 @@ it('enables protection with an expiry beyond the job timeout when on ECS', funct
         && $request['ExpiresInMinutes'] === 15);
 });
 
-it('does not re-request protection while an existing window is still valid', function () use ($directory) {
+it('does not re-request protection while an existing window is still valid', function () use ($directory): void {
     config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
     Http::fake(['*' => Http::response([], 200)]);
 
@@ -90,7 +90,7 @@ it('does not re-request protection while an existing window is still valid', fun
     Http::assertSentCount(1);
 });
 
-it('extends protection when a job could outlast the existing window', function () use ($directory) {
+it('extends protection when a job could outlast the existing window', function () use ($directory): void {
     config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
     Http::fake(['*' => Http::response([], 200)]);
 
@@ -102,7 +102,7 @@ it('extends protection when a job could outlast the existing window', function (
     Http::assertSent(fn (Request $request): bool => $request['ExpiresInMinutes'] === 24);
 });
 
-it('does not shorten a longer window that another worker is setting at the same time', function () use ($directory) {
+it('does not shorten a longer window that another worker is setting at the same time', function () use ($directory): void {
     config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
     Http::fake(['*' => Http::response([], 200)]);
 
@@ -134,7 +134,7 @@ it('does not shorten a longer window that another worker is setting at the same 
     expect(CarbonImmutable::now()->diffInMinutes($protector->protectedUntil()))->toBeGreaterThan(23);
 });
 
-it('reports rejected protection requests with the reason, without throwing', function (int $status, array $body, string $message) use ($directory) {
+it('reports rejected protection requests with the reason, without throwing', function (int $status, array $body, string $message) use ($directory): void {
     Exceptions::fake();
     config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
     Http::fake(['*' => Http::response($body, $status)]);
@@ -151,7 +151,7 @@ it('reports rejected protection requests with the reason, without throwing', fun
     'an error calling ECS' => [200, ['error' => ['Code' => 'ThrottlingException', 'Message' => 'Rate exceeded']], 'ECS rejected the task scale-in protection update with status 200: ThrottlingException Rate exceeded.'],
 ]);
 
-it('does not report protection ECS refuses while it waits to stop a protected task, and asks again on the next job', function () use ($directory) {
+it('does not report protection ECS refuses while it waits to stop a protected task, and asks again on the next job', function () use ($directory): void {
     Exceptions::fake();
     config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task', 'queue-autoscale.manager.log_channel' => 'null']);
     Http::fakeSequence()
@@ -172,7 +172,7 @@ it('does not report protection ECS refuses while it waits to stop a protected ta
     expect($protector->protectedUntil())->not->toBeNull();
 });
 
-it('reports failed protection requests without throwing', function () use ($directory) {
+it('reports failed protection requests without throwing', function () use ($directory): void {
     Exceptions::fake();
     config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
     Http::fake(fn () => throw new ConnectionException('connection refused'));
@@ -182,8 +182,8 @@ it('reports failed protection requests without throwing', function () use ($dire
     Exceptions::assertReported(EcsTaskProtectionException::class);
 });
 
-describe('release', function () use ($directory) {
-    it('disables protection and forgets the window, so the next long job protects the task again', function () use ($directory) {
+describe('release', function () use ($directory): void {
+    it('disables protection and forgets the window, so the next long job protects the task again', function () use ($directory): void {
         config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
         Http::fake(['*' => Http::response([], 200)]);
 
@@ -203,7 +203,7 @@ describe('release', function () use ($directory) {
         Http::assertSentCount(3);
     });
 
-    it('keeps the window when ECS rejects the release', function () use ($directory) {
+    it('keeps the window when ECS rejects the release', function () use ($directory): void {
         Exceptions::fake();
         config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
         Http::fakeSequence()
@@ -219,7 +219,7 @@ describe('release', function () use ($directory) {
         Exceptions::assertReported(EcsTaskProtectionException::class);
     });
 
-    it('has nothing to release when not on ECS', function () use ($directory) {
+    it('has nothing to release when not on ECS', function () use ($directory): void {
         Http::fake();
 
         expect((new EcsTaskProtector($directory))->release())->toBeTrue();

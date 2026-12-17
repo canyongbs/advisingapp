@@ -40,7 +40,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 
-it('stops the queue autoscaler so s6 does not restart it', function () {
+it('stops the queue autoscaler so s6 does not restart it', function (): void {
     Process::fake();
 
     (new QueueAutoscaleService())->stop();
@@ -48,7 +48,7 @@ it('stops the queue autoscaler so s6 does not restart it', function () {
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['/command/s6-svc', '-d', '/run/service/queue-autoscale']);
 });
 
-it('starts the queue autoscaler again', function () {
+it('starts the queue autoscaler again', function (): void {
     Process::fake();
 
     (new QueueAutoscaleService())->start();
@@ -56,7 +56,7 @@ it('starts the queue autoscaler again', function () {
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['/command/s6-svc', '-u', '/run/service/queue-autoscale']);
 });
 
-it('reports whether the queue autoscaler is running', function (string $output, int $exitCode, bool $expected) {
+it('reports whether the queue autoscaler is running', function (string $output, int $exitCode, bool $expected): void {
     Process::fake([
         '*' => Process::result(output: $output, exitCode: $exitCode),
     ]);
@@ -70,7 +70,7 @@ it('reports whether the queue autoscaler is running', function (string $output, 
     'unsupervised' => ['', 1, false],
 ]);
 
-it('finds the queue:work processes, and only those', function () {
+it('finds the queue:work processes, and only those', function (): void {
     $proc = sys_get_temp_dir() . '/queue-autoscale-service-proc-' . Str::random();
 
     $processes = [

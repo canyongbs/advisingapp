@@ -40,12 +40,12 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['cache.stores.landlord' => ['driver' => 'array']]);
     Cache::purge('landlord');
 });
 
-it('records and returns a per-queue worker count series', function () {
+it('records and returns a per-queue worker count series', function (): void {
     $history = app(WorkerCountHistory::class);
 
     $history->record('outbound-communication', 3, 1000);
@@ -62,7 +62,7 @@ it('records and returns a per-queue worker count series', function () {
         ->and($history->series('never-sampled'))->toBe([]);
 });
 
-it('drops samples older than the retention window', function () {
+it('drops samples older than the retention window', function (): void {
     $history = app(WorkerCountHistory::class);
 
     $now = 1_000_000;
@@ -75,7 +75,7 @@ it('drops samples older than the retention window', function () {
     ]);
 });
 
-it('registers sampled queues and ages stale ones out of the queue registry', function () {
+it('registers sampled queues and ages stale ones out of the queue registry', function (): void {
     $history = app(WorkerCountHistory::class);
 
     $now = now()->getTimestamp();
@@ -86,7 +86,7 @@ it('registers sampled queues and ages stale ones out of the queue registry', fun
     expect($history->queues())->toBe(['default']);
 });
 
-it('aligns per-queue counts onto one sorted timeline with gaps as null', function () {
+it('aligns per-queue counts onto one sorted timeline with gaps as null', function (): void {
     $history = app(WorkerCountHistory::class);
 
     $history->record('outbound-communication', 3, 1000);
@@ -102,7 +102,7 @@ it('aligns per-queue counts onto one sorted timeline with gaps as null', functio
     ]);
 });
 
-it('shares the series between tenants', function () {
+it('shares the series between tenants', function (): void {
     // A file store, unlike the array store, survives the cache manager being rebuilt when the tenant switches.
     $path = storage_path('framework/testing/' . Str::uuid());
     config(['cache.stores.landlord' => ['driver' => 'file', 'path' => $path]]);

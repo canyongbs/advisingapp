@@ -36,7 +36,7 @@
 
 use App\Models\Tenant;
 
-it('switches the `s3` disk but not the `sqs-overflow` disk to the tenant', function () {
+it('switches the `s3` disk but not the `sqs-overflow` disk to the tenant', function (): void {
     Tenant::forgetCurrent();
 
     $landlordOverflowDisk = config('filesystems.disks.sqs-overflow');

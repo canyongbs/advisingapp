@@ -71,7 +71,7 @@ function queueJobForRecording(): JobQueued
     return $queuedEvent;
 }
 
-it('records the tenant that dispatched the job when it is queued after that tenant was left', function () {
+it('records the tenant that dispatched the job when it is queued after that tenant was left', function (): void {
     $tenant = Tenant::query()->firstOrFail();
 
     $event = $tenant->execute(fn (): JobQueued => queueJobForRecording());
@@ -85,7 +85,7 @@ it('records the tenant that dispatched the job when it is queued after that tena
     expect($jobMonitor->refresh()->getAttribute('tenant_id'))->toBe($tenant->getKey());
 });
 
-it('records no tenant for a job dispatched outside any tenant, even when one is current when it is queued', function () {
+it('records no tenant for a job dispatched outside any tenant, even when one is current when it is queued', function (): void {
     Tenant::forgetCurrent();
 
     $event = queueJobForRecording();
