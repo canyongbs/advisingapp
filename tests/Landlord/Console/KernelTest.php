@@ -162,7 +162,7 @@ describe('schedule', function (): void {
     it('writes the schedule heartbeat to the shared store on each run', function (): void {
         Queue::fake();
 
-        $check = Health::registeredChecks()->first(fn (Check $registeredCheck) => $registeredCheck instanceof ScheduleCheck);
+        $check = Health::registeredChecks()->first(fn (Check $registeredCheck): bool => $registeredCheck instanceof ScheduleCheck);
 
         assert($check instanceof ScheduleCheck);
 

@@ -129,7 +129,7 @@ it('deletes the message and throws when its offloaded payload is missing', funct
         sqsClientExpectingDeletion(),
     );
 
-    expect(fn () => $job->getRawBody())->toThrow(RuntimeException::class)
+    expect(fn (): string => $job->getRawBody())->toThrow(RuntimeException::class)
         ->and($job->isDeleted())->toBeTrue();
 });
 
@@ -142,7 +142,7 @@ it('deletes the message and throws when the tenant named in the message no longe
         sqsClientExpectingDeletion(),
     );
 
-    expect(fn () => $job->getRawBody())->toThrow(RuntimeException::class)
+    expect(fn (): string => $job->getRawBody())->toThrow(RuntimeException::class)
         ->and($job->isDeleted())->toBeTrue();
 });
 
@@ -172,7 +172,7 @@ it('leaves the message to be retried when its offloaded payload exists but canno
 
     $job = tenantFairSqsJobWithBody(json_encode(['@pointer' => $pointer, 'tenantId' => $tenant->getKey()]), $sqs);
 
-    expect(fn () => $job->getRawBody())->toThrow(RuntimeException::class, 'left to be retried')
+    expect(fn (): string => $job->getRawBody())->toThrow(RuntimeException::class, 'left to be retried')
         ->and($job->isDeleted())->toBeFalse()
         ->and($tenantDisk->allFiles())->toHaveCount(1);
 });
@@ -201,6 +201,6 @@ it('leaves the message to be retried when the existence of its unreadable payloa
 
     $job = tenantFairSqsJobWithBody(json_encode(['@pointer' => 'laravel:sqs-payloads:' . Str::uuid(), 'tenantId' => $tenant->getKey()]), $sqs);
 
-    expect(fn () => $job->getRawBody())->toThrow(UnableToCheckFileExistence::class)
+    expect(fn (): string => $job->getRawBody())->toThrow(UnableToCheckFileExistence::class)
         ->and($job->isDeleted())->toBeFalse();
 });
