@@ -44,31 +44,31 @@ return new class () extends SettingsMigration {
         DB::transaction(function (): void {
             try {
                 $this->migrator->add('ai.is_open_ai_gpt_4o_responses_api_enabled', false);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $this->migrator->add('ai.is_open_ai_gpt_4o_mini_responses_api_enabled', false);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $this->migrator->add('ai.is_open_ai_gpt_41_mini_responses_api_enabled', false);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $this->migrator->add('ai.is_open_ai_gpt_41_nano_responses_api_enabled', false);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $this->migrator->add('ai.is_open_ai_gpt_o4_mini_responses_api_enabled', false);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
         });

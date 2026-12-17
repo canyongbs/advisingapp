@@ -50,6 +50,7 @@ class CreateThread
 
         $existingThread = auth()->user()->aiThreads()
             ->whereBelongsTo($assistant, 'assistant')
+            ->where('is_preview', false)
             ->whereDoesntHave('messages')
             ->whereNull('named_by_user_at')
             ->first();

@@ -55,7 +55,6 @@ use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\StudentDataModel\Models\Term;
-use App\Features\ExcludeUnfinishedCourseEnrollmentsFeature;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -1770,18 +1769,6 @@ describe('unfinished course enrollments', function (): void {
 
     it('counts unfinished enrollments when they are not excluded (LowEarnedCreditPercentageHandler)', function () use ($createLowEarnedCreditPercentageAlert, $createStudentWithSecondEnrollment, $getToday, $getFlaggedSisids): void {
         $alertConfig = $createLowEarnedCreditPercentageAlert(false);
-
-        $student = $createStudentWithSecondEnrollment(['end_date' => $getToday()->addMonth()]);
-
-        app(GenerateStudentAlertsView::class)->execute();
-
-        expect($getFlaggedSisids($alertConfig))->toBe([$student->sisid]);
-    });
-
-    it('counts unfinished enrollments when `ExcludeUnfinishedCourseEnrollmentsFeature` is inactive (LowEarnedCreditPercentageHandler)', function () use ($createLowEarnedCreditPercentageAlert, $createStudentWithSecondEnrollment, $getToday, $getFlaggedSisids): void {
-        ExcludeUnfinishedCourseEnrollmentsFeature::deactivate();
-
-        $alertConfig = $createLowEarnedCreditPercentageAlert(true);
 
         $student = $createStudentWithSecondEnrollment(['end_date' => $getToday()->addMonth()]);
 

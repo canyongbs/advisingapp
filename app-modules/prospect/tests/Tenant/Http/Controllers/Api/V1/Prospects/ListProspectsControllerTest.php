@@ -42,6 +42,7 @@ use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\getJson;
+use function Tests\setProspectManagementEnabled;
 
 beforeEach(function (): void {
     // Disable auditing, which causes testing issues when authenticating with a fake Sanctum token.
@@ -59,6 +60,20 @@ it('is gated with proper access control', function (): void {
     Sanctum::actingAs($user, ['api']);
     getJson(route('api.v1.prospects.index', [], false))
         ->assertOk();
+});
+
+it('forbids a token user with permission once Prospect Management is disabled', function (): void {
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo('prospect.view-any');
+    Sanctum::actingAs($user, ['api']);
+
+    getJson(route('api.v1.prospects.index', [], false))
+        ->assertOk();
+
+    setProspectManagementEnabled(false);
+
+    getJson(route('api.v1.prospects.index', [], false))
+        ->assertForbidden();
 });
 
 it('returns a paginated list of prospects', function (): void {

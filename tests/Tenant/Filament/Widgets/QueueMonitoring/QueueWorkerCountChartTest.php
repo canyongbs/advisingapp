@@ -35,7 +35,9 @@
 */
 
 use App\Filament\Widgets\QueueMonitoring\QueueWorkerCountChart;
+use App\Settings\DisplaySettings;
 use App\Support\QueueAutoscale\WorkerCountHistory;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 
@@ -63,4 +65,29 @@ it('charts each known queue under its name', function () {
     expect(array_column($data['datasets'], 'label'))->toBe(['advisingapp-default', 'ad-hoc'])
         ->and(array_column($data['datasets'], 'data'))->toBe([[3, null], [null, 1]])
         ->and($data['labels'])->toHaveCount(2);
+});
+
+it('labels the chart in the display timezone', function () {
+    $timestamp = Carbon::parse('2026-12-09 22:01:00', 'UTC')->getTimestamp();
+
+    app(WorkerCountHistory::class)->record('advisingapp-default', 3, $timestamp);
+
+    $settings = app(DisplaySettings::class);
+    $settings->timezone = 'America/New_York';
+    $settings->save();
+
+    asSuperAdmin();
+
+    $chart = Livewire::test(QueueWorkerCountChart::class)->instance();
+
+    $data = (fn (): array => $this->getData())->call($chart);
+
+    expect($data['labels'])->toBe(['17:01']);
+
+    $settings->timezone = 'America/Los_Angeles';
+    $settings->save();
+
+    $data = (fn (): array => $this->getData())->call($chart);
+
+    expect($data['labels'])->toBe(['14:01']);
 });

@@ -53,7 +53,7 @@ jobs:
 
             - name: Setup cache environment
               id: extcache
-              uses: shivammathur/cache-extensions@0769e8b0c165c62888174c0fe66557ca1616ae45 #1.15.12
+              uses: shivammathur/cache-extensions@566a4203069e7a8ec65272359982486cf59ce81c #1.15.13
               with:
                   php-version: ${{ env.php-version }}
                   extensions: ${{ env.php-extensions }}
@@ -101,7 +101,7 @@ jobs:
             - run: npm install
 
             - name: Set up Ruby
-              uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+              uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
 
             - name: Run Ruby Script
               run: ruby ./copyright.rb
@@ -263,7 +263,7 @@ jobs:
         steps:
             - name: Setup cache environment
               id: extcache
-              uses: shivammathur/cache-extensions@0769e8b0c165c62888174c0fe66557ca1616ae45 #1.15.12
+              uses: shivammathur/cache-extensions@566a4203069e7a8ec65272359982486cf59ce81c #1.15.13
               with:
                   php-version: ${{ env.php-version }}
                   extensions: ${{ env.php-extensions }}
@@ -419,7 +419,7 @@ jobs:
             - name: Start Redis (3-master cluster)
               run: |
                   docker run -d --name redis --network host \
-                    redis:7.4.12@sha256:bd28fff4b665fdf1b73e8b5b73ec05d2f858f4fa3c8ea0d7c9bc09f7f6bf7039 \
+                    redis:7.4.12@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738 \
                     sh -c '
                       for port in 7000 7001 7002; do
                         redis-server --daemonize yes --port "$port" --appendonly no --save "" \
@@ -438,7 +438,7 @@ jobs:
 
             - name: Setup cache environment
               id: extcache
-              uses: shivammathur/cache-extensions@0769e8b0c165c62888174c0fe66557ca1616ae45 #1.15.12
+              uses: shivammathur/cache-extensions@566a4203069e7a8ec65272359982486cf59ce81c #1.15.13
               with:
                   php-version: ${{ env.php-version }}
                   extensions: ${{ env.php-extensions }}
@@ -583,7 +583,7 @@ jobs:
 
         timeout-minutes: 15
         container:
-            image: ghcr.io/renovatebot/renovate:43.191.3@sha256:56bf1df9d2437f8bae5b96c211d44f55c772fcce0e1f0db5153d816c7f804da7
+            image: ghcr.io/renovatebot/renovate:43.288.0@sha256:3b72fc4274c56f65f53dcd4dcbed3143289358e0a2d96f7af215e6cf1923e5f6
             # github hosted runners are running as `1001:127` (ubuntu:docker)
             options: -u 1001:0 --group-add 1000 --group-add 12021 --group-add 127
 

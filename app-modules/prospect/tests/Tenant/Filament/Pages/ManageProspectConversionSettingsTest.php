@@ -44,6 +44,9 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Tests\asSuperAdmin;
+use function Tests\setProspectManagementEnabled;
+use function Tests\setStudentManagementEnabled;
 
 it('requires a prospect license and the proper permission to access', function (): void {
     $user = User::factory()->create();
@@ -123,4 +126,26 @@ it('requires proper permissions to update settings', function (): void {
         ->call('save');
 
     expect(app(ProspectConversionSettings::class)->estimated_average_revenue->getAmount())->toBe(Money::parseByDecimal('200', 'USD')->getAmount());
+});
+
+describe('authorization', function (): void {
+    it('denies access to the page while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        get(ManageProspectConversionSettings::getUrl())->assertSuccessful();
+
+        setProspectManagementEnabled(false);
+
+        get(ManageProspectConversionSettings::getUrl())->assertForbidden();
+    });
+
+    it('denies access to the page while Student Management is disabled', function (): void {
+        asSuperAdmin();
+
+        get(ManageProspectConversionSettings::getUrl())->assertSuccessful();
+
+        setStudentManagementEnabled(false);
+
+        get(ManageProspectConversionSettings::getUrl())->assertForbidden();
+    });
 });

@@ -48,6 +48,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
 use function Tests\setOrganizationSupportEnabled;
+use function Tests\setProspectManagementEnabled;
 
 it('can list organization types that are not soft deleted', function (): void {
     asSuperAdmin();
@@ -135,4 +136,16 @@ it('hides the bulk delete action without the `settings.*.delete` permission', fu
 
     Livewire::test(ListOrganizationTypes::class)
         ->assertActionHidden(TestAction::make(DeleteBulkAction::class)->table()->bulk());
+});
+
+describe('authorization', function (): void {
+    it('denies access to the list page while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        get(OrganizationTypeResource::getUrl('index'))->assertSuccessful();
+
+        setProspectManagementEnabled(false);
+
+        get(OrganizationTypeResource::getUrl('index'))->assertForbidden();
+    });
 });

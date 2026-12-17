@@ -1,16 +1,18 @@
 ---
-title: Desktop Notification Feature
-created: 2026-12-03
+title: Prospect Management
+created: 2026-12-14
 ready: true
 ---
 
 ## Feature Flags
 
-- App\Features\DesktopNotificationFeature
-
 ## Temporary Migrations
 
+- database/migrations/2026_12_14_210356_tmp_backfill_prospect_management_addon.php
+
 ## Additional Cleanup
+
+- Search for `TODO: Cleanup Task (prospect-management)` and follow the instructions at each site.
 
 <!--
 Only list cleanup that has no home in code. Do NOT restate obvious feature-flag

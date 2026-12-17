@@ -46,7 +46,7 @@ return new class () extends SettingsMigration {
 
         try {
             $this->migrator->add('audit.audited_models_exclude', []);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // Ignore
         }
     }

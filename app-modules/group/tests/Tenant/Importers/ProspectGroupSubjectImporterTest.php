@@ -34,29 +34,46 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Alert\Actions\GenerateStudentAlertsView;
-use App\Features\ExcludeUnfinishedCourseEnrollmentsFeature;
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
+use AdvisingApp\Authorization\Enums\LicenseType;
+use AdvisingApp\Group\Enums\GroupModel;
+use AdvisingApp\Group\Importers\ProspectGroupSubjectImporter;
+use AdvisingApp\Group\Models\Group;
+use AdvisingApp\Prospect\Models\Prospect;
+use App\Models\Import;
+use App\Models\User;
+use Filament\Actions\Imports\Jobs\ImportCsv;
 
-/**
- * Activated after the Low Earned Credit Percentage alert's `exclude_unfinished_course_enrollments` setting is added.
- *
- * The setting is off on every alert yet, so the `student_alerts` view is unchanged by activating.
- * On rollback it is regenerated, so it no longer leaves out unfinished enrollments once the setting is hidden and ignored.
- */
-return new class () extends Migration {
-    public function up(): void
-    {
-        ExcludeUnfinishedCourseEnrollmentsFeature::activate();
-    }
+use function Tests\asSuperAdmin;
 
-    public function down(): void
-    {
-        DB::transaction(function (): void {
-            ExcludeUnfinishedCourseEnrollmentsFeature::deactivate();
+it('adds the imported prospect to the group', function (): void {
+    $user = User::factory()->licensed(LicenseType::cases())->create();
+    asSuperAdmin($user);
 
-            app(GenerateStudentAlertsView::class)->execute();
-        });
-    }
-};
+    $group = Group::factory()->create(['model' => GroupModel::Prospect]);
+    $prospect = Prospect::factory()->create();
+
+    $import = Import::create([
+        'file_name' => 'prospects.csv',
+        'file_path' => 'prospects.csv',
+        'importer' => ProspectGroupSubjectImporter::class,
+        'processed_rows' => 0,
+        'total_rows' => 1,
+        'successful_rows' => 0,
+        'user_id' => $user->getKey(),
+    ]);
+
+    expect($group->subjects()->exists())->toBeFalse();
+
+    (new ImportCsv(
+        $import,
+        rows: [['subject' => $prospect->primaryEmailAddress->address]],
+        columnMap: ['subject' => 'subject'],
+        options: ['segment_id' => $group->getKey()],
+    ))->handle();
+
+    $groupSubject = $group->subjects()->sole();
+
+    expect($groupSubject->subject_id)->toBe($prospect->getKey())
+        ->and($groupSubject->subject_type)->toBe($prospect->getMorphClass())
+        ->and($import->refresh()->successful_rows)->toBe(1);
+});

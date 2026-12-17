@@ -36,12 +36,21 @@
 
 namespace App\Models\Scopes;
 
+use AdvisingApp\Authorization\Enums\LicenseType;
+use AdvisingApp\Prospect\Models\Prospect;
 use Illuminate\Database\Eloquent\Builder;
 
 class ExcludeConvertedProspects
 {
     public function __invoke(Builder $query): void
     {
-        $query->doesntHave('student');
+        if (! LicenseType::RetentionCrm->isEnabled()) {
+            // An explicit always-true predicate keeps a caller's appended orWhere from becoming the only condition.
+            $query->whereRaw('1 = 1');
+
+            return;
+        }
+
+        $query->whereDoesntHave('student', fn (Builder $student) => $student->withoutGlobalScopes(Prospect::conversionLockIgnoredStudentScopes()));
     }
 }

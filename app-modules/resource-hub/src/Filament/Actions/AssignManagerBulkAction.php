@@ -87,7 +87,7 @@ class AssignManagerBulkAction
                         ->send();
 
                     DB::commit();
-                } catch (Exception $exception) {
+                } catch (Exception) {
                     DB::rollBack();
 
                     Notification::make()

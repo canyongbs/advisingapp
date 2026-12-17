@@ -45,8 +45,9 @@ use RuntimeException;
 class TenantFairSqsJob extends SqsJob
 {
     /**
-     * A message whose offloaded payload is gone can never be processed, so it is deleted rather than redelivered
-     * until the queue's retention period expires.
+     * A message whose offloaded payload is confirmed gone can never be processed, so it is deleted rather than
+     * redelivered until the queue's retention period expires. The overflow store also returns null when a read fails,
+     * so a payload that still exists leaves the message on the queue to be retried.
      *
      * @throws RuntimeException
      */
@@ -57,24 +58,38 @@ class TenantFairSqsJob extends SqsJob
             return $this->cachedRawBody;
         }
 
-        $rawBody = parent::getRawBody();
+        $pointer = $this->overflowPointer();
 
-        /** @phpstan-ignore function.alreadyNarrowedType (The parent returns null, despite its docblock, when the offloaded payload is missing) */
-        if (! is_string($rawBody)) {
-            if (! $this->isDeleted()) {
-                $this->delete();
-            }
-
-            throw new RuntimeException("The offloaded payload of SQS message [{$this->getJobId()}] could not be found.");
+        if ($pointer === null) {
+            return $this->cachedRawBody = parent::getRawBody();
         }
 
-        return $this->cachedRawBody = $rawBody;
+        $rawBody = $this->overflowStore()->get($pointer);
+
+        if (is_string($rawBody)) {
+            return $this->cachedRawBody = $rawBody;
+        }
+
+        if (! $this->overflowStorage()->isMissing($this->tenantId(), $pointer)) {
+            throw new RuntimeException("The offloaded payload of SQS message [{$this->getJobId()}] could not be read, so the message is left to be retried.");
+        }
+
+        if (! $this->isDeleted()) {
+            $this->delete();
+        }
+
+        throw new RuntimeException("The offloaded payload of SQS message [{$this->getJobId()}] could not be found.");
     }
 
     #[Override]
     protected function overflowStore(): Repository
     {
-        return $this->container->make(SqsOverflowStorage::class)->store($this->tenantId());
+        return $this->overflowStorage()->store($this->tenantId());
+    }
+
+    protected function overflowStorage(): SqsOverflowStorage
+    {
+        return $this->container->make(SqsOverflowStorage::class);
     }
 
     protected function tenantId(): ?string

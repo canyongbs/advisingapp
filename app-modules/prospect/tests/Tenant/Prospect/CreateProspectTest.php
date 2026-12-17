@@ -35,6 +35,7 @@
 */
 
 use AdvisingApp\Organization\Models\Organization;
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Pages\CreateProspect;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\ProspectResource;
 use AdvisingApp\Prospect\Models\Prospect;
@@ -55,6 +56,7 @@ use function Pest\Laravel\assertDatabaseHas;
 use function PHPUnit\Framework\assertCount;
 use function Tests\asSuperAdmin;
 use function Tests\setOrganizationSupportEnabled;
+use function Tests\setStudentManagementEnabled;
 
 // TODO: Write CreateProspect page tests
 //test('A successful action on the CreateProspect page', function () {});
@@ -209,6 +211,57 @@ it('can create a prospect with an address', function (): void {
     $undoRepeaterFake();
 });
 
+it('starts with no phone number rows', function (): void {
+    asSuperAdmin();
+
+    $component = Livewire::test(CreateProspect::class);
+
+    expect($component->get('data.phoneNumbers'))->toBe([]);
+});
+
+it('can create a prospect without a phone number', function (): void {
+    asSuperAdmin();
+
+    expect(Prospect::query()->exists())->toBeFalse();
+
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateProspect::class)
+        ->fillForm([
+            ...CreateProspectRequestFactory::new()->create(),
+            'phoneNumbers' => [],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $undoRepeaterFake();
+
+    $prospect = Prospect::query()->sole();
+
+    expect($prospect->phoneNumbers()->count())->toBe(0)
+        ->and($prospect->primary_phone_id)->toBeNull();
+});
+
+it('requires a number for an added phone number row', function (): void {
+    asSuperAdmin();
+
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateProspect::class)
+        ->fillForm([
+            ...CreateProspectRequestFactory::new()->create(),
+            'phoneNumbers' => [
+                ['number' => null, 'type' => 'Mobile'],
+            ],
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['phoneNumbers.0.number' => 'required']);
+
+    $undoRepeaterFake();
+
+    expect(Prospect::query()->exists())->toBeFalse();
+});
+
 it('can create a prospect with an organization', function (): void {
     asSuperAdmin();
 
@@ -266,4 +319,53 @@ it('hides the organization field without the `organization.view-any` permission'
 
     Livewire::test(CreateProspect::class)
         ->assertFormFieldHidden('organization_id');
+});
+
+it('does not allow choosing a converted status while student management is off', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
+
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateProspect::class)
+        ->fillForm([...CreateProspectRequestFactory::new()->create(), 'status_id' => $converted->getKey()])
+        ->call('create')
+        ->assertHasFormErrors(['status_id']);
+
+    $undoRepeaterFake();
+
+    expect(Prospect::query()->count())->toBe(0);
+});
+
+it('allows choosing a converted status while student management is on', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(true);
+
+    $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+
+    $undoRepeaterFake = Repeater::fake();
+
+    Livewire::test(CreateProspect::class)
+        ->fillForm([...CreateProspectRequestFactory::new()->create(), 'status_id' => $converted->getKey()])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $undoRepeaterFake();
+
+    expect(Prospect::query()->where('status_id', $converted->getKey())->count())->toBe(1);
+});
+
+it('defaults to an available status when a converted status sorts first while student management is off', function (): void {
+    asSuperAdmin();
+    setStudentManagementEnabled(false);
+
+    ProspectStatus::query()->delete();
+
+    ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted, 'sort' => 1]);
+    $available = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New, 'sort' => 2]);
+
+    Livewire::test(CreateProspect::class)
+        ->assertFormSet(['status_id' => $available->getKey()]);
 });

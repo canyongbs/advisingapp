@@ -40,6 +40,8 @@ use App\Models\User;
 use App\Settings\LicenseSettings;
 
 use function PHPUnit\Framework\assertEquals;
+use function Tests\setProspectManagementEnabled;
+use function Tests\setStudentManagementEnabled;
 
 test('Users are counted in the available seats', function (LicenseType $licenseType): void {
     $licenseSettings = app(LicenseSettings::class);
@@ -134,3 +136,109 @@ it('does not disable CRM license types while Enterprise AI is disabled', functio
         LicenseType::RetentionCrm,
         LicenseType::RecruitmentCrm,
     ]);
+
+describe('student management', function (): void {
+    it('treats the `RetentionCrm` license type as having no seats while disabled', function (): void {
+        $licenseSettings = app(LicenseSettings::class);
+        $licenseSettings->data->limits->retentionCrmSeats = 10;
+        $licenseSettings->save();
+
+        expect(LicenseType::RetentionCrm->isEnabled())->toBeTrue()
+            ->and(LicenseType::RetentionCrm->getSeats())->toBe(10);
+
+        setStudentManagementEnabled(false);
+
+        expect(LicenseType::RetentionCrm->isEnabled())->toBeFalse()
+            ->and(LicenseType::RetentionCrm->getSeats())->toBe(0)
+            ->and(LicenseType::RetentionCrm->isLicensable())->toBeFalse();
+
+        setStudentManagementEnabled(true);
+
+        expect(LicenseType::RetentionCrm->getSeats())->toBe(10);
+    });
+
+    it('excludes `RetentionCrm` from the enabled cases while disabled', function (): void {
+        setStudentManagementEnabled(false);
+
+        expect(LicenseType::enabledCases())->toBe([LicenseType::ConversationalAi, LicenseType::RecruitmentCrm]);
+
+        setStudentManagementEnabled(true);
+
+        expect(LicenseType::enabledCases())->toBe(LicenseType::cases());
+    });
+
+    it('does not let users hold a Retention license while disabled', function (): void {
+        $user = User::factory()->licensed(LicenseType::RetentionCrm)->create();
+
+        expect($user->hasLicense(LicenseType::RetentionCrm))->toBeTrue()
+            ->and($user->hasAnyLicense(LicenseType::RetentionCrm))->toBeTrue();
+
+        setStudentManagementEnabled(false);
+
+        expect($user->hasLicense(LicenseType::RetentionCrm))->toBeFalse()
+            ->and($user->hasAnyLicense(LicenseType::RetentionCrm))->toBeFalse();
+
+        setStudentManagementEnabled(true);
+
+        expect($user->hasLicense(LicenseType::RetentionCrm))->toBeTrue();
+    });
+
+    it('keeps the `RecruitmentCrm` license type enabled while Student Management is disabled', function (): void {
+        setStudentManagementEnabled(false);
+
+        expect(LicenseType::RecruitmentCrm->isEnabled())->toBeTrue();
+    });
+});
+
+describe('prospect management', function (): void {
+    it('treats the `RecruitmentCrm` license type as having no seats while disabled', function (): void {
+        $licenseSettings = app(LicenseSettings::class);
+        $licenseSettings->data->limits->recruitmentCrmSeats = 10;
+        $licenseSettings->save();
+
+        expect(LicenseType::RecruitmentCrm->isEnabled())->toBeTrue()
+            ->and(LicenseType::RecruitmentCrm->getSeats())->toBe(10);
+
+        setProspectManagementEnabled(false);
+
+        expect(LicenseType::RecruitmentCrm->isEnabled())->toBeFalse()
+            ->and(LicenseType::RecruitmentCrm->getSeats())->toBe(0)
+            ->and(LicenseType::RecruitmentCrm->isLicensable())->toBeFalse();
+
+        setProspectManagementEnabled(true);
+
+        expect(LicenseType::RecruitmentCrm->getSeats())->toBe(10);
+    });
+
+    it('excludes `RecruitmentCrm` from the enabled cases while disabled', function (): void {
+        setProspectManagementEnabled(false);
+
+        expect(LicenseType::enabledCases())->toBe([LicenseType::ConversationalAi, LicenseType::RetentionCrm]);
+
+        setProspectManagementEnabled(true);
+
+        expect(LicenseType::enabledCases())->toBe(LicenseType::cases());
+    });
+
+    it('does not disable the other license types', function (): void {
+        setProspectManagementEnabled(false);
+
+        expect(LicenseType::RetentionCrm->isEnabled())->toBeTrue()
+            ->and(LicenseType::ConversationalAi->isEnabled())->toBeTrue();
+    });
+
+    it('does not let users hold a Recruitment license while disabled', function (): void {
+        $user = User::factory()->licensed(LicenseType::RecruitmentCrm)->create();
+
+        expect($user->hasLicense(LicenseType::RecruitmentCrm))->toBeTrue();
+
+        setProspectManagementEnabled(false);
+
+        expect($user->hasLicense(LicenseType::RecruitmentCrm))->toBeFalse()
+            ->and($user->hasAnyLicense([LicenseType::RetentionCrm, LicenseType::RecruitmentCrm]))->toBeFalse();
+
+        setProspectManagementEnabled(true);
+
+        expect($user->hasLicense(LicenseType::RecruitmentCrm))->toBeTrue();
+    });
+});

@@ -34,14 +34,34 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+use AdvisingApp\Authorization\Enums\LicenseType;
+use AdvisingApp\Engagement\Models\Engagement;
+use AdvisingApp\Prospect\Models\Prospect;
+use AdvisingApp\StudentDataModel\Models\Student;
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 
-use App\Support\AbstractFeatureFlag;
+use function Tests\setStudentManagementEnabled;
 
-class DesktopNotificationFeature extends AbstractFeatureFlag
-{
-    public function resolve(mixed $scope): mixed
-    {
-        return false;
-    }
-}
+it('allows engagements for a converted prospect while student management is off', function (): void {
+    $user = User::factory()->licensed(LicenseType::cases())->create();
+    $user->givePermissionTo('engagement.create');
+
+    setStudentManagementEnabled(false);
+
+    $prospect = Prospect::factory()->for(Student::factory(), 'student')->create();
+
+    expect(Gate::forUser($user)->inspect('create', [Engagement::class, $prospect])->allowed())->toBeTrue();
+});
+
+it('denies engagements for a converted prospect while student management is on', function (): void {
+    setStudentManagementEnabled(true);
+
+    $user = User::factory()->licensed(LicenseType::cases())->create();
+    $user->givePermissionTo('engagement.create');
+
+    $prospect = Prospect::factory()->for(Student::factory(), 'student')->create();
+
+    expect(Gate::forUser($user)->inspect('create', [Engagement::class, $prospect])->message())
+        ->toBe('You cannot create an engagement for a Prospect that has been converted to a Student.');
+});

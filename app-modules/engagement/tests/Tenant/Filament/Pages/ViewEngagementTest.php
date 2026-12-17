@@ -45,7 +45,6 @@ use AdvisingApp\Notification\Models\EmailMessageEvent;
 use AdvisingApp\Notification\Models\SmsMessage;
 use AdvisingApp\Notification\Models\SmsMessageEvent;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\EmailAttachmentsFeature;
 use App\Models\User;
 use App\Settings\NotificationSettings;
 use Filament\Infolists\Components\TextEntry;
@@ -135,8 +134,6 @@ describe('email header', function (): void {
     });
 
     it('displays the email header', function (): void {
-        EmailAttachmentsFeature::activate();
-
         $student = Student::factory()->create();
 
         $engagement = Engagement::factory()
@@ -177,8 +174,6 @@ describe('email header', function (): void {
     });
 
     it('dates the email by when it was sent, falling back to when it is scheduled', function (?string $dispatchedAt, ?string $scheduledAt, ?string $expectedDate): void {
-        EmailAttachmentsFeature::activate();
-
         $engagement = Engagement::factory()
             ->email()
             ->create([
@@ -202,8 +197,6 @@ describe('email header', function (): void {
     ]);
 
     it('shows the sender the email would be sent from when none was recorded', function (bool $areDynamicEngagementsEnabled, string $expectedName): void {
-        EmailAttachmentsFeature::activate();
-
         $notificationSettings = app(NotificationSettings::class);
         $notificationSettings->from_name = 'Advising Office';
         $notificationSettings->save();
@@ -227,8 +220,6 @@ describe('email header', function (): void {
     ]);
 
     it('shows "None" when the email has no attachments', function (): void {
-        EmailAttachmentsFeature::activate();
-
         $engagement = Engagement::factory()->email()->create();
 
         Livewire::test(ViewEngagement::class, [
@@ -243,8 +234,6 @@ describe('email header', function (): void {
     });
 
     it('shows the configured Twilio number for a text message with no recorded sender', function (?array $smsMessageContent): void {
-        EmailAttachmentsFeature::activate();
-
         $twilioSettings = app(TwilioSettings::class);
         $twilioSettings->from_number = '+15555550199';
         $twilioSettings->save();
@@ -268,8 +257,6 @@ describe('email header', function (): void {
     ]);
 
     it('displays a text message header without a subject or attachments', function (): void {
-        EmailAttachmentsFeature::activate();
-
         $engagement = Engagement::factory()->sms()->create();
 
         SmsMessage::factory()->for($engagement, 'related')->create([
@@ -284,17 +271,5 @@ describe('email header', function (): void {
             ->assertSchemaComponentHidden('header.attachments', 'infolist')
             ->assertSchemaComponentExists('header', 'infolist', fn (Section $section): bool => $section->getHeading() === 'Text Message Header')
             ->assertSchemaComponentExists('bodyTab', 'infolist', fn (Tab $tab): bool => $tab->getLabel() === 'Message Body');
-    });
-
-    it('keeps the previous layout while the feature is inactive', function (): void {
-        EmailAttachmentsFeature::deactivate();
-
-        $engagement = Engagement::factory()->email()->create();
-
-        Livewire::test(ViewEngagement::class, [
-            'record' => $engagement,
-        ])
-            ->assertSchemaComponentDoesNotExist('header.from', 'infolist')
-            ->assertSchemaComponentDoesNotExist('header', 'infolist');
     });
 });

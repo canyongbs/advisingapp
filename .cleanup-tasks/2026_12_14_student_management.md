@@ -1,18 +1,18 @@
 ---
-title: Exclude Unfinished Course Enrollments Feature
-created: 2026-12-08
+title: Student Management
+created: 2026-12-11
 ready: true
 ---
 
 ## Feature Flags
 
-- App\Features\ExcludeUnfinishedCourseEnrollmentsFeature
-
 ## Temporary Migrations
 
-- app-modules/alert/database/migrations/2026_12_08_183810_tmp_activate_exclude_unfinished_course_enrollments_feature.php
+- database/migrations/2026_12_14_153235_tmp_backfill_student_management_addon.php
 
 ## Additional Cleanup
+
+- Search for `TODO: Cleanup Task (student-management)` and follow the instructions at each site.
 
 <!--
 Only list cleanup that has no home in code. Do NOT restate obvious feature-flag

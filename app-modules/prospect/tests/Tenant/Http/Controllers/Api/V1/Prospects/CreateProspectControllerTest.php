@@ -34,14 +34,19 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Models\Prospect;
+use AdvisingApp\Prospect\Models\ProspectStatus;
 use AdvisingApp\Prospect\Tests\Tenant\Http\Controllers\Api\V1\Prospects\ProspectEmailAddresses\RequestFactories\CreateProspectEmailAddressRequestFactory;
 use AdvisingApp\Prospect\Tests\Tenant\Http\Controllers\Api\V1\Prospects\RequestFactories\CreateProspectRequestFactory;
 use App\Models\SystemUser;
 use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\assertDatabaseMissing;
 use function Pest\Laravel\postJson;
+use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 beforeEach(function (): void {
     // Disable auditing, which causes testing issues when authenticating with a fake Sanctum token.
@@ -128,6 +133,35 @@ it('creates a prospect', function (): void {
             ->except(['status', 'source'])
             ->toArray()
     );
+});
+
+it('rejects a converted status while student management is off', function (): void {
+    asSuperAdmin();
+    $status = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+    setStudentManagementEnabled(false);
+
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo(['prospect.view-any', 'prospect.create']);
+    Sanctum::actingAs($user, ['api']);
+
+    $data = CreateProspectRequestFactory::new()->create(['status' => $status->name]);
+
+    postJson(route('api.v1.prospects.create', [], false), $data)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['status' => ['Status does not exist.']]);
+
+    assertDatabaseMissing(Prospect::class, ['full_name' => $data['full_name']]);
+});
+
+it('accepts a converted status while student management is on', function (): void {
+    $status = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+
+    $user = SystemUser::factory()->create();
+    $user->givePermissionTo(['prospect.view-any', 'prospect.create']);
+    Sanctum::actingAs($user, ['api']);
+
+    postJson(route('api.v1.prospects.create', [], false), CreateProspectRequestFactory::new()->create(['status' => $status->name]))
+        ->assertCreated();
 });
 
 it('creates prospect email addresses', function (): void {

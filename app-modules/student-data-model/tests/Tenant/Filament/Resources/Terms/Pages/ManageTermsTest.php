@@ -48,7 +48,9 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertSoftDeleted;
+use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 describe('manually maintained terms', function (): void {
     beforeEach(function (): void {
@@ -197,5 +199,20 @@ describe('authorization', function (): void {
 
         Livewire::test(ManageTerms::class)
             ->assertActionVisible(CreateAction::class);
+    });
+});
+
+describe('student management', function (): void {
+    it('allows the semester pages when Student Management is enabled', function (): void {
+        asSuperAdmin();
+
+        get(TermResource::getUrl('index'))->assertSuccessful();
+    });
+
+    it('denies the semester pages while Student Management is disabled', function (): void {
+        asSuperAdmin();
+        setStudentManagementEnabled(false);
+
+        get(TermResource::getUrl('index'))->assertForbidden();
     });
 });

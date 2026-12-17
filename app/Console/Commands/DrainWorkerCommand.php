@@ -65,7 +65,11 @@ class DrainWorkerCommand extends Command
             return self::SUCCESS;
         }
 
-        $coordinator->drainManually();
+        if (! $coordinator->drainManually()) {
+            $this->info('This worker is already draining.');
+
+            return self::SUCCESS;
+        }
 
         $this->info('Draining: no new jobs will start. The drain watcher releases ECS protection once the current jobs finish.');
 

@@ -42,7 +42,7 @@ return new class () extends SettingsMigration {
     {
         try {
             $this->migrator->add('ai_research_assistant.reasoning_effort', 'high');
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
     }

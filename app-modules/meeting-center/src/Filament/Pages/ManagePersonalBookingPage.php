@@ -331,8 +331,6 @@ class ManagePersonalBookingPage extends Page implements HasForms
 
     protected function userHasHoursConfigured(User $user): bool
     {
-        $hasOfficeHours = $user->office_hours_are_enabled && ! empty($user->office_hours);
-
-        return $hasOfficeHours;
+        return $user->office_hours_are_enabled && ! empty($user->office_hours);
     }
 }

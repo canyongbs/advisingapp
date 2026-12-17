@@ -54,7 +54,7 @@ class RegisterProspectRequest extends FormRequest
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'preferred' => ['string', 'max:255'],
-            'mobile' => ['required', 'max:255'],
+            'mobile' => ['nullable', 'max:255'],
             'birthdate' => ['date'],
             'address' => ['string', 'max:255'],
             'address_2' => ['string', 'max:255'],

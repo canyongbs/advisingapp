@@ -47,10 +47,11 @@ use Illuminate\Validation\ValidationException;
 /**
  * @param array<string, mixed> $addons
  * @param list<string> $omittedAddons
+ * @param array<string, mixed> $limits
  */
-$syncTenantControllerRequest = function (array $addons = [], array $omittedAddons = []): SyncTenantRequest {
+$syncTenantControllerRequest = function (array $addons = [], array $omittedAddons = [], array $limits = []): SyncTenantRequest {
     $request = SyncTenantRequest::create('/', 'POST', [
-        'limits' => [
+        'limits' => array_merge([
             'conversationalAiSeats' => 1,
             'retentionCrmSeats' => 1,
             'recruitmentCrmSeats' => 1,
@@ -59,7 +60,7 @@ $syncTenantControllerRequest = function (array $addons = [], array $omittedAddon
             'resetDate' => '01-01',
             'employeeAdvisorsCount' => 1,
             'customerAdvisorsCount' => 1,
-        ],
+        ], $limits),
         'addons' => array_diff_key(array_merge([
             'employeeAdvisors' => false,
             'customerAdvisors' => false,
@@ -179,6 +180,59 @@ describe('enterprise ai', function () use ($syncTenantControllerRequest): void {
     });
 });
 
+describe('student management', function () use ($syncTenantControllerRequest): void {
+    it('resolves the `studentManagement` addon from retention seats when it is omitted, and keeps a provided value', function (array $addons, int $retentionCrmSeats, bool $expected) use ($syncTenantControllerRequest): void {
+        Bus::fake();
+
+        $tenant = Tenant::query()->firstOrFail();
+
+        $syncTenantSmartPrompts = Mockery::mock(SyncTenantSmartPrompts::class);
+        $syncTenantSmartPrompts
+            ->shouldReceive('execute')
+            ->once()
+            ->andReturn(fn (): null => null);
+        assert($syncTenantSmartPrompts instanceof SyncTenantSmartPrompts);
+
+        $response = app(SyncTenantController::class)(
+            $syncTenantControllerRequest($addons, limits: ['retentionCrmSeats' => $retentionCrmSeats]),
+            $tenant,
+            $syncTenantSmartPrompts,
+        );
+
+        expect($response->getStatusCode())->toBe(200);
+
+        Bus::assertDispatchedSync(
+            UpdateTenantLicenseData::class,
+            fn (UpdateTenantLicenseData $job): bool => $job->data->addons->studentManagement === $expected,
+        );
+    })->with([
+        'omitted with seats' => [[], 1, true],
+        'omitted without seats' => [[], 0, false],
+        'provided false with seats' => [['studentManagement' => false], 1, false],
+        'provided true without seats' => [['studentManagement' => true], 0, true],
+    ]);
+
+    it('accepts an omitted `studentManagement` addon', function () use ($syncTenantControllerRequest): void {
+        expect($syncTenantControllerRequest())->toBeInstanceOf(SyncTenantRequest::class);
+    });
+
+    it('rejects an invalid `studentManagement` addon', function (mixed $value) use ($syncTenantControllerRequest): void {
+        $thrownException = null;
+
+        try {
+            $syncTenantControllerRequest(['studentManagement' => $value]);
+        } catch (ValidationException $exception) {
+            $thrownException = $exception;
+        }
+
+        expect($thrownException)->toBeInstanceOf(ValidationException::class)
+            ->and($thrownException?->errors())->toHaveKey('addons.studentManagement');
+    })->with([
+        'not a boolean' => ['x'],
+        'null' => [null],
+    ]);
+});
+
 describe('unified inbox', function () use ($syncTenantControllerRequest): void {
     it('passes the `unifiedInbox` addon through to the tenant license data', function (bool $isUnifiedInboxEnabled) use ($syncTenantControllerRequest): void {
         Bus::fake();
@@ -249,4 +303,57 @@ describe('organization support addon', function () use ($syncTenantControllerReq
         expect($thrownException)->toBeInstanceOf(ValidationException::class)
             ->and($thrownException?->errors())->toHaveKey('addons.organizationSupport');
     });
+});
+
+describe('prospect management', function () use ($syncTenantControllerRequest): void {
+    it('resolves the `prospectManagement` addon from recruitment seats when it is omitted, and keeps a provided value', function (array $addons, int $recruitmentCrmSeats, bool $expected) use ($syncTenantControllerRequest): void {
+        Bus::fake();
+
+        $tenant = Tenant::query()->firstOrFail();
+
+        $syncTenantSmartPrompts = Mockery::mock(SyncTenantSmartPrompts::class);
+        $syncTenantSmartPrompts
+            ->shouldReceive('execute')
+            ->once()
+            ->andReturn(fn (): null => null);
+        assert($syncTenantSmartPrompts instanceof SyncTenantSmartPrompts);
+
+        $response = app(SyncTenantController::class)(
+            $syncTenantControllerRequest($addons, limits: ['recruitmentCrmSeats' => $recruitmentCrmSeats]),
+            $tenant,
+            $syncTenantSmartPrompts,
+        );
+
+        expect($response->getStatusCode())->toBe(200);
+
+        Bus::assertDispatchedSync(
+            UpdateTenantLicenseData::class,
+            fn (UpdateTenantLicenseData $job): bool => $job->data->addons->prospectManagement === $expected,
+        );
+    })->with([
+        'omitted with seats' => [[], 1, true],
+        'omitted without seats' => [[], 0, false],
+        'provided false with seats' => [['prospectManagement' => false], 1, false],
+        'provided true without seats' => [['prospectManagement' => true], 0, true],
+    ]);
+
+    it('accepts an omitted `prospectManagement` addon', function () use ($syncTenantControllerRequest): void {
+        expect($syncTenantControllerRequest())->toBeInstanceOf(SyncTenantRequest::class);
+    });
+
+    it('rejects an invalid `prospectManagement` addon', function (mixed $value) use ($syncTenantControllerRequest): void {
+        $thrownException = null;
+
+        try {
+            $syncTenantControllerRequest(['prospectManagement' => $value]);
+        } catch (ValidationException $exception) {
+            $thrownException = $exception;
+        }
+
+        expect($thrownException)->toBeInstanceOf(ValidationException::class)
+            ->and($thrownException?->errors())->toHaveKey('addons.prospectManagement');
+    })->with([
+        'not a boolean' => ['x'],
+        'null' => [null],
+    ]);
 });

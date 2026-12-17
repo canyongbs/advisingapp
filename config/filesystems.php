@@ -103,7 +103,12 @@ return [
             'use_path_style_endpoint' => env('AWS_S3_USE_PATH_STYLE_ENDPOINT', false),
             'throw' => false,
             'root' => env('AWS_S3_ROOT'),
-            'http' => ['verify' => env('AWS_S3_VERIFY_SSL', true)],
+            // Reads and existence checks run before the worker arms the job timeout, so S3 must not stall them.
+            'http' => [
+                'verify' => env('AWS_S3_VERIFY_SSL', true),
+                'connect_timeout' => (float) env('SQS_OVERFLOW_S3_CONNECT_TIMEOUT', 5),
+                'timeout' => (float) env('SQS_OVERFLOW_S3_TIMEOUT', 60),
+            ],
         ],
 
         's3-public' => [

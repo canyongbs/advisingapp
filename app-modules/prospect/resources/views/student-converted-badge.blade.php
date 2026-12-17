@@ -31,6 +31,7 @@
     
     </COPYRIGHT>
 --}}
+@use('AdvisingApp\Authorization\Enums\LicenseType')
 @use('AdvisingApp\StudentDataModel\Filament\Resources\Students\StudentResource')
 
 @php
@@ -38,7 +39,7 @@
     $studentUrl = $student ? StudentResource::getViewUrl($student) : null;
 @endphp
 
-@if ($student)
+@if (LicenseType::RetentionCrm->isEnabled() && $student)
     <x-filament::badge
         class="-mb-4 mt-3 px-3 py-3"
         data-identifier="prospect_converted_to_student"

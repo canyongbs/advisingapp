@@ -45,6 +45,8 @@ use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setProspectManagementEnabled;
+use function Tests\setStudentManagementEnabled;
 
 describe('enterprise ai', function () {
     it('hides Enterprise AI permissions while Enterprise AI is disabled', function () {
@@ -95,5 +97,75 @@ describe('enterprise ai', function () {
 
         expect($searchAttachOptions('prompt.view-any'))->not->toHaveKey($aiPermission->getKey())
             ->and($searchAttachOptions('user.view-any'))->toHaveKey($otherPermission->getKey());
+    });
+});
+
+describe('student management', function () {
+    it('hides Student Management permissions while Student Management is disabled', function () {
+        asSuperAdmin();
+
+        $systemUser = SystemUser::factory()->create();
+        $systemUser->givePermissionTo(['student.view-any', 'user.view-any']);
+
+        $studentPermission = Permission::query()->where('name', 'student.view-any')->where('guard_name', 'api')->firstOrFail();
+        $otherPermission = Permission::query()->where('name', 'user.view-any')->where('guard_name', 'api')->firstOrFail();
+
+        Livewire::test(PermissionsRelationManager::class, ['ownerRecord' => $systemUser, 'pageClass' => EditSystemUser::class])
+            ->assertCanSeeTableRecords([$studentPermission, $otherPermission]);
+
+        setStudentManagementEnabled(false);
+
+        Livewire::test(PermissionsRelationManager::class, ['ownerRecord' => $systemUser, 'pageClass' => EditSystemUser::class])
+            ->assertCanSeeTableRecords([$otherPermission])
+            ->assertCanNotSeeTableRecords([$studentPermission]);
+    });
+});
+
+describe('prospect management', function (): void {
+    it('hides Prospect Management permissions while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        $systemUser = SystemUser::factory()->create();
+        $systemUser->givePermissionTo(['prospect.view-any', 'user.view-any']);
+
+        $prospectPermission = Permission::query()->where('name', 'prospect.view-any')->where('guard_name', 'api')->firstOrFail();
+        $otherPermission = Permission::query()->where('name', 'user.view-any')->where('guard_name', 'api')->firstOrFail();
+
+        Livewire::test(PermissionsRelationManager::class, ['ownerRecord' => $systemUser, 'pageClass' => EditSystemUser::class])
+            ->assertCanSeeTableRecords([$prospectPermission, $otherPermission]);
+
+        setProspectManagementEnabled(false);
+
+        Livewire::test(PermissionsRelationManager::class, ['ownerRecord' => $systemUser, 'pageClass' => EditSystemUser::class])
+            ->assertCanSeeTableRecords([$otherPermission])
+            ->assertCanNotSeeTableRecords([$prospectPermission]);
+    });
+
+    it('does not offer Prospect Management permissions to attach while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        $systemUser = SystemUser::factory()->create();
+
+        $prospectPermission = Permission::query()->where('name', 'prospect.view-any')->where('guard_name', 'api')->firstOrFail();
+
+        $searchAttachOptions = function () use ($systemUser): array {
+            $results = [];
+
+            Livewire::test(PermissionsRelationManager::class, ['ownerRecord' => $systemUser, 'pageClass' => EditSystemUser::class])
+                ->mountAction(TestAction::make(AttachAction::class)->table())
+                ->assertFormFieldExists('recordId', 'mountedActionSchema0', function (Select $field) use (&$results): bool {
+                    $results = $field->getSearchResults('prospect.view-any');
+
+                    return true;
+                });
+
+            return $results;
+        };
+
+        expect($searchAttachOptions())->toHaveKey($prospectPermission->getKey());
+
+        setProspectManagementEnabled(false);
+
+        expect($searchAttachOptions())->not->toHaveKey($prospectPermission->getKey());
     });
 });

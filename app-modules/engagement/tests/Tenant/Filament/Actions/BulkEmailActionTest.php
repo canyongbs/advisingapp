@@ -41,7 +41,6 @@ use AdvisingApp\Prospect\Filament\Resources\Prospects\Pages\ListProspects;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Filament\Resources\Students\Pages\ListStudents;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\UploadedFile;
@@ -84,8 +83,6 @@ it('can create a bulk Email Engagement properly for students', function (): void
 });
 
 it('stores one copy of the attachments on the engagement batch', function (): void {
-    EmailAttachmentsFeature::activate();
-
     Queue::fake();
     Storage::fake('s3');
 

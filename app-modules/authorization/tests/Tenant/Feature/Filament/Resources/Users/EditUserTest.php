@@ -55,6 +55,8 @@ use STS\FilamentImpersonate\Facades\Impersonation;
 
 use function Tests\asSuperAdmin;
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setProspectManagementEnabled;
+use function Tests\setStudentManagementEnabled;
 
 it('renders impersonate button for non super admin users when user is super admin', function (): void {
     asSuperAdmin();
@@ -155,6 +157,66 @@ describe('enterprise ai', function (): void {
         Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
             ->assertFormFieldDoesNotExist('conversational_ai_enabled')
             ->assertFormFieldExists('retention_crm_enabled');
+    });
+});
+
+describe('student management', function (): void {
+    it('hides the Retention CRM restriction select while Student Management is disabled and keeps the stored restriction', function (): void {
+        asSuperAdmin();
+
+        $user = User::factory()->create(['retention_crm_restriction' => RetentionCrmRestriction::FacultyMember]);
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+            ->assertFormFieldVisible('retention_crm_restriction');
+
+        setStudentManagementEnabled(false);
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+            ->assertFormFieldHidden('retention_crm_restriction')
+            ->fillForm(['job_title' => 'Advisor'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        expect($user->refresh()->retention_crm_restriction)->toBe(RetentionCrmRestriction::FacultyMember)
+            ->and($user->job_title)->toBe('Advisor');
+    });
+});
+
+describe('prospect management', function (): void {
+    it('hides the Recruitment license toggle while Prospect Management is disabled and keeps the stored license', function (): void {
+        asSuperAdmin();
+
+        $user = User::factory()->licensed([LicenseType::RecruitmentCrm])->create();
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+            ->assertFormFieldExists('recruitment_crm_enabled')
+            ->assertFormFieldExists('retention_crm_enabled');
+
+        setProspectManagementEnabled(false);
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+            ->assertFormFieldDoesNotExist('recruitment_crm_enabled')
+            ->assertFormFieldExists('retention_crm_enabled')
+            ->fillForm(['job_title' => 'Advisor'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        expect($user->refresh()->licenses()->where('type', LicenseType::RecruitmentCrm)->exists())->toBeTrue()
+            ->and($user->job_title)->toBe('Advisor');
+    });
+
+    it('only offers the Conversational AI license when both CRM add-ons are disabled', function (): void {
+        asSuperAdmin();
+
+        $user = User::factory()->create();
+
+        setStudentManagementEnabled(false);
+        setProspectManagementEnabled(false);
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+            ->assertFormFieldExists('conversational_ai_enabled')
+            ->assertFormFieldDoesNotExist('retention_crm_enabled')
+            ->assertFormFieldDoesNotExist('recruitment_crm_enabled');
     });
 });
 

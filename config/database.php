@@ -137,6 +137,9 @@ return [
         'options' => [
             'cluster' => env('REDIS_CLUSTER', 'redis'),
             'prefix' => env('REDIS_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_') . '_database_'),
+            // The cluster client authenticates with these shared options; credentials on the seed node are ignored.
+            'username' => env('REDIS_USERNAME'),
+            'password' => env('REDIS_PASSWORD'),
             // PhpRedis defaults both to 0 (unbounded), so a node that stalls mid-response would hang the request.
             'timeout' => (float) env('REDIS_TIMEOUT', 5),
             'read_timeout' => (float) env('REDIS_READ_TIMEOUT', 5),

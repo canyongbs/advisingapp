@@ -64,7 +64,7 @@ class GroupSubject extends Model
      */
     public function group(): BelongsTo
     {
-        return $this->belongsTo(Group::class);
+        return $this->belongsTo(Group::class, 'segment_id');
     }
 
     /**

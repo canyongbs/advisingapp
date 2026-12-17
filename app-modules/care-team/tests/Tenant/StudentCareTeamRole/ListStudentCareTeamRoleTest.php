@@ -34,9 +34,11 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\CareTeam\Filament\Resources\ProspectCareTeamRoles\ProspectCareTeamRoleResource;
 use AdvisingApp\CareTeam\Filament\Resources\StudentCareTeamRoles\Pages\ListStudentCareTeamRoles;
 use AdvisingApp\CareTeam\Filament\Resources\StudentCareTeamRoles\StudentCareTeamRoleResource;
 use AdvisingApp\CareTeam\Models\CareTeamRole;
+use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Enums\CareTeamRoleType;
 use App\Models\User;
@@ -45,6 +47,7 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 test('ListStudentCareTeamRole is gated with proper access control', function (): void {
     $user = User::factory()->licensed(Student::getLicenseType())->create();
@@ -111,4 +114,19 @@ test('the delete bulk action is gated by the delete permission', function (): vo
     Livewire::test(ListStudentCareTeamRoles::class)
         ->assertOk()
         ->assertTableBulkActionVisible(DeleteBulkAction::class);
+});
+
+it('is forbidden while Student Management is disabled but prospect roles stay reachable', function (): void {
+    $user = User::factory()->licensed([Student::getLicenseType(), Prospect::getLicenseType()])->create();
+    $user->givePermissionTo('settings.view-any');
+
+    setStudentManagementEnabled(false);
+
+    actingAs($user)
+        ->get(StudentCareTeamRoleResource::getUrl('index'))
+        ->assertForbidden();
+
+    actingAs($user)
+        ->get(ProspectCareTeamRoleResource::getUrl('index'))
+        ->assertSuccessful();
 });

@@ -44,37 +44,37 @@ return new class () extends SettingsMigration {
         DB::transaction(function (): void {
             try {
                 $this->migrator->add('ai.open_ai_gpt_56_luna_model_name');
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $this->migrator->add('ai.open_ai_gpt_56_luna_base_uri', config('integration-open-ai.gpt_56_luna_base_uri'), encrypted: true);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $this->migrator->add('ai.open_ai_gpt_56_luna_api_key', config('integration-open-ai.gpt_56_luna_api_key'), encrypted: true);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $this->migrator->add('ai.open_ai_gpt_56_luna_model', config('integration-open-ai.gpt_56_luna_model'), encrypted: true);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $this->migrator->add('ai.open_ai_gpt_56_luna_applicable_features', []);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
 
             try {
                 $this->migrator->add('ai.open_ai_gpt_56_luna_image_generation_deployment', encrypted: true);
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
         });

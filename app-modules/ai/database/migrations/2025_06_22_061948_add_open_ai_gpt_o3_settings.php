@@ -43,31 +43,31 @@ return new class () extends SettingsMigration {
     {
         try {
             $this->migrator->add('ai.open_ai_gpt_o3_model_name');
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_o3_base_uri', config('integration-open-ai.gpt_o3_base_uri'), encrypted: true);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_o3_api_key', config('integration-open-ai.gpt_o3_api_key'), encrypted: true);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_o3_model', config('integration-open-ai.gpt_o3_model'), encrypted: true);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_o3_applicable_features', []);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
     }

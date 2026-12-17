@@ -139,7 +139,7 @@ class ListRoles extends ListRecords
                                 ->send();
 
                             return redirect(EditRole::getUrl(['record' => $newRole]));
-                        } catch (Throwable $exception) {
+                        } catch (Throwable) {
                             DB::rollback();
                             Notification::make()
                                 ->title('Failed to duplicate role.')

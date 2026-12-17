@@ -449,11 +449,13 @@ class FormWidgetController extends Controller
             ]);
             $prospect->primaryEmailAddress()->associate($emailAddress);
 
-            $phoneNumber = $prospect->phoneNumbers()->create([
-                'number' => $data['mobile'],
-                'type' => 'Mobile',
-            ]);
-            $prospect->primaryPhoneNumber()->associate($phoneNumber);
+            if (filled($data['mobile'] ?? null)) {
+                $phoneNumber = $prospect->phoneNumbers()->create([
+                    'number' => $data['mobile'],
+                    'type' => 'Mobile',
+                ]);
+                $prospect->primaryPhoneNumber()->associate($phoneNumber);
+            }
 
             $address = $prospect->addresses()->create([
                 'line_1' => $data['address'],

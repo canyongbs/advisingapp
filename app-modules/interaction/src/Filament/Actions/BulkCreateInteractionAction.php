@@ -149,7 +149,7 @@ class BulkCreateInteractionAction
                     });
 
                     DB::commit();
-                } catch (Exception $exception) {
+                } catch (Exception) {
                     DB::rollBack();
                     Notification::make()
                         ->title('Something went wrong')

@@ -34,14 +34,31 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+use AdvisingApp\StudentDataModel\Filament\Pages\ManageSisDataPipeline;
+use AdvisingApp\StudentDataModel\Settings\StudentInformationSystemSettings;
+use App\Models\User;
 
-use App\Support\AbstractFeatureFlag;
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
+use function Tests\setStudentManagementEnabled;
 
-class EmailAttachmentsFeature extends AbstractFeatureFlag
-{
-    public function resolve(mixed $scope): mixed
-    {
-        return false;
-    }
-}
+beforeEach(function (): void {
+    $settings = app(StudentInformationSystemSettings::class);
+    $settings->is_enabled = true;
+    $settings->save();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo(['sis_data_pipeline.view-any', 'sis_data_pipeline.*.view']);
+
+    actingAs($user);
+});
+
+it('allows the page when Student Management is enabled', function (): void {
+    get(ManageSisDataPipeline::getUrl())->assertSuccessful();
+});
+
+it('denies the page while Student Management is disabled', function (): void {
+    setStudentManagementEnabled(false);
+
+    get(ManageSisDataPipeline::getUrl())->assertForbidden();
+});

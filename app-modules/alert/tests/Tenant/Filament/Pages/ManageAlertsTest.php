@@ -48,7 +48,6 @@ use AdvisingApp\Group\Enums\GroupModel;
 use AdvisingApp\Group\Enums\GroupType;
 use AdvisingApp\Group\Models\Group;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
-use App\Features\ExcludeUnfinishedCourseEnrollmentsFeature;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use DOMDocument;
@@ -62,6 +61,7 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
+use function Tests\setStudentManagementEnabled;
 
 beforeEach(function (): void {
     DB::statement('DROP VIEW IF EXISTS student_alerts');
@@ -120,6 +120,16 @@ describe('tabs and authorization', function () use ($getTabLabels): void {
         $settings = app(LicenseSettings::class);
         $settings->data->addons->earlyAlert = false;
         $settings->save();
+
+        $user = User::factory()->create();
+        $user->givePermissionTo('settings.view-any');
+        actingAs($user);
+
+        get(ManageAlerts::getUrl())->assertForbidden();
+    });
+
+    it('returns 403 while Student Management is disabled', function (): void {
+        setStudentManagementEnabled(false);
 
         $user = User::factory()->create();
         $user->givePermissionTo('settings.view-any');
@@ -662,13 +672,4 @@ describe('unfinished course enrollments', function (): void {
         'turning it on' => [true],
         'turning it off' => [false],
     ]);
-
-    it('hides excluding unfinished course enrollments when `ExcludeUnfinishedCourseEnrollmentsFeature` is inactive', function () use ($createLowEarnedCreditPercentageAlert): void {
-        ExcludeUnfinishedCourseEnrollmentsFeature::deactivate();
-
-        $alertConfig = $createLowEarnedCreditPercentageAlert(false);
-
-        Livewire::test(ManageAlerts::class)
-            ->assertFormFieldHidden("{$alertConfig->getKey()}.exclude_unfinished_course_enrollments");
-    });
 });

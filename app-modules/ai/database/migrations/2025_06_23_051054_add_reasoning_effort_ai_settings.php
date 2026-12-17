@@ -44,7 +44,7 @@ return new class () extends SettingsMigration {
         DB::transaction(function (): void {
             try {
                 $this->migrator->add('ai.reasoning_effort', 'medium');
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
         });

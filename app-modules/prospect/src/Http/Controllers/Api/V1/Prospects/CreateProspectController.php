@@ -42,6 +42,7 @@ use AdvisingApp\Prospect\Http\Resources\Api\V1\ProspectResource;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectSource;
 use AdvisingApp\Prospect\Models\ProspectStatus;
+use AdvisingApp\Prospect\Models\Scopes\WithoutUnavailableProspectStatuses;
 use App\Http\Controllers\Api\Concerns\CanIncludeRelationships;
 use Dedoc\Scramble\Attributes\Example;
 use Dedoc\Scramble\Attributes\Group;
@@ -85,7 +86,10 @@ class CreateProspectController
             'email_addresses.*.type' => ['sometimes', 'max:255'],
         ]);
 
-        $status = ProspectStatus::whereRaw('LOWER(name) = ?', [Str::lower($data['status'])])->first();
+        $status = ProspectStatus::query()
+            ->tap(new WithoutUnavailableProspectStatuses())
+            ->whereRaw('LOWER(name) = ?', [Str::lower($data['status'])])
+            ->first();
         throw_if(! $status, ValidationException::withMessages(['status' => 'Status does not exist.']));
         $source = ProspectSource::whereRaw('LOWER(name) = ?', [Str::lower($data['source'])])->first();
         throw_if(! $source, ValidationException::withMessages(['source' => 'Source does not exist.']));

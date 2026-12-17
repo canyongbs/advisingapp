@@ -46,9 +46,7 @@ class ApplicationModules
         $path = base_path("app-modules/{$module}/config/{$path}.php");
 
         if (file_exists($path)) {
-            $config = require $path;
-
-            return $config;
+            return require $path;
         }
 
         return [];

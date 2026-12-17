@@ -38,6 +38,7 @@ namespace App\Support\Ecs;
 
 use App\Enums\WorkerDrainReason;
 use Carbon\CarbonImmutable;
+use RuntimeException;
 
 /**
  * Task-local record that this worker task is draining: it takes no new jobs, finishes the ones it has, then releases
@@ -47,6 +48,8 @@ class WorkerDrainState
 {
     // The worker healthcheck in the ECS task definitions passes while this file exists, so keep the name in step.
     public const string FILENAME = 'advisingapp-worker-draining';
+
+    public const string LOCK_FILENAME = 'advisingapp-worker-draining.lock';
 
     // The healthcheck stops passing once the file is this old, so ECS replaces a task whose drain is stuck.
     public const int MAX_DRAIN_MINUTES = 30;
@@ -142,6 +145,42 @@ class WorkerDrainState
     }
 
     /**
+     * Holds this task's drain lock, so the drain watcher and `ecs:worker-drain` (separate processes) cannot change the
+     * drain at the same time. Throws rather than running the callback unlocked.
+     *
+     * @template TReturn
+     *
+     * @param callable(): TReturn $callback
+     *
+     * @return TReturn
+     */
+    public function whileLocked(callable $callback): mixed
+    {
+        $lockPath = ($this->directory ?? sys_get_temp_dir()) . '/' . self::LOCK_FILENAME;
+
+        // A lock file created as root under ECS Exec is only the app user's once it has been chowned, and `flock` works
+        // on a read-only handle too.
+        $handle = @fopen($lockPath, 'c') ?: @fopen($lockPath, 'r');
+
+        if ($handle === false) {
+            throw new RuntimeException("The worker drain lock [{$lockPath}] could not be opened.");
+        }
+
+        $this->giveToAppUser($lockPath);
+
+        try {
+            if (! flock($handle, LOCK_EX)) {
+                throw new RuntimeException("The worker drain lock [{$lockPath}] could not be acquired.");
+            }
+
+            return $callback();
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function read(): array
@@ -172,13 +211,23 @@ class WorkerDrainState
 
         file_put_contents($path, json_encode($state, JSON_THROW_ON_ERROR), LOCK_EX);
 
-        // ECS Exec runs commands as root, but the drain watcher runs as the app user and must still rewrite and remove the file.
-        if (posix_geteuid() === 0) {
-            $appUserId = fileowner(base_path());
+        $this->giveToAppUser($path);
+    }
 
-            if ($appUserId !== false) {
-                @chown($path, $appUserId);
-            }
+    /**
+     * ECS Exec runs commands as root, but the drain watcher runs as the app user and must still rewrite, remove and
+     * lock these files.
+     */
+    private function giveToAppUser(string $path): void
+    {
+        if (posix_geteuid() !== 0) {
+            return;
+        }
+
+        $appUserId = fileowner(base_path());
+
+        if ($appUserId !== false) {
+            @chown($path, $appUserId);
         }
     }
 

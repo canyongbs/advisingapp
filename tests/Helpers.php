@@ -42,6 +42,7 @@ use App\Actions\Paths\ModulePath;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
@@ -72,6 +73,20 @@ function setUnifiedInboxEnabled(bool $isEnabled): void
     $settings->save();
 }
 
+function setStudentManagementEnabled(bool $enabled = true): void
+{
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->studentManagement = $enabled;
+    $settings->save();
+}
+
+function setProspectManagementEnabled(bool $enabled = true): void
+{
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->prospectManagement = $enabled;
+    $settings->save();
+}
+
 function setOrganizationSupportEnabled(bool $isEnabled): void
 {
     $settings = app(LicenseSettings::class);
@@ -91,6 +106,20 @@ function replaceKeyInFixture(mixed $fixture, string $key, mixed $value): mixed
     $fixture[$key] = $value;
 
     return $fixture;
+}
+
+function storeLicenseSettingsPayload(mixed $data): void
+{
+    DB::table('settings')
+        ->where(['group' => 'license', 'name' => 'data'])
+        ->update(['payload' => json_encode(encrypt($data))]);
+}
+
+function readLicenseSettingsPayload(): mixed
+{
+    return decrypt(json_decode(DB::table('settings')
+        ->where(['group' => 'license', 'name' => 'data'])
+        ->value('payload')));
 }
 
 /**

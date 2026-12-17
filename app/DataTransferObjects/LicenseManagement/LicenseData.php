@@ -50,4 +50,36 @@ class LicenseData extends Data
         public LicenseLimitsData $limits,
         public LicenseAddonsData $addons,
     ) {}
+
+    /**
+     * Derives `studentManagement` from the Retention CRM seats when a payload omits it.
+     *
+     * TODO: Cleanup Task (student-management): remove this entire method once every license source sends the studentManagement addon.
+     *
+     * @param array<string, mixed> $properties
+     *
+     * @return array<string, mixed>
+     */
+    public static function prepareForPipeline(array $properties): array
+    {
+        $addons = $properties['addons'] ?? null;
+
+        if (! is_array($addons)) {
+            return $properties;
+        }
+
+        $limits = is_array($properties['limits'] ?? null) ? $properties['limits'] : [];
+
+        // TODO: Cleanup Task (student-management): remove the studentManagement branch of this method once every license source sends the studentManagement addon.
+        if (! array_key_exists('studentManagement', $addons) && ! array_key_exists('student_management', $addons)) {
+            $properties['addons']['studentManagement'] = (int) ($limits['retentionCrmSeats'] ?? $limits['retention_crm_seats'] ?? 0) > 0;
+        }
+
+        // TODO: Cleanup Task (prospect-management): remove the prospectManagement branch of this method, and delete the method once the student branch is gone, once every license source sends the prospectManagement addon.
+        if (! array_key_exists('prospectManagement', $addons) && ! array_key_exists('prospect_management', $addons)) {
+            $properties['addons']['prospectManagement'] = (int) ($limits['recruitmentCrmSeats'] ?? $limits['recruitment_crm_seats'] ?? 0) > 0;
+        }
+
+        return $properties;
+    }
 }

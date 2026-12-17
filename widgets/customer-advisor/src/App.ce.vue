@@ -194,14 +194,6 @@
                     authentication.value.promptToAuthenticate = false;
                     setupWebsockets(json.websockets_config);
                 }
-
-                websocketChannel = requiresAuthentication.value
-                    ? window.Echo.private(channelName)
-                    : window.Echo.channel(channelName);
-
-                websocketChannel.listen('.customer-advisor.automatic-end', () => {
-                    finishThread();
-                });
             })
             .catch((error) => {
                 if (error.response && error.response.data.error) {
@@ -474,6 +466,11 @@
 
             startRenderInterval();
 
+            // The thread is already marked as finished on the server, so only the UI needs updating.
+            websocketChannel.listen('.customer-advisor.automatic-end', () => {
+                isThreadFinished.value = true;
+            });
+
             websocketChannel.listen('.customer-advisor-message.chunk', (data) => {
                 // Heavy traffic: the backend hit a rate limit. Mirror the institutional
                 // advisor by waiting for the limit to reset, then retrying automatically.
@@ -739,7 +736,7 @@
                                     label="Mobile"
                                     name="mobile"
                                     placeholder="xxx-xxx-xxxx"
-                                    validation="required|length:0,255"
+                                    validation="length:0,255"
                                     validation-visibility="submit"
                                 />
                             </div>

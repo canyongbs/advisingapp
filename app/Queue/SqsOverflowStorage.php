@@ -37,12 +37,16 @@
 namespace App\Queue;
 
 use App\Models\Tenant;
+use Aws\S3\Exception\S3Exception;
 use Illuminate\Cache\NullStore;
 use Illuminate\Cache\StorageStore;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Filesystem\AwsS3V3Adapter;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 /**
  * Keeps the payloads of SQS messages too large to send under the S3 root of the tenant that dispatched them, or the
@@ -85,6 +89,58 @@ class SqsOverflowStorage
     {
         $disk = $this->disk($tenantId);
 
-        return Cache::repository($disk ? new StorageStore($disk, 'sqs-overflow') : new NullStore());
+        return Cache::repository($disk ? $this->storageStore($disk) : new NullStore());
+    }
+
+    /**
+     * Whether a payload is confirmed gone, as opposed to unreadable for now: its tenant no longer exists, or the disk
+     * reports no file. A check that fails throws instead of answering.
+     */
+    public function isMissing(?string $tenantId, string $key): bool
+    {
+        $disk = $this->disk($tenantId);
+
+        if (! $disk) {
+            return true;
+        }
+
+        $path = $this->storageStore($disk)->path($key);
+
+        if ($disk instanceof AwsS3V3Adapter) {
+            return $this->isMissingFromS3($disk, $path);
+        }
+
+        if (! $disk instanceof FilesystemAdapter) {
+            throw new RuntimeException('The SQS overflow disk must be a filesystem adapter.');
+        }
+
+        return ! $disk->fileExists($path);
+    }
+
+    /**
+     * The SDK's own existence check answers "missing" for any error without a 5xx status, including a connection
+     * timeout, so only an S3 "not found" is taken as proof here; every other failure throws.
+     */
+    protected function isMissingFromS3(AwsS3V3Adapter $disk, string $path): bool
+    {
+        try {
+            $disk->getClient()->headObject([
+                'Bucket' => $disk->getConfig()['bucket'],
+                'Key' => $disk->path($path),
+            ]);
+        } catch (S3Exception $exception) {
+            if ($exception->getStatusCode() === 404) {
+                return true;
+            }
+
+            throw $exception;
+        }
+
+        return false;
+    }
+
+    protected function storageStore(Filesystem $disk): StorageStore
+    {
+        return new StorageStore($disk, 'sqs-overflow');
     }
 }

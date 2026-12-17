@@ -85,7 +85,7 @@ class EngagementFileAttachmentProvider extends SpatieMediaLibraryFileAttachmentP
                 return $fileAttachment->getTemporaryUrl(
                     now()->addMinutes(30)->endOfHour(),
                 );
-            } catch (Throwable $exception) {
+            } catch (Throwable) {
                 // This driver does not support creating temporary URLs.
             }
         }

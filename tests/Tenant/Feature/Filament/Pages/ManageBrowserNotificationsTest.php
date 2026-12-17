@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use App\Features\DesktopNotificationFeature;
 use App\Filament\Pages\ManageBrowserNotifications;
 use App\Models\User;
 use Livewire\Livewire;
@@ -59,12 +58,4 @@ it('renders the desktop notifications management page when configured', function
     actingAs(User::factory()->create());
 
     Livewire::test(ManageBrowserNotifications::class)->assertOk();
-});
-
-it('is not accessible when the desktop notification feature is inactive', function (): void {
-    DesktopNotificationFeature::deactivate();
-
-    actingAs(User::factory()->create());
-
-    Livewire::test(ManageBrowserNotifications::class)->assertForbidden();
 });

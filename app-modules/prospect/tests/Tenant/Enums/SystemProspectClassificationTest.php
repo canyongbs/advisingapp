@@ -34,14 +34,23 @@
 </COPYRIGHT>
 */
 
-namespace App\Features;
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 
-use App\Support\AbstractFeatureFlag;
+use function Tests\setStudentManagementEnabled;
 
-class ExcludeUnfinishedCourseEnrollmentsFeature extends AbstractFeatureFlag
-{
-    public function resolve(mixed $scope): mixed
-    {
-        return false;
-    }
-}
+it('makes every classification available while Student Management is on', function (): void {
+    expect(SystemProspectClassification::availableCases())->toBe(SystemProspectClassification::cases())
+        ->and(SystemProspectClassification::Converted->isAvailable())->toBeTrue();
+});
+
+it('makes only the Converted classification unavailable while Student Management is off', function (): void {
+    setStudentManagementEnabled(false);
+
+    $unavailable = array_values(array_filter(
+        SystemProspectClassification::cases(),
+        fn (SystemProspectClassification $classification): bool => ! $classification->isAvailable(),
+    ));
+
+    expect($unavailable)->toBe([SystemProspectClassification::Converted])
+        ->and(SystemProspectClassification::availableCases())->not->toContain(SystemProspectClassification::Converted);
+});

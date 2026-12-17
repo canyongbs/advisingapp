@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Prospect\Enums\SystemProspectClassification;
 use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\Pages\ListProspectStatuses;
 use AdvisingApp\Prospect\Filament\Resources\ProspectStatuses\ProspectStatusResource;
 use AdvisingApp\Prospect\Models\Prospect;
@@ -43,7 +44,10 @@ use Filament\Actions\DeleteBulkAction;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 use function Tests\asSuperAdmin;
+use function Tests\setProspectManagementEnabled;
+use function Tests\setStudentManagementEnabled;
 
 test('The correct details are displayed on the ListProspectStatuses page', function (): void {
     $prospectStatuses = ProspectStatus::factory()
@@ -123,4 +127,44 @@ test('the delete bulk action is gated by the delete permission', function (): vo
     Livewire::test(ListProspectStatuses::class)
         ->assertOk()
         ->assertTableBulkActionVisible(DeleteBulkAction::class);
+});
+
+describe('authorization', function (): void {
+    it('denies access to the list page while Prospect Management is disabled', function (): void {
+        asSuperAdmin();
+
+        get(ProspectStatusResource::getUrl('index'))->assertSuccessful();
+
+        setProspectManagementEnabled(false);
+
+        get(ProspectStatusResource::getUrl('index'))->assertForbidden();
+    });
+});
+
+describe('converted statuses', function (): void {
+    it('hides converted statuses while student management is disabled', function (): void {
+        asSuperAdmin();
+        setStudentManagementEnabled(false);
+
+        $systemConverted = ProspectStatus::factory()->create([
+            'classification' => SystemProspectClassification::Converted,
+            'is_system_protected' => true,
+        ]);
+        $customConverted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+        $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+        Livewire::test(ListProspectStatuses::class)
+            ->assertCanNotSeeTableRecords([$systemConverted, $customConverted])
+            ->assertCanSeeTableRecords([$new]);
+    });
+
+    it('shows converted statuses while student management is enabled', function (): void {
+        asSuperAdmin();
+
+        $converted = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::Converted]);
+        $new = ProspectStatus::factory()->create(['classification' => SystemProspectClassification::New]);
+
+        Livewire::test(ListProspectStatuses::class)
+            ->assertCanSeeTableRecords([$converted, $new]);
+    });
 });

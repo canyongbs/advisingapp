@@ -43,7 +43,6 @@ use AdvisingApp\Alert\Presets\Handlers\Concerns\QueriesEnrollmentStatuses;
 use AdvisingApp\Alert\Presets\Handlers\Contracts\AlertPresetHandler;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Scopes\JoinMatchedTerm;
-use App\Features\ExcludeUnfinishedCourseEnrollmentsFeature;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -81,7 +80,6 @@ class LowEarnedCreditPercentageHandler implements AlertPresetHandler
                 ->label('Exclude Unfinished Course Enrollments')
                 ->inline(false)
                 ->helperText('Enrollments that have not ended yet are not counted towards credits taken or earned. An enrollment ends on its own end date, otherwise its term\'s end date. Enrollments without an end date are always counted.')
-                ->visible(fn (): bool => ExcludeUnfinishedCourseEnrollmentsFeature::active())
                 ->columnSpanFull(),
         ];
     }
@@ -100,7 +98,6 @@ class LowEarnedCreditPercentageHandler implements AlertPresetHandler
             : [];
 
         $excludeUnfinishedCourseEnrollments = ($configuration instanceof LowEarnedCreditPercentageAlertConfiguration)
-            && ExcludeUnfinishedCourseEnrollmentsFeature::active()
             && $configuration->exclude_unfinished_course_enrollments;
 
         return Enrollment::query()

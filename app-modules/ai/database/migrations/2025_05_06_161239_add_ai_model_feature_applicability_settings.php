@@ -43,49 +43,49 @@ return new class () extends SettingsMigration {
     {
         try {
             $this->migrator->add('ai.open_ai_gpt_35_applicable_features', []);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_4_applicable_features', []);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_4o_applicable_features', []);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_4o_mini_applicable_features', []);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_o1_mini_applicable_features', []);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_o3_mini_applicable_features', []);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_41_mini_applicable_features', []);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
 
         try {
             $this->migrator->add('ai.open_ai_gpt_41_nano_applicable_features', []);
-        } catch (SettingAlreadyExists $exception) {
+        } catch (SettingAlreadyExists) {
             // do nothing
         }
     }

@@ -197,6 +197,8 @@ abstract class TestCase extends BaseTestCase
                     enterpriseAi: true,
                     unifiedInbox: true,
                     organizationSupport: true,
+                    studentManagement: true,
+                    prospectManagement: true,
                 ),
             ),
             themeConfig: null,

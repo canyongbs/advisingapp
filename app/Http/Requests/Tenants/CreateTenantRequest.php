@@ -74,6 +74,10 @@ class CreateTenantRequest extends FormRequest
             'addons.enterpriseAi' => ['required', 'boolean'],
             'addons.unifiedInbox' => ['required', 'boolean'],
             'addons.organizationSupport' => ['required', 'boolean'],
+            // TODO: Cleanup Task (student-management): change `sometimes` to `required` once every license source sends the key.
+            'addons.studentManagement' => ['sometimes', 'boolean'],
+            // TODO: Cleanup Task (prospect-management): change `sometimes` to `required` once every license source sends the key.
+            'addons.prospectManagement' => ['sometimes', 'boolean'],
             'subscription' => ['required', 'array'],
             'subscription.clientName' => ['required', 'string'],
             'subscription.partnerName' => ['required', 'string'],

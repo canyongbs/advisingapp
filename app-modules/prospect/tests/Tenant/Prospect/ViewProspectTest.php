@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Organization\Models\Organization;
 use AdvisingApp\Prospect\Database\Seeders\ProspectStatusSeeder;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Actions\ConvertToStudent;
@@ -57,6 +58,7 @@ use AdvisingApp\StudentDataModel\Filament\Resources\Students\RelationManagers\Ev
 use AdvisingApp\StudentDataModel\Filament\Resources\Students\RelationManagers\FormSubmissionsRelationManager;
 use AdvisingApp\StudentDataModel\Filament\Resources\Students\RelationManagers\InteractionsRelationManager;
 use AdvisingApp\StudentDataModel\Models\Student;
+use App\Enums\RetentionCrmRestriction;
 use App\Models\User;
 use App\Settings\LicenseSettings;
 use Filament\Actions\Action;
@@ -67,6 +69,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\seed;
 use function Tests\asSuperAdmin;
 use function Tests\setOrganizationSupportEnabled;
+use function Tests\setStudentManagementEnabled;
 
 // TODO: Write ViewProspectSource page test
 //test('The correct details are displayed on the ViewProspect page', function () {});
@@ -257,6 +260,46 @@ test('disassociate student action visible when prospect is converted to student'
         ->assertActionHidden(ConvertToStudent::class);
 });
 
+test('hides both header actions while student management is off', function (bool $converted): void {
+    $user = User::factory()->licensed([Prospect::getLicenseType(), Student::getLicenseType()])->create();
+    $user->givePermissionTo(['prospect.view-any', 'prospect.*.view', 'prospect.*.update']);
+
+    actingAs($user);
+
+    $prospect = $converted
+        ? Prospect::factory()->for(Student::factory(), 'student')->create()
+        : Prospect::factory()->create();
+
+    setStudentManagementEnabled(false);
+
+    Livewire::test(ViewProspect::class, ['record' => $prospect->getRouteKey()])
+        ->assertSuccessful()
+        ->assertActionHidden(ConvertToStudent::class)
+        ->assertActionHidden(DisassociateStudent::class);
+})->with([
+    'converted' => true,
+    'unconverted' => false,
+]);
+
+test('a care team restricted user sees disassociate but not convert for a locked prospect', function (): void {
+    $user = User::factory()->licensed(LicenseType::cases())->create([
+        'retention_crm_restriction' => RetentionCrmRestriction::CareTeamMember,
+    ]);
+    $user->givePermissionTo(['prospect.view-any', 'prospect.*.view', 'prospect.*.update']);
+
+    actingAs($user);
+
+    $student = Student::factory()->create();
+    $prospect = Prospect::factory()->for($student, 'student')->create();
+
+    expect(Student::find($student->sisid))->toBeNull();
+
+    Livewire::test(ViewProspect::class, ['record' => $prospect->getRouteKey()])
+        ->assertSuccessful()
+        ->assertActionVisible(DisassociateStudent::class)
+        ->assertActionHidden(ConvertToStudent::class);
+});
+
 test('convert prospect to student', function (): void {
     $user = User::factory()->licensed([Prospect::getLicenseType(), Student::getLicenseType()])->create();
 
@@ -389,6 +432,63 @@ test('can see prospect converted to student badge on', function (string $pages):
         ManageProspectTasks::class,
         ManageProspectCareTeam::class,
     ]);
+
+test('hides the converted badge while student management is off', function (string $pages): void {
+    $user = User::factory()->licensed([Prospect::getLicenseType(), Student::getLicenseType()])->create();
+
+    $user->givePermissionTo([
+        'prospect.view-any',
+        'prospect.*.view',
+        'prospect.*.update',
+        'engagement.view-any',
+        'engagement.*.view',
+        'student.view-any',
+        'concern.view-any',
+        'user.view-any',
+        'engagement_file.view-any',
+        'interaction.view-any',
+        'task.*.view',
+        'task.view-any',
+        'care_team.view-any',
+        'event_attendee.view-any',
+        'settings.view-any',
+    ]);
+
+    actingAs($user);
+
+    $prospect = Prospect::factory()
+        ->for(Student::factory(), 'student')
+        ->create();
+
+    expect(Livewire::test($pages, ['record' => $prospect->getRouteKey()])->html())
+        ->toContain('data-identifier="prospect_converted_to_student"');
+
+    setStudentManagementEnabled(false);
+
+    expect(Livewire::test($pages, ['record' => $prospect->getRouteKey()])->html())
+        ->not->toContain('data-identifier="prospect_converted_to_student"');
+})
+    ->with([
+        ViewProspect::class,
+        ManageProspectConcerns::class,
+        ManageProspectTasks::class,
+    ]);
+
+test('shows the lock icon on the followers page only while student management is on', function (): void {
+    asSuperAdmin();
+
+    $prospect = Prospect::factory()
+        ->for(Student::factory(), 'student')
+        ->create();
+
+    expect(Livewire::test(ManageProspectSubscriptions::class, ['record' => $prospect->getRouteKey()])->html())
+        ->toContain('Prospect is converted to Student');
+
+    setStudentManagementEnabled(false);
+
+    expect(Livewire::test(ManageProspectSubscriptions::class, ['record' => $prospect->getRouteKey()])->html())
+        ->not->toContain('Prospect is converted to Student');
+});
 
 test('renders the EngagementsRelationManager based on proper access', function (): void {
     $user = User::factory()->licensed(Prospect::getLicenseType())->create();

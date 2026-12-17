@@ -36,7 +36,6 @@
 
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Engagement\Models\EngagementBatch;
-use App\Features\EmailAttachmentsFeature;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -61,8 +60,6 @@ beforeEach(function (): void {
 });
 
 it('redirects to a short-lived temporary url that downloads the file under its uploaded name', function () use ($createEngagementWithAttachment): void {
-    EmailAttachmentsFeature::activate();
-
     $captured = [];
 
     Storage::disk('s3')->buildTemporaryUrlsUsing(function (string $path, DateTimeInterface $expiration, array $options) use (&$captured): string {
@@ -89,8 +86,6 @@ it('redirects to a short-lived temporary url that downloads the file under its u
 });
 
 it('downloads an attachment shared from the engagement batch', function (): void {
-    EmailAttachmentsFeature::activate();
-
     Storage::disk('s3')->buildTemporaryUrlsUsing(fn (string $path): string => "https://s3.test/{$path}");
 
     asSuperAdmin();
@@ -107,8 +102,6 @@ it('downloads an attachment shared from the engagement batch', function (): void
 });
 
 it('does not download a file that is not one of the engagement attachments', function () use ($createEngagementWithAttachment): void {
-    EmailAttachmentsFeature::activate();
-
     Storage::disk('s3')->buildTemporaryUrlsUsing(fn (string $path): string => "https://s3.test/{$path}");
 
     asSuperAdmin();
@@ -125,23 +118,8 @@ it('does not download a file that is not one of the engagement attachments', fun
         ->assertNotFound();
 });
 
-it('does not download attachments while the feature is inactive', function () use ($createEngagementWithAttachment): void {
-    EmailAttachmentsFeature::deactivate();
-
-    Storage::disk('s3')->buildTemporaryUrlsUsing(fn (string $path): string => "https://s3.test/{$path}");
-
-    asSuperAdmin();
-
-    [$engagement, $attachment] = $createEngagementWithAttachment();
-
-    get(route('engagement-attachment-download', ['engagement' => $engagement, 'media' => $attachment]))
-        ->assertNotFound();
-});
-
 describe('authorization', function () use ($createEngagementWithAttachment): void {
     beforeEach(function (): void {
-        EmailAttachmentsFeature::activate();
-
         Storage::disk('s3')->buildTemporaryUrlsUsing(fn (string $path): string => "https://s3.test/{$path}");
     });
 

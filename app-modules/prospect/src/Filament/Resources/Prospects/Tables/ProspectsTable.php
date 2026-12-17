@@ -39,6 +39,7 @@ namespace AdvisingApp\Prospect\Filament\Resources\Prospects\Tables;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\ProspectResource;
 use AdvisingApp\Prospect\Filament\Resources\Prospects\Tables\Operators\IsInApplicationSubmissionStateOperator;
 use AdvisingApp\Prospect\Models\Prospect;
+use AdvisingApp\Prospect\Models\Scopes\WithoutUnavailableProspectStatuses;
 use Filament\Actions\ViewAction;
 use Filament\QueryBuilder\Constraints\Constraint as BaseConstraint;
 use Filament\Tables\Columns\TextColumn;
@@ -165,7 +166,8 @@ class ProspectsTable
                     IsRelatedToOperator::make()
                         ->titleAttribute('name')
                         ->multiple()
-                        ->preload(),
+                        ->preload()
+                        ->modifyRelationshipQueryUsing(fn (Builder $query) => $query->orderBy('sort')->where(fn (Builder $query) => $query->tap(new WithoutUnavailableProspectStatuses())->orWhereHas('prospects'))),
                 ),
             RelationshipConstraint::make('source')
                 ->icon('heroicon-m-arrow-left-on-rectangle')

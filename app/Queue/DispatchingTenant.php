@@ -34,21 +34,33 @@
 </COPYRIGHT>
 */
 
-use App\Features\EmailAttachmentsFeature;
-use Illuminate\Database\Migrations\Migration;
+namespace App\Queue;
+
+use Spatie\Multitenancy\Concerns\UsesMultitenancyConfig;
 
 /**
- * Activated after the `engagement_sent_attachments` table is created, which campaign and workflow emails read their
- * attachments from once the feature is active.
+ * The tenant that was current when a job was dispatched, read from the context serialized into its payload. Work done
+ * when a job is sent rather than dispatched, such as for a job dispatched after commit, cannot rely on the current
+ * tenant: the transaction may commit after the dispatching tenant has been left.
  */
-return new class () extends Migration {
-    public function up(): void
-    {
-        EmailAttachmentsFeature::activate();
-    }
+class DispatchingTenant
+{
+    use UsesMultitenancyConfig;
 
-    public function down(): void
+    public function fromPayload(string $payload): ?string
     {
-        EmailAttachmentsFeature::deactivate();
+        $decodedPayload = json_decode($payload, true);
+
+        $serializedTenantId = is_array($decodedPayload)
+            ? $decodedPayload['illuminate:log:context']['data'][$this->currentTenantContextKey()] ?? null
+            : null;
+
+        if (! is_string($serializedTenantId)) {
+            return null;
+        }
+
+        $tenantId = unserialize($serializedTenantId, ['allowed_classes' => false]);
+
+        return is_string($tenantId) || is_int($tenantId) ? (string) $tenantId : null;
     }
-};
+}

@@ -56,7 +56,8 @@ class FailedJobsTable
     public static function configure(Table $table, ?Tenant $tenant): Table
     {
         return $table
-            ->defaultSort('failed_at', 'desc')
+            // failed_at is unindexed and set on insert, so the primary key gives the same order without a scan.
+            ->defaultSort('id', 'desc')
             // failed_jobs can grow very large during an incident, exactly when this table must stay responsive.
             ->paginationMode(PaginationMode::Simple)
             ->columns([

@@ -34,9 +34,18 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Group\Importers\ProspectGroupSubjectImporter;
+use AdvisingApp\Organization\Filament\Exports\OrganizationExporter;
+use AdvisingApp\Organization\Filament\Imports\OrganizationImporter;
+use AdvisingApp\Prospect\Imports\ProspectImporter;
+use AdvisingApp\Report\Filament\Exports\MostRecentProspectsExporter;
+use AdvisingApp\Report\Filament\Exports\ProspectExporter;
 use App\Enums\Feature;
+use Illuminate\Support\Facades\Gate;
 
 use function Tests\setEnterpriseAiEnabled;
+use function Tests\setProspectManagementEnabled;
+use function Tests\setStudentManagementEnabled;
 
 describe('permission groups', function () {
     it('does not report any disabled permission groups while Enterprise AI is enabled', function () {
@@ -47,6 +56,24 @@ describe('permission groups', function () {
         setEnterpriseAiEnabled(false);
 
         expect(Feature::getDisabledPermissionGroupNames())->toContain(...Feature::EnterpriseAi->getPermissionGroupNames());
+    });
+
+    it('reports the Student Management permission groups as disabled only while Student Management is disabled', function (): void {
+        expect(array_intersect(Feature::getDisabledPermissionGroupNames(), Feature::StudentManagement->getPermissionGroupNames()))->toBeEmpty();
+
+        setStudentManagementEnabled(false);
+
+        expect(Feature::StudentManagement->getPermissionGroupNames())->toEqualCanonicalizing(['Student', 'Enrollment', 'Program', 'Hold', 'SIS Data Pipeline', 'Record Sync'])
+            ->and(Feature::getDisabledPermissionGroupNames())->toContain(...Feature::StudentManagement->getPermissionGroupNames());
+    });
+
+    it('reports the Prospect Management permission groups as disabled only while Prospect Management is disabled', function (): void {
+        expect(array_intersect(Feature::getDisabledPermissionGroupNames(), Feature::ProspectManagement->getPermissionGroupNames()))->toBeEmpty();
+
+        setProspectManagementEnabled(false);
+
+        expect(Feature::ProspectManagement->getPermissionGroupNames())->toEqualCanonicalizing(['Prospect', 'Organization'])
+            ->and(Feature::getDisabledPermissionGroupNames())->toContain(...Feature::ProspectManagement->getPermissionGroupNames());
     });
 });
 
@@ -59,5 +86,54 @@ describe('importers and exporters', function () {
         setEnterpriseAiEnabled(false);
 
         expect(Feature::getDisabledImporterAndExporterClasses())->toContain(...Feature::EnterpriseAi->getImporterAndExporterClasses());
+    });
+
+    it('reports the student importers and exporters as disabled only while Student Management is disabled', function (): void {
+        expect(array_intersect(Feature::getDisabledImporterAndExporterClasses(), Feature::StudentManagement->getImporterAndExporterClasses()))->toBeEmpty();
+
+        setStudentManagementEnabled(false);
+
+        expect(Feature::StudentManagement->getImporterAndExporterClasses())->toHaveCount(15)
+            ->and(Feature::getDisabledImporterAndExporterClasses())->toContain(...Feature::StudentManagement->getImporterAndExporterClasses());
+    });
+
+    it('reports the prospect importers and exporters as disabled only while Prospect Management is disabled', function (): void {
+        expect(array_intersect(Feature::getDisabledImporterAndExporterClasses(), Feature::ProspectManagement->getImporterAndExporterClasses()))->toBeEmpty();
+
+        setProspectManagementEnabled(false);
+
+        expect(Feature::ProspectManagement->getImporterAndExporterClasses())->toEqualCanonicalizing([
+            ProspectImporter::class,
+            ProspectGroupSubjectImporter::class,
+            ProspectExporter::class,
+            MostRecentProspectsExporter::class,
+            OrganizationImporter::class,
+            OrganizationExporter::class,
+        ])
+            ->and(Feature::getDisabledImporterAndExporterClasses())->toContain(...Feature::ProspectManagement->getImporterAndExporterClasses());
+    });
+});
+
+describe('student management gate', function () {
+    it('is allowed by default', function (): void {
+        expect(Gate::check('feature-student-management'))->toBeTrue();
+    });
+
+    it('follows the stored addon', function (): void {
+        setStudentManagementEnabled(false);
+
+        expect(Gate::check('feature-student-management'))->toBeFalse();
+    });
+});
+
+describe('prospect management gate', function (): void {
+    it('is allowed by default', function (): void {
+        expect(Gate::check('feature-prospect-management'))->toBeTrue();
+    });
+
+    it('follows the stored addon', function (): void {
+        setProspectManagementEnabled(false);
+
+        expect(Gate::check('feature-prospect-management'))->toBeFalse();
     });
 });

@@ -98,7 +98,7 @@ trait CanUploadFiles
 
             try {
                 $result = app(FetchFileParsingResults::class)->execute($file->file_id, $file->mime_type);
-            } catch (FileParsingFailedException $exception) {
+            } catch (FileParsingFailedException) {
                 $this->handleParsingError($file, FileParsingError::Generic);
 
                 continue;

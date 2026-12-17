@@ -39,16 +39,42 @@ use AdvisingApp\Authorization\Models\UserGroup;
 use AdvisingApp\Interaction\Filament\Resources\Interactions\InteractionResource;
 use AdvisingApp\Interaction\Filament\Resources\Interactions\Pages\CreateInteraction;
 use AdvisingApp\Interaction\Models\Interaction;
+use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Filament\Forms\Components\UserSelect;
 use App\Models\Authenticatable;
 use App\Models\User;
+use Filament\Forms\Components\MorphToSelect;
 use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\Config;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Tests\asSuperAdmin;
+use function Tests\setProspectManagementEnabled;
+
+it('only offers students as an interaction relation while Prospect Management is disabled', function (): void {
+    asSuperAdmin();
+
+    $relationTypes = function (): array {
+        $component = Livewire::test(CreateInteraction::class)->assertSuccessful()->instance();
+
+        $select = collect($component->getSchema('form')->getFlatComponents(withHidden: true))
+            ->first(fn (mixed $candidate): bool => $candidate instanceof MorphToSelect);
+
+        assert($select instanceof MorphToSelect);
+
+        return array_keys($select->getTypes());
+    };
+
+    expect($relationTypes())->toContain((new Prospect())->getMorphClass(), (new Student())->getMorphClass());
+
+    setProspectManagementEnabled(false);
+
+    expect($relationTypes())
+        ->toContain((new Student())->getMorphClass())
+        ->not->toContain((new Prospect())->getMorphClass());
+});
 
 test('CreateInteraction is gated with proper access control', function (): void {
     $user = User::factory()->licensed(LicenseType::cases())->create();

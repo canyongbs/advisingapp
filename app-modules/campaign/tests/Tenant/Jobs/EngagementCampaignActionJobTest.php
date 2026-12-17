@@ -51,7 +51,6 @@ use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Contracts\Educatable;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\EmailAttachmentsFeature;
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -349,7 +348,6 @@ it('defaults engagement email_type to transactional when email_type is absent fr
 });
 
 it('sends the journey step attachments with each email, including after the step is deleted', function (): void {
-    EmailAttachmentsFeature::activate();
     Notification::fake();
     Storage::fake('s3');
 
@@ -399,7 +397,6 @@ it('sends the journey step attachments with each email, including after the step
 });
 
 it('sends each email with the journey step attachments the step had when the email was sent', function (): void {
-    EmailAttachmentsFeature::activate();
     Notification::fake();
     Storage::fake('s3');
 
