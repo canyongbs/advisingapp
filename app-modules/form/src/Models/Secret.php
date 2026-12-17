@@ -39,7 +39,7 @@ namespace AdvisingApp\Form\Models;
 use AdvisingApp\Form\Database\Factories\SecretFactory;
 use App\Models\Attributes\NoPermissions;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids as HasUuids;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
