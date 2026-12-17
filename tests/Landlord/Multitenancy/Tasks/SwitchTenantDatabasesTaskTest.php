@@ -38,33 +38,31 @@ use App\Models\Tenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-function logFailedJobInCurrentContext(): string
-{
+$logFailedJobInCurrentContext = function (): string {
     $failedJobId = (string) Str::uuid();
 
     app('queue.failer')->log('sqs', 'default', json_encode(['uuid' => $failedJobId], JSON_THROW_ON_ERROR), new RuntimeException('Failed.'));
 
     return $failedJobId;
-}
+};
 
-function failedJobExistsOn(string $connection, string $failedJobId): bool
-{
+$failedJobExistsOn = function (string $connection, string $failedJobId): bool {
     return DB::connection($connection)->table('failed_jobs')->where('uuid', $failedJobId)->exists();
-}
+};
 
-it('records failed jobs in the failed jobs table of whichever tenant or landlord is current', function (): void {
+it('records failed jobs in the failed jobs table of whichever tenant or landlord is current', function () use ($logFailedJobInCurrentContext, $failedJobExistsOn): void {
     $tenant = Tenant::query()->first();
     $tenantConnection = config('multitenancy.tenant_database_connection_name');
 
-    $landlordFailedJobId = logFailedJobInCurrentContext();
-    $tenantFailedJobId = $tenant->execute(fn (): string => logFailedJobInCurrentContext());
-    $laterLandlordFailedJobId = logFailedJobInCurrentContext();
+    $landlordFailedJobId = $logFailedJobInCurrentContext();
+    $tenantFailedJobId = $tenant->execute(fn (): string => $logFailedJobInCurrentContext());
+    $laterLandlordFailedJobId = $logFailedJobInCurrentContext();
 
     try {
-        expect(failedJobExistsOn('landlord', $landlordFailedJobId))->toBeTrue()
-            ->and(failedJobExistsOn('landlord', $laterLandlordFailedJobId))->toBeTrue()
-            ->and(failedJobExistsOn('landlord', $tenantFailedJobId))->toBeFalse()
-            ->and($tenant->execute(fn (): bool => failedJobExistsOn($tenantConnection, $tenantFailedJobId)))->toBeTrue();
+        expect($failedJobExistsOn('landlord', $landlordFailedJobId))->toBeTrue()
+            ->and($failedJobExistsOn('landlord', $laterLandlordFailedJobId))->toBeTrue()
+            ->and($failedJobExistsOn('landlord', $tenantFailedJobId))->toBeFalse()
+            ->and($tenant->execute(fn (): bool => $failedJobExistsOn($tenantConnection, $tenantFailedJobId)))->toBeTrue();
     } finally {
         $tenant->execute(fn (): bool => app('queue.failer')->forget($tenantFailedJobId));
     }

@@ -48,6 +48,16 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Event;
 
+$jobProcessingWithTimeout = function (?int $timeout): JobProcessing {
+    $job = Mockery::mock(Job::class);
+    $job->allows('payload')->andReturn(['timeout' => $timeout]);
+    $job->allows('getQueue')->andReturn('default');
+
+    assert($job instanceof Job);
+
+    return new JobProcessing('sqs', $job);
+};
+
 beforeEach(function (): void {
     // The other JobProcessing listeners need a full job payload, so only this provider's listener is kept.
     Event::forget(JobProcessing::class);
@@ -64,42 +74,31 @@ afterEach(function (): void {
     app()->forgetInstance(EcsTaskProtector::class);
 });
 
-function jobProcessingWithTimeout(?int $timeout): JobProcessing
-{
-    $job = Mockery::mock(Job::class);
-    $job->allows('payload')->andReturn(['timeout' => $timeout]);
-    $job->allows('getQueue')->andReturn('default');
-
-    assert($job instanceof Job);
-
-    return new JobProcessing('sqs', $job);
-}
-
-it('protects the ECS task while a job with a long timeout runs', function (int $timeout): void {
+it('protects the ECS task while a job with a long timeout runs', function (int $timeout) use ($jobProcessingWithTimeout): void {
     $protector = Mockery::mock(EcsTaskProtector::class);
     $protector->shouldReceive('protectForJobTimeout')->once()->with($timeout);
     app()->instance(EcsTaskProtector::class, $protector);
 
-    event(jobProcessingWithTimeout($timeout));
+    event($jobProcessingWithTimeout($timeout));
 })->with([
     'at the threshold' => 100,
     'above the threshold' => 1140,
 ]);
 
-it('protects the ECS task for a job without its own timeout using the worker timeout for its queue', function (): void {
+it('protects the ECS task for a job without its own timeout using the worker timeout for its queue', function () use ($jobProcessingWithTimeout): void {
     $protector = Mockery::mock(EcsTaskProtector::class);
     $protector->shouldReceive('protectForJobTimeout')->once()->with(600);
     app()->instance(EcsTaskProtector::class, $protector);
 
-    event(jobProcessingWithTimeout(null));
+    event($jobProcessingWithTimeout(null));
 });
 
-it('does not protect the ECS task for a short job timeout', function (): void {
+it('does not protect the ECS task for a short job timeout', function () use ($jobProcessingWithTimeout): void {
     $protector = Mockery::mock(EcsTaskProtector::class);
     $protector->shouldNotReceive('protectForJobTimeout');
     app()->instance(EcsTaskProtector::class, $protector);
 
-    event(jobProcessingWithTimeout(99));
+    event($jobProcessingWithTimeout(99));
 });
 
 it('does not protect the ECS task for a job run in-process rather than by a queue worker', function (?int $timeout): void {

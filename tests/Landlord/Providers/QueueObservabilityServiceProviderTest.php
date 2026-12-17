@@ -48,17 +48,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 
-function bootQueueObservabilityServiceProvider(): void
-{
+$bootQueueObservabilityServiceProvider = function (): void {
     $provider = app()->getProvider(QueueObservabilityServiceProvider::class);
 
     assert($provider instanceof QueueObservabilityServiceProvider);
 
     $provider->boot();
-}
+};
 
-function dispatchWorkerCountEvents(): void
-{
+$dispatchWorkerCountEvents = function (): void {
     event(new ScalingDecisionMade(new ScalingDecision(
         connection: 'sqs',
         queue: 'host-share',
@@ -73,25 +71,23 @@ function dispatchWorkerCountEvents(): void
         summary: ['workloads' => [['name' => 'cluster-wide', 'current_workers' => 8]]],
         publishedAt: now()->getTimestamp() * 1000,
     ));
-}
+};
 
-function requestFrom(?User $user): Request
-{
+$requestFrom = function (?User $user): Request {
     $request = Request::create('/');
     $request->setUserResolver(fn (): ?User => $user);
 
     return $request;
-}
+};
 
-function userWithSuperAdmin(bool $isSuperAdmin): User
-{
+$userWithSuperAdmin = function (bool $isSuperAdmin): User {
     $user = Mockery::mock(User::class);
     $user->shouldReceive('isSuperAdmin')->andReturn($isSuperAdmin);
 
     assert($user instanceof User);
 
     return $user;
-}
+};
 
 it('records the current tenant on monitored jobs', function (): void {
     $tenant = Tenant::query()->first();
@@ -109,7 +105,7 @@ it('records no tenant on jobs monitored outside a tenant context', function (): 
     expect($jobMonitor->refresh()->getAttribute('tenant_id'))->toBeNull();
 });
 
-describe('worker count sampling', function (): void {
+describe('worker count sampling', function () use ($bootQueueObservabilityServiceProvider, $dispatchWorkerCountEvents): void {
     beforeEach(function (): void {
         config(['cache.stores.landlord' => ['driver' => 'array']]);
         Cache::purge('landlord');
@@ -118,32 +114,32 @@ describe('worker count sampling', function (): void {
         Event::forget(ClusterSummaryPublished::class);
     });
 
-    it('samples the cluster-wide count from the cluster summary in cluster mode', function (): void {
+    it('samples the cluster-wide count from the cluster summary in cluster mode', function () use ($bootQueueObservabilityServiceProvider, $dispatchWorkerCountEvents): void {
         config(['queue-autoscale.cluster.enabled' => true]);
 
-        bootQueueObservabilityServiceProvider();
-        dispatchWorkerCountEvents();
+        $bootQueueObservabilityServiceProvider();
+        $dispatchWorkerCountEvents();
 
         expect(app(WorkerCountHistory::class)->queues())->toBe(['cluster-wide']);
     });
 
-    it('samples scaling decisions in single-host mode', function (): void {
+    it('samples scaling decisions in single-host mode', function () use ($bootQueueObservabilityServiceProvider, $dispatchWorkerCountEvents): void {
         config(['queue-autoscale.cluster.enabled' => false]);
 
-        bootQueueObservabilityServiceProvider();
-        dispatchWorkerCountEvents();
+        $bootQueueObservabilityServiceProvider();
+        $dispatchWorkerCountEvents();
 
         expect(app(WorkerCountHistory::class)->queues())->toBe(['host-share']);
     });
 });
 
-it('only lets super admins through the queue package endpoints', function (Closure $user, bool $allowed): void {
-    $request = requestFrom($user());
+it('only lets super admins through the queue package endpoints', function (Closure $user, bool $allowed) use ($requestFrom): void {
+    $request = $requestFrom($user());
 
     expect(LaravelQueueMonitor::check($request))->toBe($allowed)
         ->and(app(LaravelQueueMetrics::class)->check($request))->toBe($allowed);
 })->with([
-    'a super admin' => [fn (): User => userWithSuperAdmin(true), true],
-    'any other user' => [fn (): User => userWithSuperAdmin(false), false],
+    'a super admin' => [fn (): User => $userWithSuperAdmin(true), true],
+    'any other user' => [fn (): User => $userWithSuperAdmin(false), false],
     'a guest' => [fn (): ?User => null, false],
 ]);
