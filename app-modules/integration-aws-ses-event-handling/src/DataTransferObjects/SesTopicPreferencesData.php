@@ -43,6 +43,10 @@ use Spatie\LaravelData\Optional;
 
 class SesTopicPreferencesData extends Data
 {
+    /**
+     * @param DataCollection<int, SesTopicSubscriptionStatusData> $topicSubscriptionStatus
+     * @param DataCollection<int, SesTopicSubscriptionStatusData>|Optional $topicDefaultSubscriptionStatus
+     */
     public function __construct(
         public string $unsubscribeAll,
         #[DataCollectionOf(SesTopicSubscriptionStatusData::class)]

@@ -42,9 +42,11 @@ use Spatie\LaravelData\DataCollection;
 
 class ResourceHubSearchData extends Data
 {
+    /** @var DataCollection<int, ResourceHubArticleData> */
     #[DataCollectionOf(ResourceHubArticleData::class)]
     public DataCollection $articles;
 
+    /** @var DataCollection<int, ResourceHubCategoryData> */
     #[DataCollectionOf(ResourceHubCategoryData::class)]
     public DataCollection $categories;
 }

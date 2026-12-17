@@ -57,6 +57,9 @@ class ProspectPhoneNumberFactory extends Factory
         ];
     }
 
+    /**
+     * @return Factory<ProspectPhoneNumber>
+     */
     public function canNotReceiveSms(): Factory
     {
         return $this->afterCreating(function (ProspectPhoneNumber $phoneNumber): void {
@@ -64,6 +67,9 @@ class ProspectPhoneNumberFactory extends Factory
         });
     }
 
+    /**
+     * @return Factory<ProspectPhoneNumber>
+     */
     public function canReceiveSms(): Factory
     {
         return $this->afterCreating(function (ProspectPhoneNumber $phoneNumber): void {
@@ -71,6 +77,9 @@ class ProspectPhoneNumberFactory extends Factory
         });
     }
 
+    /**
+     * @return Factory<ProspectPhoneNumber>
+     */
     public function withExtension(): Factory
     {
         return $this->state(fn (): array => ['ext' => $this->faker->randomNumber()]);

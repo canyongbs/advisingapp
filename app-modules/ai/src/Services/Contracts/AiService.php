@@ -38,6 +38,7 @@ namespace AdvisingApp\Ai\Services\Contracts;
 
 use AdvisingApp\Ai\Enums\AiReasoningEffort;
 use AdvisingApp\Ai\Models\AiMessage;
+use AdvisingApp\Ai\Models\AiMessageFile;
 use AdvisingApp\Ai\Models\Contracts\AiFile;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -80,6 +81,8 @@ interface AiService
      *
      * The method should return a new unsaved `AiMessage` model with the content
      * from the AI service set only, the other attributes will be set later.
+     *
+     * @param array<AiMessageFile> $files
      */
     public function sendMessage(AiMessage $message, array $files, bool $hasImageGeneration = false): Closure;
 
@@ -91,6 +94,8 @@ interface AiService
      *
      * The method should return a new unsaved `AiMessage` model with the content
      * from the AI service set only, the other attributes will be set later.
+     *
+     * @param array<AiMessageFile> $files
      */
     public function retryMessage(AiMessage $message, array $files, bool $hasImageGeneration = false): Closure;
 

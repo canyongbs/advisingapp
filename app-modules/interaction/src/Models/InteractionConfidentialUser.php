@@ -40,6 +40,7 @@ use AdvisingApp\Interaction\Database\Factories\InteractionConfidentialUserFactor
 use App\Models\User;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids as HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
 /**
@@ -52,12 +53,18 @@ class InteractionConfidentialUser extends Pivot
 
     use HasUuids;
 
-    public function interaction()
+    /**
+     * @return BelongsTo<Interaction, $this>
+     */
+    public function interaction(): BelongsTo
     {
         return $this->belongsTo(Interaction::class);
     }
 
-    public function user()
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

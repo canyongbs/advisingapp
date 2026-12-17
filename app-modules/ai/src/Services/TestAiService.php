@@ -38,6 +38,7 @@ namespace AdvisingApp\Ai\Services;
 
 use AdvisingApp\Ai\Enums\AiReasoningEffort;
 use AdvisingApp\Ai\Models\AiMessage;
+use AdvisingApp\Ai\Models\AiMessageFile;
 use AdvisingApp\Ai\Models\Contracts\AiFile;
 use AdvisingApp\Ai\Services\Contracts\AiService;
 use AdvisingApp\Ai\Support\StreamingChunks\Finish;
@@ -88,6 +89,9 @@ class TestAiService implements AiService
         throw new Exception('Plain text streaming is not supported by this service.');
     }
 
+    /**
+     * @param array<AiMessageFile> $files
+     */
     public function sendMessage(AiMessage $message, array $files, bool $hasImageGeneration = false): Closure
     {
         $message->context = fake()->paragraph();
@@ -111,6 +115,9 @@ class TestAiService implements AiService
         };
     }
 
+    /**
+     * @param array<AiMessageFile> $files
+     */
     public function retryMessage(AiMessage $message, array $files, bool $hasImageGeneration = false): Closure
     {
         return $this->sendMessage($message, $files);
