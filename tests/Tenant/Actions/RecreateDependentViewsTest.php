@@ -85,7 +85,7 @@ it('leaves the table and its views as they were when the callback fails', functi
 });
 
 it('ignores tables that do not exist', function (): void {
-    app(RecreateDependentViews::class)(['recreate_views_missing'], fn () => null);
+    app(RecreateDependentViews::class)(['recreate_views_missing'], fn (): null => null);
 
     expect(DB::table('recreate_views_nested')->pluck('id')->all())->toBe([10]);
 });

@@ -76,7 +76,7 @@ it('does not count archived students in the reported student records', function 
     expect($utilizationMetrics()['student_records'])->toBe(3);
 
     $archived = Student::factory()->count(2)->create();
-    $archived->each(fn (Student $student) => $student->archive());
+    $archived->each(fn (Student $student): bool => $student->archive());
 
     expect(Student::query()->count())->toBe(5)
         ->and($utilizationMetrics()['student_records'])->toBe(3);
@@ -116,7 +116,7 @@ it('does not count alerts belonging to archived students', function () use ($uti
 
     expect($utilizationMetrics()['alerts_by_alert_type'][AlertPreset::AdultLearner->value])->toBe(5);
 
-    $archived->each(fn (Student $student) => $student->archive());
+    $archived->each(fn (Student $student): bool => $student->archive());
 
     expect($utilizationMetrics()['alerts_by_alert_type'][AlertPreset::AdultLearner->value])->toBe(3);
 });

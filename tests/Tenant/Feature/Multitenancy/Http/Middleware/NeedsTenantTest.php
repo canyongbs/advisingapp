@@ -51,14 +51,14 @@ beforeEach(function (): void {
 });
 
 it('returns a 404 without a tenant', function (): void {
-    (new NeedsTenant())->handle(Request::create('/needs-tenant-test-route'), fn () => new Response());
+    (new NeedsTenant())->handle(Request::create('/needs-tenant-test-route'), fn (): Response => new Response());
 })->throws(NotFoundHttpException::class);
 
 it('continues with a tenant', function (): void {
     Tenant::first()->makeCurrent();
 
     /** @var Response $response */
-    $response = (new NeedsTenant())->handle(Request::create('/needs-tenant-test-route'), fn () => new Response());
+    $response = (new NeedsTenant())->handle(Request::create('/needs-tenant-test-route'), fn (): Response => new Response());
 
     assertTrue($response->isOk());
 });

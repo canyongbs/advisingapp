@@ -52,7 +52,7 @@ it('does not count archived students', function () {
     expect(totalStudentsStat())->toBe('3');
 
     $archived = Student::factory()->count(2)->create();
-    $archived->each(fn (Student $student) => $student->archive());
+    $archived->each(fn (Student $student): bool => $student->archive());
 
     // The archived students still exist, they are just not counted.
     expect(Student::query()->count())->toBe(5)
