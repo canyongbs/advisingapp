@@ -75,23 +75,30 @@ it('does not list deleted user groups', function (): void {
         ->assertCanNotSeeTableRecords([$deletedUserGroup]);
 });
 
-it('can sort by column', function (string $column): void {
+it('can sort by column', function (string $column, string $direction, array $expectedOrder): void {
     asSuperAdmin();
 
-    $userGroups = UserGroup::factory()->count(3)->create();
+    $userGroups = collect([
+        UserGroup::factory()->create(['name' => 'Group A']),
+        UserGroup::factory()->create(['name' => 'Group B']),
+        UserGroup::factory()->create(['name' => 'Group C']),
+    ]);
 
     $userGroups->each(function (UserGroup $userGroup, int $index): void {
         $userGroup->users()->attach(User::factory()->count($index)->create());
     });
 
+    $expectedUserGroups = collect($expectedOrder)
+        ->map(fn (int $index): UserGroup => $userGroups[$index]);
+
     Livewire::test(ListUserGroups::class)
-        ->sortTable($column)
-        ->assertCanSeeTableRecords($userGroups->sortBy(fn (UserGroup $userGroup) => data_get($userGroup->loadCount('users'), $column)), inOrder: true)
-        ->sortTable($column, 'desc')
-        ->assertCanSeeTableRecords($userGroups->sortByDesc(fn (UserGroup $userGroup) => data_get($userGroup->loadCount('users'), $column)), inOrder: true);
+        ->sortTable($column, $direction)
+        ->assertCanSeeTableRecords($expectedUserGroups, inOrder: true);
 })->with([
-    'name',
-    'users_count',
+    'name ascending' => ['name', 'asc', [0, 1, 2]],
+    'name descending' => ['name', 'desc', [2, 1, 0]],
+    'member count ascending' => ['users_count', 'asc', [0, 1, 2]],
+    'member count descending' => ['users_count', 'desc', [2, 1, 0]],
 ]);
 
 it('can search by column', function (): void {
