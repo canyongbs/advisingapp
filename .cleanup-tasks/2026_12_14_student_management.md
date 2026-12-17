@@ -1,7 +1,7 @@
 ---
 title: Student Management
 created: 2026-12-11
-ready: false
+ready: true
 ---
 
 ## Feature Flags
@@ -12,7 +12,6 @@ ready: false
 
 ## Additional Cleanup
 
-- Do not action this task until OLYMPUS-1735 and OLYMPUS-1736 have both merged and the `studentManagement` addon is sent for every tenant.
 - Search for `TODO: Cleanup Task (student-management)` and follow the instructions at each site.
 
 <!--
