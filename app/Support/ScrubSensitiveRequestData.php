@@ -55,6 +55,12 @@ class ScrubSensitiveRequestData
 
         $path = parse_url($url, PHP_URL_PATH);
 
+        if (! is_string($path)) {
+            return $event;
+        }
+
+        $path = rtrim(rawurldecode($path), '/');
+
         if ($path === self::SECRET_REVEAL_PATH) {
             return null;
         }
