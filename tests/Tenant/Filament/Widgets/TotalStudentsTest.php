@@ -39,22 +39,21 @@ use App\Filament\Widgets\TotalStudents;
 
 use function Tests\asSuperAdmin;
 
-function totalStudentsStat(): string
-{
+$totalStudentsStat = function (): string {
     return (string) (new TotalStudents())->getStats()[0]->getValue();
-}
+};
 
-it('does not count archived students', function () {
+it('does not count archived students', function () use ($totalStudentsStat): void {
     asSuperAdmin();
 
     Student::factory()->count(3)->create();
 
-    expect(totalStudentsStat())->toBe('3');
+    expect($totalStudentsStat())->toBe('3');
 
     $archived = Student::factory()->count(2)->create();
     $archived->each(fn (Student $student): bool => $student->archive());
 
     // The archived students still exist, they are just not counted.
     expect(Student::query()->count())->toBe(5)
-        ->and(totalStudentsStat())->toBe('3');
+        ->and($totalStudentsStat())->toBe('3');
 });

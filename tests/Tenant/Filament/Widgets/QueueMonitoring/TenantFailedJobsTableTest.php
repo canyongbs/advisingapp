@@ -45,8 +45,7 @@ use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
 
-function tenantFailedJobOn(?string $connection = null, ?CarbonInterface $failedAt = null): FailedJob
-{
+$tenantFailedJobOn = function (?string $connection = null, ?CarbonInterface $failedAt = null): FailedJob {
     return FailedJob::on($connection)->forceCreate([
         'uuid' => (string) Str::uuid(),
         'connection' => 'sqs',
@@ -55,13 +54,13 @@ function tenantFailedJobOn(?string $connection = null, ?CarbonInterface $failedA
         'exception' => "RuntimeException: Failed.\n#0 stack trace",
         'failed_at' => $failedAt ?? now(),
     ]);
-}
+};
 
-it("lists only the current tenant's failed jobs under the tenant's name", function () {
+it("lists only the current tenant's failed jobs under the tenant's name", function () use ($tenantFailedJobOn): void {
     asSuperAdmin();
 
-    $tenantFailedJob = tenantFailedJobOn();
-    $landlordFailedJob = tenantFailedJobOn('landlord');
+    $tenantFailedJob = $tenantFailedJobOn();
+    $landlordFailedJob = $tenantFailedJobOn('landlord');
 
     $component = Livewire::test(TenantFailedJobsTable::class)
         ->assertCanSeeTableRecords([$tenantFailedJob])
@@ -73,20 +72,20 @@ it("lists only the current tenant's failed jobs under the tenant's name", functi
         ->and(FailedJob::on('landlord')->whereKey($landlordFailedJob->getKey())->exists())->toBeTrue();
 });
 
-it('lists the most recently recorded failed jobs first by default', function () {
+it('lists the most recently recorded failed jobs first by default', function () use ($tenantFailedJobOn): void {
     asSuperAdmin();
 
-    $firstRecordedFailedJob = tenantFailedJobOn(failedAt: now());
-    $lastRecordedFailedJob = tenantFailedJobOn(failedAt: now()->subHour());
+    $firstRecordedFailedJob = $tenantFailedJobOn(failedAt: now());
+    $lastRecordedFailedJob = $tenantFailedJobOn(failedAt: now()->subHour());
 
     Livewire::test(TenantFailedJobsTable::class)
         ->assertCanSeeTableRecords([$lastRecordedFailedJob, $firstRecordedFailedJob], inOrder: true);
 });
 
-it("retries a failed job in the current tenant's context", function () {
+it("retries a failed job in the current tenant's context", function () use ($tenantFailedJobOn): void {
     asSuperAdmin();
 
-    $failedJob = tenantFailedJobOn();
+    $failedJob = $tenantFailedJobOn();
 
     $retryFailedJobs = Mockery::mock(RetryFailedJobs::class);
     $retryFailedJobs->shouldReceive('__invoke')
@@ -99,10 +98,10 @@ it("retries a failed job in the current tenant's context", function () {
         ->assertNotified('Job queued for retry.');
 });
 
-it('retries the selected failed jobs together', function () {
+it('retries the selected failed jobs together', function () use ($tenantFailedJobOn): void {
     asSuperAdmin();
 
-    $failedJobs = collect([tenantFailedJobOn(), tenantFailedJobOn()]);
+    $failedJobs = collect([$tenantFailedJobOn(), $tenantFailedJobOn()]);
 
     $retryFailedJobs = Mockery::mock(RetryFailedJobs::class);
     $retryFailedJobs->shouldReceive('__invoke')
@@ -117,10 +116,10 @@ it('retries the selected failed jobs together', function () {
         ->assertNotified('2 jobs queued for retry.');
 });
 
-it("forgets a failed job from the current tenant's failed jobs", function () {
+it("forgets a failed job from the current tenant's failed jobs", function () use ($tenantFailedJobOn): void {
     asSuperAdmin();
 
-    $failedJob = tenantFailedJobOn();
+    $failedJob = $tenantFailedJobOn();
 
     expect(FailedJob::query()->whereKey($failedJob->getKey())->exists())->toBeTrue();
 
@@ -131,10 +130,10 @@ it("forgets a failed job from the current tenant's failed jobs", function () {
     expect(FailedJob::query()->whereKey($failedJob->getKey())->exists())->toBeFalse();
 });
 
-it('shows the full exception in the failed job details', function () {
+it('shows the full exception in the failed job details', function () use ($tenantFailedJobOn): void {
     asSuperAdmin();
 
-    $failedJob = tenantFailedJobOn();
+    $failedJob = $tenantFailedJobOn();
 
     Livewire::test(TenantFailedJobsTable::class)
         ->mountAction(TestAction::make('details')->table($failedJob))
