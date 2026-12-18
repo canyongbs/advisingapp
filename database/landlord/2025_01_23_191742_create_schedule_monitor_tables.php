@@ -44,8 +44,8 @@ class CreateScheduleMonitorTables extends Migration
 {
     public function up(): void
     {
-        DB::transaction(function () {
-            Schema::create('monitored_scheduled_tasks', function (Blueprint $table) {
+        DB::transaction(function (): void {
+            Schema::create('monitored_scheduled_tasks', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->string('name');
@@ -66,7 +66,7 @@ class CreateScheduleMonitorTables extends Migration
                 $table->timestamps();
             });
 
-            Schema::create('monitored_scheduled_task_log_items', function (Blueprint $table) {
+            Schema::create('monitored_scheduled_task_log_items', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->uuid('monitored_scheduled_task_id');

@@ -46,7 +46,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::create('change_request_types', function (Blueprint $table) {
+        Schema::create('change_request_types', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name');
             $table->integer('number_of_required_approvals');

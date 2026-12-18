@@ -42,7 +42,7 @@ use Illuminate\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::create('notification_settings_pivot', function (Blueprint $table) {
+        Schema::create('notification_settings_pivot', function (Blueprint $table): void {
             $table->uuid('id')->primary();
 
             $table->foreignUuid('notification_setting_id')->constrained('notification_settings');

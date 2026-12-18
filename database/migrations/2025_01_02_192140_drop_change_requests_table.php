@@ -46,7 +46,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::create('change_requests', function (Blueprint $table) {
+        Schema::create('change_requests', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('created_by')->nullable()->constrained('users');
             $table->foreignUuid('change_request_type_id')->constrained('change_request_types');

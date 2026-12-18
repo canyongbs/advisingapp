@@ -46,8 +46,8 @@ return new class () extends Migration {
      */
     public function up(): void
     {
-        DB::transaction(function () {
-            Schema::table('tenants', function (Blueprint $table) {
+        DB::transaction(function (): void {
+            Schema::table('tenants', function (Blueprint $table): void {
                 $table->dropUnique('tenants_domain_unique');
 
                 $table->uniqueIndex('domain', 'tenants_domain_unique')->where(fn (Builder $condition) => $condition->whereNull('deleted_at'));
@@ -60,8 +60,8 @@ return new class () extends Migration {
      */
     public function down(): void
     {
-        DB::transaction(function () {
-            Schema::table('tenants', function (Blueprint $table) {
+        DB::transaction(function (): void {
+            Schema::table('tenants', function (Blueprint $table): void {
                 $table->dropIndex('tenants_domain_unique');
                 $table->unique('domain');
             });

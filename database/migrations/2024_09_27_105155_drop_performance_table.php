@@ -46,7 +46,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::create('performance', function (Blueprint $table) {
+        Schema::create('performance', function (Blueprint $table): void {
             $table->string('sisid');
             $table->string('acad_career');
             $table->string('division');

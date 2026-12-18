@@ -81,7 +81,7 @@ return new class () extends SettingsMigration {
 
     public function up(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             collect($this->guards)
                 ->each(fn (string $guard) => $this->deletePermissions(array_keys($this->permissions), $guard));
 
@@ -131,9 +131,9 @@ return new class () extends SettingsMigration {
 
     public function down(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             collect($this->guards)
-                ->each(function (string $guard) {
+                ->each(function (string $guard): void {
                     $permissions = Arr::except($this->permissions, keys: DB::table('permissions')
                         ->where('guard_name', $guard)
                         ->pluck('name')
@@ -148,7 +148,7 @@ return new class () extends SettingsMigration {
 
             $this->migrator->add('portal.resource_hub_portal_case_management', false);
 
-            Schema::create('case_types', function (Blueprint $table) {
+            Schema::create('case_types', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->string('name');
@@ -194,7 +194,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('case_forms', function (Blueprint $table) {
+            Schema::create('case_forms', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->foreignUuid('case_type_id')->nullable()->constrained('case_types');
@@ -215,7 +215,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('case_form_steps', function (Blueprint $table) {
+            Schema::create('case_form_steps', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->text('label');
@@ -228,7 +228,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('case_form_fields', function (Blueprint $table) {
+            Schema::create('case_form_fields', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->text('label');
@@ -244,7 +244,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('slas', function (Blueprint $table) {
+            Schema::create('slas', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->string('name');
@@ -257,7 +257,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('case_form_authentications', function (Blueprint $table) {
+            Schema::create('case_form_authentications', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->string('author_id')->nullable();
@@ -270,7 +270,7 @@ return new class () extends SettingsMigration {
                 $table->index(['author_type', 'author_id']);
             });
 
-            Schema::create('case_priorities', function (Blueprint $table) {
+            Schema::create('case_priorities', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->string('name');
@@ -282,7 +282,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('case_form_submissions', function (Blueprint $table) {
+            Schema::create('case_form_submissions', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->foreignUuid('case_form_id')->constrained('case_forms')->cascadeOnDelete();
@@ -301,7 +301,7 @@ return new class () extends SettingsMigration {
                 $table->index(['author_type', 'author_id']);
             });
 
-            Schema::create('case_form_field_submission', function (Blueprint $table) {
+            Schema::create('case_form_field_submission', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->longText('response');
@@ -311,7 +311,7 @@ return new class () extends SettingsMigration {
                 $table->timestamps();
             });
 
-            Schema::create('case_statuses', function (Blueprint $table) {
+            Schema::create('case_statuses', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->string('classification');
@@ -322,7 +322,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('cases', function (Blueprint $table) {
+            Schema::create('cases', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->string('case_number')->unique();
@@ -342,7 +342,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('case_updates', function (Blueprint $table) {
+            Schema::create('case_updates', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->foreignUuid('case_model_id')->nullable()->constrained('cases');
@@ -354,7 +354,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('case_assignments', function (Blueprint $table) {
+            Schema::create('case_assignments', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->foreignUuid('case_model_id')->constrained('cases');
@@ -367,7 +367,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('case_histories', function (Blueprint $table) {
+            Schema::create('case_histories', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->foreignUuid('case_model_id')->constrained('cases');
@@ -380,7 +380,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('case_feedback', function (Blueprint $table) {
+            Schema::create('case_feedback', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('case_id')->constrained()->cascadeOnDelete();
                 $table->string('assignee_type');
@@ -391,21 +391,21 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('case_type_managers', function (Blueprint $table) {
+            Schema::create('case_type_managers', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('case_type_id')->constrained('case_types')->cascadeOnDelete();
                 $table->foreignUuid('team_id')->constrained('teams')->cascadeOnDelete();
                 $table->timestamps();
             });
 
-            Schema::create('case_type_auditors', function (Blueprint $table) {
+            Schema::create('case_type_auditors', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('case_type_id')->constrained('case_types')->cascadeOnDelete();
                 $table->foreignUuid('team_id')->constrained('teams')->cascadeOnDelete();
                 $table->timestamps();
             });
 
-            Schema::create('case_type_email_templates', function (Blueprint $table) {
+            Schema::create('case_type_email_templates', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('case_type_id')->constrained('case_types');
                 $table->string('type');
@@ -417,7 +417,7 @@ return new class () extends SettingsMigration {
                 $table->unique(['case_type_id', 'type', 'role']);
             });
 
-            Schema::create('workflow_case_details', function (Blueprint $table) {
+            Schema::create('workflow_case_details', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->foreignUuid('division_id')->constrained('divisions');

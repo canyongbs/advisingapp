@@ -41,7 +41,7 @@ use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::create('research_request_parsed_links', function (Blueprint $table) {
+        Schema::create('research_request_parsed_links', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('research_request_id')->constrained()->cascadeOnDelete();
             $table->longText('results');

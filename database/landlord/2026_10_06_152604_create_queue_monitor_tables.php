@@ -47,8 +47,8 @@ use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        DB::transaction(function () {
-            Schema::create('queue_monitor_jobs', function (Blueprint $table) {
+        DB::transaction(function (): void {
+            Schema::create('queue_monitor_jobs', function (Blueprint $table): void {
                 $table->id();
 
                 $table->string('uuid', 36)->index();
@@ -112,7 +112,7 @@ return new class () extends Migration {
                 $table->index('retried_from_id')->where('retried_from_id is not null');
             });
 
-            Schema::create('queue_monitor_tags', function (Blueprint $table) {
+            Schema::create('queue_monitor_tags', function (Blueprint $table): void {
                 $table->id();
                 $table->unsignedBigInteger('job_id');
                 $table->string('tag')->index();
@@ -126,7 +126,7 @@ return new class () extends Migration {
                 $table->timestamps();
             });
 
-            Schema::create('queue_monitor_scaling_events', function (Blueprint $table) {
+            Schema::create('queue_monitor_scaling_events', function (Blueprint $table): void {
                 $table->id();
                 $table->string('connection');
                 $table->string('queue');
@@ -149,7 +149,7 @@ return new class () extends Migration {
                 $table->index(['action', 'created_at']);
             });
 
-            Schema::create('queue_monitor_cluster_events', function (Blueprint $table) {
+            Schema::create('queue_monitor_cluster_events', function (Blueprint $table): void {
                 $table->id();
                 $table->string('cluster_id');
                 $table->string('manager_id')->nullable();
@@ -176,7 +176,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             Schema::dropIfExists('queue_monitor_cluster_events');
             Schema::dropIfExists('queue_monitor_scaling_events');
             Schema::dropIfExists('queue_monitor_tags');

@@ -42,7 +42,7 @@ use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             Schema::dropIfExists('notification_settings_pivot');
             Schema::dropIfExists('notification_settings');
         });
@@ -50,8 +50,8 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        DB::transaction(function () {
-            Schema::create('notification_settings', function (Blueprint $table) {
+        DB::transaction(function (): void {
+            Schema::create('notification_settings', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->string('name');
@@ -63,7 +63,7 @@ return new class () extends Migration {
                 $table->softDeletes();
             });
 
-            Schema::create('notification_settings_pivot', function (Blueprint $table) {
+            Schema::create('notification_settings_pivot', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
 
                 $table->foreignUuid('notification_setting_id')->constrained('notification_settings');

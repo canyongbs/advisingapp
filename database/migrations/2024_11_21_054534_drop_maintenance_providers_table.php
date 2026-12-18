@@ -46,7 +46,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::create('maintenance_providers', function (Blueprint $table) {
+        Schema::create('maintenance_providers', function (Blueprint $table): void {
             $table->uuid('id')->primary();
 
             $table->string('name');
