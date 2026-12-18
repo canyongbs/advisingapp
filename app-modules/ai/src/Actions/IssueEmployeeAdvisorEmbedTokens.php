@@ -36,6 +36,8 @@
 
 namespace AdvisingApp\Ai\Actions;
 
+use AdvisingApp\Ai\Models\AiAssistant;
+use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
 use AdvisingApp\Authorization\Enums\TokenAbility;
 use App\Models\User;
 use Laravel\Sanctum\NewAccessToken;
@@ -47,13 +49,17 @@ class IssueEmployeeAdvisorEmbedTokens
     public const REFRESH_TOKEN_NAME = 'employee_advisor_refresh_token';
 
     /**
+     * Both tokens are only accepted by the embed of the advisor they were issued for.
+     *
      * @return array{access_token: NewAccessToken, refresh_token: NewAccessToken}
      */
-    public function __invoke(User $user): array
+    public function __invoke(User $user, AiAssistant $advisor): array
     {
+        $advisorAbility = EmployeeAdvisorTokenAbility::forAdvisor($advisor);
+
         return [
-            'access_token' => $user->createToken(self::ACCESS_TOKEN_NAME, [TokenAbility::AccessEmployeeAdvisorApi], now()->addMinutes(15)),
-            'refresh_token' => $user->createToken(self::REFRESH_TOKEN_NAME, [TokenAbility::IssueEmployeeAdvisorAccessToken], now()->addDays(3)),
+            'access_token' => $user->createToken(self::ACCESS_TOKEN_NAME, [TokenAbility::AccessEmployeeAdvisorApi, $advisorAbility], now()->addMinutes(15)),
+            'refresh_token' => $user->createToken(self::REFRESH_TOKEN_NAME, [TokenAbility::IssueEmployeeAdvisorAccessToken, $advisorAbility], now()->addDays(3)),
         ];
     }
 }

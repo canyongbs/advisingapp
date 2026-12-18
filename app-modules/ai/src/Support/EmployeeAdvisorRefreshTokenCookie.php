@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\Ai\Support;
 
+use AdvisingApp\Ai\Models\AiAssistant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use Laravel\Sanctum\NewAccessToken;
@@ -45,16 +46,29 @@ class EmployeeAdvisorRefreshTokenCookie
 {
     public const NAME = 'advising_app_employee_advisor_refresh_token';
 
-    public static function make(NewAccessToken $refreshToken): SymfonyCookie
+    /**
+     * The cookie is only sent to the embed endpoints of the advisor it was issued for, so that
+     * several advisors embedded on the same website each keep their own sign-in.
+     */
+    public static function make(NewAccessToken $refreshToken, AiAssistant $advisor): SymfonyCookie
     {
         return Cookie::make(
             name: self::NAME,
             value: $refreshToken->plainTextToken,
             minutes: 60 * 24 * 3,
+            path: self::path($advisor),
             secure: true,
             httpOnly: true,
             sameSite: 'none',
         );
+    }
+
+    /**
+     * The path that every embed endpoint of the advisor is under.
+     */
+    public static function path(AiAssistant $advisor): string
+    {
+        return dirname((string) parse_url(route('widgets.ai.employee-advisors.api.entry', ['advisor' => $advisor]), PHP_URL_PATH));
     }
 
     /**

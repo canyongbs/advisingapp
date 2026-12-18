@@ -41,11 +41,14 @@ use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\EmployeeAdvisorRefreshFailedE
 use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenAbilityMissingException;
 use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenAlreadyUsedException;
 use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenExpiredException;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenIssuedForAnotherAdvisorException;
 use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenNotFoundException;
 use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenNotOwnedByUserException;
 use AdvisingApp\Ai\Models\AiAssistant;
+use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
 use AdvisingApp\Authorization\Enums\TokenAbility;
 use App\Models\User;
+use App\Support\PersonalAccessTokenFinder;
 use Laravel\Sanctum\NewAccessToken;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -66,7 +69,7 @@ class RefreshEmployeeAdvisorEmbedTokens
      */
     public function __invoke(string $refreshTokenValue, AiAssistant $advisor): array
     {
-        $refreshToken = PersonalAccessToken::findToken($refreshTokenValue);
+        $refreshToken = PersonalAccessTokenFinder::find($refreshTokenValue);
 
         if (! $refreshToken) {
             throw new RefreshTokenNotFoundException();
@@ -74,6 +77,10 @@ class RefreshEmployeeAdvisorEmbedTokens
 
         if (! $refreshToken->can(TokenAbility::IssueEmployeeAdvisorAccessToken->value)) {
             throw new RefreshTokenAbilityMissingException();
+        }
+
+        if (! $refreshToken->can(EmployeeAdvisorTokenAbility::forAdvisor($advisor))) {
+            throw new RefreshTokenIssuedForAnotherAdvisorException();
         }
 
         if ($refreshToken->expires_at?->isPast()) {
@@ -106,6 +113,6 @@ class RefreshEmployeeAdvisorEmbedTokens
             throw new RefreshTokenAlreadyUsedException();
         }
 
-        return ($this->issueEmployeeAdvisorEmbedTokens)($user);
+        return ($this->issueEmployeeAdvisorEmbedTokens)($user, $advisor);
     }
 }

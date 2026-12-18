@@ -36,6 +36,7 @@
 
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
+use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Authorization\Enums\TokenAbility;
 use App\Features\EmployeeAdvisorEmbedFeature;
@@ -74,12 +75,16 @@ it('issues tokens and sends the access token to the embedding page', function ()
         ->assertCookie(EmployeeAdvisorRefreshTokenCookie::NAME);
 
     $accessToken = PersonalAccessToken::findToken($response->viewData('accessToken'));
-    $refreshToken = PersonalAccessToken::findToken($response->getCookie(EmployeeAdvisorRefreshTokenCookie::NAME)->getValue());
+    $refreshTokenCookie = $response->getCookie(EmployeeAdvisorRefreshTokenCookie::NAME);
+    $refreshToken = PersonalAccessToken::findToken($refreshTokenCookie->getValue());
 
     expect($accessToken?->tokenable?->is($user))->toBeTrue()
         ->and($accessToken->can(TokenAbility::AccessEmployeeAdvisorApi->value))->toBeTrue()
+        ->and($accessToken->can(EmployeeAdvisorTokenAbility::forAdvisor($advisor)))->toBeTrue()
         ->and($refreshToken?->tokenable?->is($user))->toBeTrue()
-        ->and($refreshToken->can(TokenAbility::IssueEmployeeAdvisorAccessToken->value))->toBeTrue();
+        ->and($refreshToken->can(TokenAbility::IssueEmployeeAdvisorAccessToken->value))->toBeTrue()
+        ->and($refreshToken->can(EmployeeAdvisorTokenAbility::forAdvisor($advisor)))->toBeTrue()
+        ->and($refreshTokenCookie->getPath())->toBe("/widgets/ai/employee-advisors/api/{$advisor->getKey()}");
 });
 
 it('sends a guest to the login page and returns them here afterwards', function () use ($authorizeUrl): void {

@@ -82,7 +82,7 @@ it('restores the sign-in from a valid refresh token cookie', function () use ($e
         permissions: ['assistant.view-any', 'assistant.*.view'],
     );
     $advisor = AiAssistant::factory()->embedEnabled()->create();
-    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
+    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor);
 
     $response = withCookie(EmployeeAdvisorRefreshTokenCookie::NAME, $tokens['refresh_token']->plainTextToken)
         ->withCredentials()
@@ -90,7 +90,8 @@ it('restores the sign-in from a valid refresh token cookie', function () use ($e
         ->assertSuccessful()
         ->assertCookie(EmployeeAdvisorRefreshTokenCookie::NAME);
 
-    expect(PersonalAccessToken::findToken($response->json('access_token'))?->tokenable?->is($user))->toBeTrue();
+    expect(PersonalAccessToken::findToken($response->json('access_token'))?->tokenable?->is($user))->toBeTrue()
+        ->and($response->getCookie(EmployeeAdvisorRefreshTokenCookie::NAME)?->getPath())->toBe("/widgets/ai/employee-advisors/api/{$advisor->getKey()}");
 });
 
 it('returns the advisor without signing in when the refresh token cannot be refreshed', function () use ($entryUrl): void {
@@ -131,13 +132,14 @@ it('is not found, and does not use the refresh token, when the `EmployeeAdvisorE
         licenses: LicenseType::ConversationalAi,
         permissions: ['assistant.view-any', 'assistant.*.view'],
     );
-    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
+    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor);
 
     EmployeeAdvisorEmbedFeature::deactivate();
 
     withCookie(EmployeeAdvisorRefreshTokenCookie::NAME, $tokens['refresh_token']->plainTextToken)
         ->withCredentials()
-        ->postJson($entryUrl(AiAssistant::factory()->embedEnabled()->create()))
+        ->postJson($entryUrl($advisor))
         ->assertNotFound()
         ->assertHeaderMissing('Access-Control-Allow-Origin')
         ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);

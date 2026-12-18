@@ -79,10 +79,10 @@ class AuthorizeEmbedController
             return $this->respond($advisor, $targetOrigin, error: 'You do not have access to this advisor.');
         }
 
-        $tokens = $issueEmployeeAdvisorEmbedTokens($user);
+        $tokens = $issueEmployeeAdvisorEmbedTokens($user, $advisor);
 
         return $this->respond($advisor, $targetOrigin, accessToken: $tokens['access_token']->plainTextToken)
-            ->withCookie(EmployeeAdvisorRefreshTokenCookie::make($tokens['refresh_token']));
+            ->withCookie(EmployeeAdvisorRefreshTokenCookie::make($tokens['refresh_token'], $advisor));
     }
 
     protected function resolveTargetOrigin(Request $request, AiAssistant $advisor): ?string
