@@ -67,9 +67,9 @@ return static function (RectorConfig $rectorConfig): void {
 
     $rectorConfig->skip([
         __DIR__ . '/app-modules/*/vendor',
-        // keep the global helper functions
+        // the closure narrows the queue type for PHPStan
         ScopePestTestHelpersRector::class => [
-            __DIR__ . '/tests/Landlord',
+            __DIR__ . '/tests/Landlord/Queue/TenantFairSqsQueueTest.php',
         ],
         // the variable is used by commented out code
         RemoveUnusedVariableAssignRector::class => [
