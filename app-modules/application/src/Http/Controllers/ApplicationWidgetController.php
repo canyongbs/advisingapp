@@ -133,7 +133,7 @@ class ApplicationWidgetController extends Controller
                 ),
                 'primary_color' => collect(Color::all()[$application->primary_color ?? 'blue'])
                     ->map(Color::convertToRgb(...))
-                    ->map(fn(string $value): string => (string) str($value)->after('rgb(')->before(')'))
+                    ->map(fn (string $value): string => (string) str($value)->after('rgb(')->before(')'))
                     ->all(),
                 'rounding' => $application->rounding,
                 'title_font_weight' => $application->title_font_weight,
@@ -154,7 +154,7 @@ class ApplicationWidgetController extends Controller
                 'schema' => $generateSchema($application),
                 'primary_color' => collect(Color::all()[$application->primary_color ?? 'blue'])
                     ->map(Color::convertToRgb(...))
-                    ->map(fn(string $value): string => (string) str($value)->after('rgb(')->before(')'))
+                    ->map(fn (string $value): string => (string) str($value)->after('rgb(')->before(')'))
                     ->all(),
                 'rounding' => $application->rounding,
                 'title_font_weight' => $application->title_font_weight,
@@ -247,7 +247,7 @@ class ApplicationWidgetController extends Controller
             $pastSubmissionsCount = ApplicationSubmission::query()
                 ->whereHas(
                     'submissible',
-                    fn($query) => $query->withoutGlobalScopes()->where('root_id', $application->root_id),
+                    fn ($query) => $query->withoutGlobalScopes()->where('root_id', $application->root_id),
                 )
                 ->whereMorphedTo('author', $author)
                 ->count();
@@ -488,13 +488,13 @@ class ApplicationWidgetController extends Controller
         $pastSubmissions = ApplicationSubmission::query()
             ->whereHas(
                 'submissible',
-                fn($query) => $query->withoutGlobalScopes()->where('root_id', $application->root_id),
+                fn ($query) => $query->withoutGlobalScopes()->where('root_id', $application->root_id),
             )
             ->whereMorphedTo('author', $author)
             ->orderByDesc('created_at')
             ->paginate(min((int) $request->query('per_page', 10), 50));
 
-        $items = $pastSubmissions->map(fn(ApplicationSubmission $submission): array => [
+        $items = $pastSubmissions->map(fn (ApplicationSubmission $submission): array => [
             'id' => $submission->getKey(),
             'submitted_at' => $submission->created_at->toIso8601String(),
             'view_url' => URL::signedRoute(
