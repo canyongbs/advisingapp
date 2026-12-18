@@ -157,6 +157,7 @@ class ProcessSubmissionField
             $connection = $fieldSubmission->getConnection();
             $media = $fieldSubmission
                 ->addMediaFromDisk($key, 's3')
+                ->preservingOriginal()
                 ->usingFileName($file['originalFileName'] ?? basename($key))
                 ->toMediaCollection('files', 's3');
 
