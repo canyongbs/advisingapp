@@ -53,6 +53,7 @@ use App\Jobs\DispatchHealthChecksForEachTenant;
 use App\Jobs\DispatchModelPruningForEachTenant;
 use App\Jobs\DispatchStaleCacheTagPruningForEachTenant;
 use App\Jobs\PruneQueueMonitorJob;
+use App\Support\QueueMetrics\BaselineRecalculationIsNotDue;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Queue;
@@ -238,5 +239,22 @@ describe('schedule', function (): void {
         'queue-metrics:calculate',
         'queue-metrics:record-trends',
         'queue-metrics:calculate-baselines',
+    ]);
+
+    it('only recalculates queue metrics baselines once they are due', function (bool $isNotDue): void {
+        $baselineRecalculationIsNotDue = Mockery::mock(BaselineRecalculationIsNotDue::class);
+        $baselineRecalculationIsNotDue->shouldReceive('__invoke')->andReturn($isNotDue);
+
+        app()->instance(BaselineRecalculationIsNotDue::class, $baselineRecalculationIsNotDue);
+
+        $event = collect(app(Kernel::class)->resolveConsoleSchedule()->events())
+            ->first(fn (Event $event): bool => str_contains("{$event->command} ", 'queue-metrics:calculate-baselines '));
+
+        assert($event instanceof Event);
+
+        expect($event->filtersPass(app()))->toBe(! $isNotDue);
+    })->with([
+        'due' => [false],
+        'not due' => [true],
     ]);
 });
