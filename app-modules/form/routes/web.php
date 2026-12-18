@@ -58,6 +58,6 @@ Route::middleware(['web', 'auth', 'signed'])
     ->get('submission-media/{media}/download', SubmissionMediaDownloadController::class)
     ->name('submission-media.download');
 
-Route::middleware(['web', 'auth', EnsureFormsFeatureIsActive::class])
+Route::middleware(['web', 'auth'])
     ->post('submission-secrets/reveal', RevealSecretController::class)
     ->name('submission-secrets.reveal');

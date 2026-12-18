@@ -45,8 +45,14 @@ class StoreSecretRequest extends FormRequest
      */
     public function rules(): array
     {
+        $valueRules = ['nullable', 'string', 'max:255'];
+
+        if (! filled($this->input('previous_secret_id')) && in_array($this->input('value'), [null, ''], true)) {
+            array_unshift($valueRules, 'required');
+        }
+
         return [
-            'value' => ['required_without:previous_secret_id', 'nullable', 'string', 'max:255'],
+            'value' => $valueRules,
             'previous_secret_id' => ['nullable', 'uuid'],
         ];
     }

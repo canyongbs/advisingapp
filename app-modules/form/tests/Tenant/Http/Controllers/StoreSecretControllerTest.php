@@ -34,11 +34,17 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Application\Database\Seeders\ApplicationSubmissionStateSeeder;
+use AdvisingApp\Application\Models\Application;
 use AdvisingApp\Form\Models\Secret;
+use AdvisingApp\MeetingCenter\Models\Event;
 use App\Features\PasswordFormFieldFeature;
+use App\Settings\LicenseSettings;
 use Illuminate\Support\Facades\Crypt;
 
+use function Pest\Laravel\options;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\seed;
 
 beforeEach(function (): void {
     PasswordFormFieldFeature::activate();
@@ -56,6 +62,26 @@ it('stores the password encrypted without relating it to anything', function ():
         ->and($secret->related_id)->toBeNull();
 });
 
+it('preserves leading and trailing password whitespace', function (): void {
+    $response = postJson(route('widgets.forms.store-secret'), ['value' => ' secret '])
+        ->assertOk()
+        ->assertJsonStructure(['id']);
+
+    $secret = Secret::query()->findOrFail($response->json('id'));
+
+    expect(Crypt::decryptString($secret->value))->toBe(' secret ');
+});
+
+it('stores a whitespace-only password instead of removing it', function (): void {
+    $response = postJson(route('widgets.forms.store-secret'), ['value' => '   '])
+        ->assertOk()
+        ->assertJsonStructure(['id']);
+
+    $secret = Secret::query()->findOrFail($response->json('id'));
+
+    expect(Crypt::decryptString($secret->value))->toBe('   ');
+});
+
 it('replaces the value of a previous unattached secret', function (): void {
     $secret = Secret::factory()->create();
 
@@ -65,6 +91,17 @@ it('replaces the value of a previous unattached secret', function (): void {
     ])->assertOk()->assertJson(['id' => $secret->getKey()]);
 
     expect(Crypt::decryptString($secret->refresh()->value))->toBe('new-password');
+});
+
+it('preserves whitespace when replacing a previous secret', function (): void {
+    $secret = Secret::factory()->create();
+
+    postJson(route('widgets.forms.store-secret'), [
+        'value' => '   ',
+        'previous_secret_id' => $secret->getKey(),
+    ])->assertOk()->assertJson(['id' => $secret->getKey()]);
+
+    expect(Crypt::decryptString($secret->refresh()->value))->toBe('   ');
 });
 
 it('removes a previous secret when no value is given', function (): void {
@@ -93,4 +130,57 @@ it('is not available when the feature is inactive', function (): void {
     postJson(route('widgets.forms.store-secret'), ['value' => 'hunter2'])->assertNotFound();
 
     expect(Secret::query()->exists())->toBeFalse();
+});
+
+it('allows application embeds with an Online Admissions license', function (): void {
+    seed(ApplicationSubmissionStateSeeder::class);
+
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->onlineForms = false;
+    $settings->data->addons->onlineAdmissions = true;
+    $settings->data->addons->eventManagement = false;
+    $settings->save();
+
+    Application::factory()->create([
+        'allowed_domains' => ['admissions.example.test'],
+    ]);
+
+    postJson(
+        route('widgets.forms.store-secret'),
+        ['value' => 'admissions-password'],
+        ['Origin' => 'https://admissions.example.test'],
+    )
+        ->assertOk()
+        ->assertHeader('Access-Control-Allow-Origin', 'https://admissions.example.test');
+});
+
+it('allows event embeds with an Event Management license', function (): void {
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->onlineForms = false;
+    $settings->data->addons->onlineAdmissions = false;
+    $settings->data->addons->eventManagement = true;
+    $settings->save();
+
+    $event = Event::factory()->create();
+    $event->eventRegistrationForm()->update([
+        'allowed_domains' => ['events.example.test'],
+    ]);
+
+    options(route('widgets.forms.store-secret.preflight'), [], [
+        'Origin' => 'https://events.example.test',
+        'Access-Control-Request-Method' => 'POST',
+    ])
+        ->assertSuccessful()
+        ->assertHeader('Access-Control-Allow-Origin', 'https://events.example.test');
+});
+
+it('rejects secret storage without a supported license', function (): void {
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->onlineForms = false;
+    $settings->data->addons->onlineAdmissions = false;
+    $settings->data->addons->eventManagement = false;
+    $settings->save();
+
+    postJson(route('widgets.forms.store-secret'), ['value' => 'password'])
+        ->assertForbidden();
 });
