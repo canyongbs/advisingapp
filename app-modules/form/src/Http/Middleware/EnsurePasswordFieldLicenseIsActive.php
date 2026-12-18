@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\Form\Http\Middleware;
 
+use App\Features\PasswordFormFieldFeature;
 use App\Settings\LicenseSettings;
 use Closure;
 use Illuminate\Http\Request;
@@ -45,6 +46,10 @@ class EnsurePasswordFieldLicenseIsActive
 {
     public function handle(Request $request, Closure $next): Response
     {
+        if ($request->isMethod('OPTIONS')) {
+            abort_unless(PasswordFormFieldFeature::active(), Response::HTTP_NOT_FOUND);
+        }
+
         $addons = app(LicenseSettings::class)->data->addons;
 
         abort_if(

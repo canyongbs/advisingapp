@@ -36,6 +36,7 @@
 
 use AdvisingApp\Application\Database\Seeders\ApplicationSubmissionStateSeeder;
 use AdvisingApp\Application\Events\ApplicationSubmissionCreated;
+use AdvisingApp\Application\Listeners\NotifySubscribersOfApplicationSubmission;
 use AdvisingApp\Application\Models\Application;
 use AdvisingApp\Application\Models\ApplicationAuthentication;
 use AdvisingApp\Application\Models\ApplicationField;
@@ -53,6 +54,7 @@ use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Settings\LicenseSettings;
 use App\Support\AuthenticationCodeRateLimiter;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
@@ -297,6 +299,10 @@ test('submit rolls back the authentication and secret attachment when processing
         }
     });
 
+    $processedJobs = [];
+    Event::listen(JobProcessing::class, function (JobProcessing $event) use (&$processedJobs): void {
+        $processedJobs[] = $event->job->resolveName();
+    });
     Exceptions::fake();
 
     postJson(URL::signedRoute(
@@ -306,7 +312,9 @@ test('submit rolls back the authentication and secret attachment when processing
         $field->getKey() => $secret->getKey(),
     ])->assertServerError();
 
-    Exceptions::assertReported(RuntimeException::class);
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'Simulated failure after attaching the secret.');
+
+    expect($processedJobs)->not->toContain(NotifySubscribersOfApplicationSubmission::class);
 
     expect(ApplicationAuthentication::query()->whereKey($authentication->getKey())->exists())->toBeTrue()
         ->and(ApplicationSubmission::query()->where('application_id', $application->getKey())->count())->toBe($initialSubmissionCount)

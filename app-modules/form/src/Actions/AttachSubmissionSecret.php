@@ -47,6 +47,11 @@ class AttachSubmissionSecret
 {
     public function __invoke(Submission $submission, Model $fieldSubmission, string $secretId): void
     {
+        $submission = $submission->newQuery()
+            ->whereKey($submission->getKey())
+            ->lockForUpdate()
+            ->firstOrFail();
+
         $secret = Secret::query()
             ->whereKey($secretId)
             ->whereNull('related_id')
