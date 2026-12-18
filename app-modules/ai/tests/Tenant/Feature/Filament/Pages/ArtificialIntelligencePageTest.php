@@ -199,10 +199,15 @@ describe('old urls', function (): void {
             'sort' => 'title:desc',
         ]);
 
-        get((string) $location)
-            ->assertSuccessful()
-            ->assertSeeTextInOrder([$highestTitlePromptType->title, $lowestTitlePromptType->title])
-            ->assertDontSeeText($hiddenPromptType->title);
+        Livewire::withQueryParams([
+            'search' => 'legacy-filter',
+            'sort' => 'title:desc',
+        ])
+            ->test(PromptTypesTable::class)
+            ->assertSet('tableSearch', 'legacy-filter')
+            ->assertSet('tableSort', 'title:desc')
+            ->assertCanSeeTableRecords([$highestTitlePromptType, $lowestTitlePromptType], inOrder: true)
+            ->assertCanNotSeeTableRecords([$hiddenPromptType]);
     });
 
     it('redirects old prompt type create, view, and edit urls to the resource pages', function () use ($oldUrl): void {
