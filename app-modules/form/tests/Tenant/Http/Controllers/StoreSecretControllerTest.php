@@ -124,20 +124,21 @@ it('does not allow an attached secret to be replaced', function (): void {
     ])->assertUnprocessable();
 });
 
-// TODO: Cleanup Task (password-form-field-feature): remove these inactive endpoint tests after rollout.
-it('returns 404 before validating the payload when the password feature is inactive', function (): void {
+// TODO: Cleanup Task (password-form-field-feature): remove this inactive endpoint test after rollout.
+it('returns 404 for storage and preflight when the password feature is inactive', function (): void {
     PasswordFormFieldFeature::deactivate();
+
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->onlineForms = false;
+    $settings->data->addons->onlineAdmissions = false;
+    $settings->data->addons->eventManagement = false;
+    $settings->save();
 
     postJson(route('widgets.forms.store-secret'), ['value' => 'hunter2'])->assertNotFound();
     postJson(route('widgets.forms.store-secret'), [])->assertNotFound();
+    options(route('widgets.forms.store-secret.preflight'))->assertNotFound();
 
     expect(Secret::query()->exists())->toBeFalse();
-});
-
-it('returns 404 for storage and preflight before release', function (): void {
-    PasswordFormFieldFeature::deactivate();
-
-    options(route('widgets.forms.store-secret.preflight'))->assertNotFound();
 });
 
 it('allows application embeds with an Online Admissions license', function (): void {

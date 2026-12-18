@@ -46,9 +46,7 @@ class EnsurePasswordFieldLicenseIsActive
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->isMethod('OPTIONS')) {
-            abort_unless(PasswordFormFieldFeature::active(), Response::HTTP_NOT_FOUND);
-        }
+        abort_unless(PasswordFormFieldFeature::active(), Response::HTTP_NOT_FOUND);
 
         $addons = app(LicenseSettings::class)->data->addons;
 
