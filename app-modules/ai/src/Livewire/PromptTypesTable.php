@@ -43,11 +43,11 @@ use Livewire\Attributes\Url;
 
 class PromptTypesTable extends BaseArtificialIntelligenceTable
 {
-  #[Url(as: 'search')]
-  public $tableSearch = '';
+    #[Url(as: 'search')]
+    public $tableSearch = '';
 
-  #[Url(as: 'sort')]
-  public ?string $tableSort = null;
+    #[Url(as: 'sort')]
+    public ?string $tableSort = null;
 
     public function boot(): void
     {
