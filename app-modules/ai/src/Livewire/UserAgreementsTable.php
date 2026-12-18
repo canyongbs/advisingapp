@@ -54,7 +54,7 @@ class UserAgreementsTable extends BaseArtificialIntelligenceTable
 
     public function table(Table $table): Table
     {
-      return ConsentAgreementsTableConfiguration::configure($table)
-        ->heading(null);
+        return ConsentAgreementsTableConfiguration::configure($table)
+            ->heading(null);
     }
 }
