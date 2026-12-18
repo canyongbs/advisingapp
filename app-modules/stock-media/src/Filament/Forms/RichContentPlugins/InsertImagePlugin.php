@@ -34,53 +34,26 @@
 </COPYRIGHT>
 */
 
-namespace AdvisingApp\StockMedia\Http\Controllers;
+namespace AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins;
 
-use AdvisingApp\StockMedia\Enums\StockMediaProvider;
+use AdvisingApp\StockMedia\Actions\SearchStockImages;
 use AdvisingApp\StockMedia\Settings\StockMediaSettings;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Http;
+use CanyonGBS\Common\Filament\Forms\RichContentPlugins\InsertImageRichContentPlugin;
 
-class StockImagesController
+/**
+ * Replaces a rich editor's `attachFiles` tool with one that also offers stock images when stock media is configured.
+ * Editors using it must keep `attachFiles` in their toolbar buttons, which is what enables file attachments.
+ */
+class InsertImagePlugin
 {
-    public function __invoke(): JsonResponse
+    public static function make(): InsertImageRichContentPlugin
     {
-        $settings = app(StockMediaSettings::class);
-
-        if (! $settings->is_active) {
-            abort(404);
+        if (! app(StockMediaSettings::class)->isConfigured()) {
+            return InsertImageRichContentPlugin::make();
         }
 
-        if ($settings->provider !== StockMediaProvider::Pexels) {
-            abort(404);
-        }
-
-        if (blank($settings->pexels_api_key)) {
-            abort(404);
-        }
-
-        $response = Http::withHeader('Authorization', $settings->pexels_api_key)
-            ->get('https://api.pexels.com/v1/search', query: [
-                'query' => request()->get('search'),
-                'per_page' => 15,
-                'page' => request()->get('page') ?? 1,
-            ]);
-
-        if (! $response->successful()) {
-            abort(500, 'Failed to fetch images from Pexels.');
-        }
-
-        $data = $response->json();
-
-        return response()->json([
-            'data' => array_map(fn (array $image): array => [
-                'url' => $image['src']['large2x'],
-                'preview_url' => $image['src']['tiny'],
-                'title' => $image['alt'],
-            ], $data['photos'] ?? []),
-            'current_page' => $data['page'] ?? 1,
-            'last_page' => (int) ceil(($data['total_results'] ?? 0) / 15),
-            'total' => $data['total_results'] ?? 0,
-        ]);
+        return InsertImageRichContentPlugin::make(
+            fn (string $search, int $page): array => app(SearchStockImages::class)($search, $page),
+        );
     }
 }

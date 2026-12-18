@@ -48,6 +48,7 @@ use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementSubjectInput;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\Prospect\Models\Prospect;
+use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
 use AdvisingApp\StudentDataModel\Models\Scopes\WithoutArchivedStudents;
 use AdvisingApp\StudentDataModel\Models\Student;
 use Closure;
@@ -232,6 +233,9 @@ class SendEngagementAction extends Action
                         ->live(),
                     RichEditor::make('signature')
                         ->toolbarButtons([['bold', 'italic', 'strike', 'underline', 'small', 'textColor', 'link', 'attachFiles']])
+                        ->plugins([
+                            InsertImagePlugin::make(),
+                        ])
                         ->extraInputAttributes(['style' => 'min-height: 12rem;'])
                         ->json()
                         ->required(fn (Get $get): mixed => $get('is_signature_enabled'))
