@@ -257,4 +257,23 @@ describe('schedule', function (): void {
         'due' => [false],
         'not due' => [true],
     ]);
+
+    it('only schedules the queue metrics commands while metrics are enabled and persisted', function (bool $enabled, bool $persisted): void {
+        config([
+            'queue-metrics.enabled' => $enabled,
+            'queue-metrics.persistence.enabled' => $persisted,
+        ]);
+
+        $scheduledCommands = collect(app(Kernel::class)->resolveConsoleSchedule()->events())
+            ->map(fn (Event $event): string => (string) $event->command);
+
+        foreach (['queue-metrics:cleanup-stale-workers', 'queue-metrics:calculate', 'queue-metrics:record-trends', 'queue-metrics:calculate-baselines'] as $command) {
+            expect($scheduledCommands->contains(fn (string $scheduledCommand): bool => str_contains("{$scheduledCommand} ", "{$command} ")))
+                ->toBe($enabled && $persisted);
+        }
+    })->with([
+        'enabled and persisted' => [true, true],
+        'metrics disabled' => [false, true],
+        'persistence disabled' => [true, false],
+    ]);
 });
