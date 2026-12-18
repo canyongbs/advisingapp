@@ -60,6 +60,8 @@
 
     const props = defineProps({ entryUrl: String });
 
+    let isChangingStep = false;
+
     const data = reactive({
         activeStep,
         currentStep,
@@ -69,11 +71,19 @@
         plugins: [wizardPlugin, asteriskPlugin],
         preparePasswordSubmit: passwordStorage.prepareSubmit,
         setStep: (target) => async () => {
-            if (!(await passwordStorage.flushAll())) {
+            if (isChangingStep) {
                 return;
             }
 
-            setStep(target);
+            isChangingStep = true;
+
+            try {
+                if (await passwordStorage.flushAll()) {
+                    setStep(target);
+                }
+            } finally {
+                isChangingStep = false;
+            }
         },
         stringify: (value) => JSON.stringify(value, null, 2),
         submitForm: async (data, node) => {
