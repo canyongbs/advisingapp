@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\MeetingCenter\Http\Controllers;
 
+use AdvisingApp\Form\Actions\CreateEngagementFilesFromEducatableUploads;
 use AdvisingApp\Form\Actions\GenerateSubmissibleValidation;
 use AdvisingApp\Form\Actions\ProcessSubmissionField;
 use AdvisingApp\IntegrationGoogleRecaptcha\Settings\GoogleRecaptchaSettings;
@@ -220,6 +221,7 @@ class EventRegistrationWidgetController extends Controller
         Request $request,
         GenerateSubmissibleValidation $generateValidation,
         ProcessSubmissionField $processSubmissionField,
+        CreateEngagementFilesFromEducatableUploads $createEngagementFilesFromEducatableUploads,
         Event $event,
     ): JsonResponse {
         try {
@@ -315,6 +317,8 @@ class EventRegistrationWidgetController extends Controller
                         );
                     }
                 }
+
+                $createEngagementFilesFromEducatableUploads($submission);
 
                 $submission->save();
             }

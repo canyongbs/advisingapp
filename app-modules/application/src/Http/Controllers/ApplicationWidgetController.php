@@ -41,6 +41,7 @@ use AdvisingApp\Application\Models\Application;
 use AdvisingApp\Application\Models\ApplicationAuthentication;
 use AdvisingApp\Application\Models\ApplicationSubmission;
 use AdvisingApp\Application\Models\Scopes\Requested;
+use AdvisingApp\Form\Actions\CreateEngagementFilesFromEducatableUploads;
 use AdvisingApp\Form\Actions\GenerateFormKitSchema;
 use AdvisingApp\Form\Actions\GenerateSubmissibleValidation;
 use AdvisingApp\Form\Actions\GenerateSubmissionViewData;
@@ -281,6 +282,7 @@ class ApplicationWidgetController extends Controller
         Request $request,
         GenerateSubmissibleValidation $generateValidation,
         ProcessSubmissionField $processSubmissionField,
+        CreateEngagementFilesFromEducatableUploads $createEngagementFilesFromEducatableUploads,
         Application $application,
     ): JsonResponse {
         $authentication = $request->query('authentication');
@@ -354,6 +356,8 @@ class ApplicationWidgetController extends Controller
                 );
             }
         }
+
+        $createEngagementFilesFromEducatableUploads($submission);
 
         $submission->save();
 
