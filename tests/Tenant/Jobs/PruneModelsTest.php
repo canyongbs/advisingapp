@@ -85,8 +85,6 @@ it('reports a failing model and still prunes the rest', function (): void {
 });
 
 it('prunes stale unattached secrets and keeps recent or attached secrets', function (): void {
-    PasswordFormFieldFeature::activate();
-
     $stale = Secret::factory()->create();
     $recent = Secret::factory()->create();
     $attached = Secret::factory()->create();
