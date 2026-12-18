@@ -40,7 +40,7 @@ use Cbox\LaravelQueueMonitor\Enums\JobStatus;
 use Cbox\LaravelQueueMonitor\Models\JobMonitor;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function () {
+beforeEach(function (): void {
     // The test suite runs with the queue monitor disabled.
     config(['queue-monitor.enabled' => true]);
 });
@@ -80,7 +80,7 @@ function insertClusterEvent(string $leaderId, CarbonImmutable $createdAt): void
     ]);
 }
 
-it('prunes finished jobs past the retention window and keeps recent ones', function () {
+it('prunes finished jobs past the retention window and keeps recent ones', function (): void {
     $old = jobMonitorAged(JobStatus::COMPLETED, CarbonImmutable::now()->subDays(20));
     $recent = jobMonitorAged(JobStatus::COMPLETED, CarbonImmutable::now());
 
@@ -90,7 +90,7 @@ it('prunes finished jobs past the retention window and keeps recent ones', funct
         ->and(JobMonitor::query()->whereKey($recent->getKey())->exists())->toBeTrue();
 });
 
-it('prunes finished jobs after the configured retention', function () {
+it('prunes finished jobs after the configured retention', function (): void {
     config(['queue-monitor.retention.days' => 3]);
 
     $pastRetention = jobMonitorAged(JobStatus::COMPLETED, CarbonImmutable::now()->subDays(4));
@@ -102,7 +102,7 @@ it('prunes finished jobs after the configured retention', function () {
         ->and(JobMonitor::query()->whereKey($withinRetention->getKey())->exists())->toBeTrue();
 });
 
-it('marks a job stuck processing as timed out', function () {
+it('marks a job stuck processing as timed out', function (): void {
     $stuck = jobMonitorAged(JobStatus::PROCESSING, CarbonImmutable::now()->subMinutes(400));
     $running = jobMonitorAged(JobStatus::PROCESSING, CarbonImmutable::now());
 
@@ -112,7 +112,7 @@ it('marks a job stuck processing as timed out', function () {
         ->and($running->refresh()->status)->toBe(JobStatus::PROCESSING);
 });
 
-it('records a completion time and duration on jobs it marks as timed out', function () {
+it('records a completion time and duration on jobs it marks as timed out', function (): void {
     $stuck = jobMonitorAged(JobStatus::PROCESSING, CarbonImmutable::now()->subMinutes(400));
 
     (new PruneQueueMonitorJob())->handle();
@@ -123,7 +123,7 @@ it('records a completion time and duration on jobs it marks as timed out', funct
         ->and($stuck->duration_ms)->toBeGreaterThanOrEqual(400 * 60 * 1000);
 });
 
-it('does not read job rows one at a time while resolving and pruning', function () {
+it('does not read job rows one at a time while resolving and pruning', function (): void {
     JobMonitor::query()->delete();
 
     foreach (range(1, 6) as $minutes) {
@@ -146,7 +146,7 @@ it('does not read job rows one at a time while resolving and pruning', function 
         ->and(JobMonitor::query()->where('status', JobStatus::COMPLETED)->count())->toBe(0);
 });
 
-it('deletes the oldest finished jobs once the row cap is exceeded', function () {
+it('deletes the oldest finished jobs once the row cap is exceeded', function (): void {
     JobMonitor::query()->delete();
 
     config(['queue-monitor.retention.max_rows' => 2]);
@@ -162,7 +162,7 @@ it('deletes the oldest finished jobs once the row cap is exceeded', function () 
         ->and(JobMonitor::query()->whereKey($newest->getKey())->exists())->toBeTrue();
 });
 
-it('keeps old queued jobs that may still be waiting in a backlog', function () {
+it('keeps old queued jobs that may still be waiting in a backlog', function (): void {
     $queued = jobMonitorAged(JobStatus::QUEUED, CarbonImmutable::now()->subDays(20));
 
     (new PruneQueueMonitorJob())->handle();
@@ -170,7 +170,7 @@ it('keeps old queued jobs that may still be waiting in a backlog', function () {
     expect(JobMonitor::query()->whereKey($queued->getKey())->exists())->toBeTrue();
 });
 
-it('prunes scaling events past the retention window and keeps recent ones', function () {
+it('prunes scaling events past the retention window and keeps recent ones', function (): void {
     insertScalingEvent('old', CarbonImmutable::now()->subDays(20));
     insertScalingEvent('recent', CarbonImmutable::now());
 
@@ -179,7 +179,7 @@ it('prunes scaling events past the retention window and keeps recent ones', func
     expect(DB::table('queue_monitor_scaling_events')->pluck('reason')->all())->toBe(['recent']);
 });
 
-it('nulls cluster event payloads past the payload window while keeping the rows', function () {
+it('nulls cluster event payloads past the payload window while keeping the rows', function (): void {
     config(['queue-monitor.retention.payload_days' => 2]);
 
     insertClusterEvent('old', CarbonImmutable::now()->subDays(3));

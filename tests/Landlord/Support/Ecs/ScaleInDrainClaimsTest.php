@@ -69,7 +69,7 @@ $workerService = function (): Closure {
     return $reconcile;
 };
 
-it('drains only the least busy tasks, as many as scale-in needs', function () use ($workerService) {
+it('drains only the least busy tasks, as many as scale-in needs', function () use ($workerService): void {
     $reconcile = $workerService();
 
     expect($reconcile('task-a', 1))->toBeFalse()
@@ -77,7 +77,7 @@ it('drains only the least busy tasks, as many as scale-in needs', function () us
         ->and($reconcile('task-b', 1))->toBeTrue();
 });
 
-it('does not drain more tasks than scale-in needs', function () use ($workerService) {
+it('does not drain more tasks than scale-in needs', function () use ($workerService): void {
     $reconcile = $workerService();
 
     expect($reconcile('task-b', 1))->toBeTrue()
@@ -85,7 +85,7 @@ it('does not drain more tasks than scale-in needs', function () use ($workerServ
         ->and($reconcile('task-a', 1))->toBeFalse();
 });
 
-it('drains the next least busy task when scale-in needs another', function () use ($workerService) {
+it('drains the next least busy task when scale-in needs another', function () use ($workerService): void {
     $reconcile = $workerService();
     $reconcile('task-b', 1);
 
@@ -93,14 +93,14 @@ it('drains the next least busy task when scale-in needs another', function () us
         ->and($reconcile('task-c', 2))->toBeTrue();
 });
 
-it('keeps a drain while scale-in still needs it', function () use ($workerService) {
+it('keeps a drain while scale-in still needs it', function () use ($workerService): void {
     $reconcile = $workerService();
     $reconcile('task-b', 1);
 
     expect($reconcile('task-b', 1, true))->toBeTrue();
 });
 
-it('gives back the drains scale-in no longer needs, the busiest first', function () use ($workerService) {
+it('gives back the drains scale-in no longer needs, the busiest first', function () use ($workerService): void {
     $reconcile = $workerService();
     $reconcile('task-b', 2);
     $reconcile('task-c', 2);
@@ -110,14 +110,14 @@ it('gives back the drains scale-in no longer needs, the busiest first', function
         ->and($reconcile('task-b', 0, true))->toBeFalse();
 });
 
-it('does not count tasks ECS is no longer keeping running', function () use ($workerService) {
+it('does not count tasks ECS is no longer keeping running', function () use ($workerService): void {
     $reconcile = $workerService();
     $reconcile('task-b', 1);
 
     expect($reconcile('task-c', 1, false, ['task-a', 'task-c']))->toBeTrue();
 });
 
-it('keeps every task that is checking in when the tasks were not listed', function () use ($workerService) {
+it('keeps every task that is checking in when the tasks were not listed', function () use ($workerService): void {
     $reconcile = $workerService();
     $reconcile('task-b', 1);
 
@@ -125,7 +125,7 @@ it('keeps every task that is checking in when the tasks were not listed', functi
         ->and($reconcile('task-c', 1))->toBeFalse();
 });
 
-it('does not count unclaimed tasks that stopped checking in', function () use ($workerService) {
+it('does not count unclaimed tasks that stopped checking in', function () use ($workerService): void {
     $reconcile = $workerService();
 
     travel(61)->seconds();
@@ -133,7 +133,7 @@ it('does not count unclaimed tasks that stopped checking in', function () use ($
     expect($reconcile('task-c', 1))->toBeTrue();
 });
 
-it('keeps the slot of a draining task that stopped checking in while ECS still lists it', function () use ($workerService) {
+it('keeps the slot of a draining task that stopped checking in while ECS still lists it', function () use ($workerService): void {
     $reconcile = $workerService();
     $reconcile('task-b', 1);
 
@@ -142,7 +142,7 @@ it('keeps the slot of a draining task that stopped checking in while ECS still l
     expect($reconcile('task-c', 1))->toBeFalse();
 });
 
-it('keeps the slot of a draining task when no task in the service checks in for a while', function () use ($workerService) {
+it('keeps the slot of a draining task when no task in the service checks in for a while', function () use ($workerService): void {
     // An array store, so the cache entry's own expiry follows the test's clock.
     config(['cache.stores.landlord' => ['driver' => 'array']]);
     Cache::purge('landlord');
@@ -156,7 +156,7 @@ it('keeps the slot of a draining task when no task in the service checks in for 
     expect($reconcile('task-c', 1))->toBeFalse();
 });
 
-it('frees the slot of a draining task that stopped checking in once the drain healthcheck would have replaced it', function () use ($workerService) {
+it('frees the slot of a draining task that stopped checking in once the drain healthcheck would have replaced it', function () use ($workerService): void {
     $reconcile = $workerService();
     $reconcile('task-b', 1);
 

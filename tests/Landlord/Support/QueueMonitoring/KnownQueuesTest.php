@@ -38,7 +38,7 @@ use App\Support\QueueAutoscale\WorkerCountHistory;
 use App\Support\QueueMonitoring\KnownQueues;
 use Illuminate\Support\Facades\Cache;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['cache.stores.landlord' => ['driver' => 'array']]);
     Cache::purge('landlord');
 
@@ -48,7 +48,7 @@ beforeEach(function () {
     ]]);
 });
 
-it('unions the configured queues with recently sampled queues', function () {
+it('unions the configured queues with recently sampled queues', function (): void {
     app(WorkerCountHistory::class)->record('advisingapp-landlord', 1);
     app(WorkerCountHistory::class)->record('ad-hoc', 2);
 

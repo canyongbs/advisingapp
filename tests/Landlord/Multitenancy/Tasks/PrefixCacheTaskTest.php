@@ -36,7 +36,7 @@
 
 use App\Models\Tenant;
 
-it('does not re-prefix fixed-prefix cache stores when switching tenants', function (string $store) {
+it('does not re-prefix fixed-prefix cache stores when switching tenants', function (string $store): void {
     Tenant::forgetCurrent();
 
     cache()->store($store)->forget('prefix-cache-task-probe');

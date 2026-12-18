@@ -85,7 +85,7 @@ function sqsOverflowStorageOnS3(Closure $respond, array &$requests = []): SqsOve
     };
 }
 
-it('uses the landlord S3 root without a tenant', function () {
+it('uses the landlord S3 root without a tenant', function (): void {
     $disk = app(SqsOverflowStorage::class)->disk(null);
 
     assert($disk instanceof FilesystemAdapter);
@@ -96,7 +96,7 @@ it('uses the landlord S3 root without a tenant', function () {
     ]);
 });
 
-it('uses the S3 root of the tenant without making the tenant current', function () {
+it('uses the S3 root of the tenant without making the tenant current', function (): void {
     $tenant = Tenant::query()->first();
     $s3Filesystem = $tenant->config->s3Filesystem;
 
@@ -116,7 +116,7 @@ it('uses the S3 root of the tenant without making the tenant current', function 
         ->and(Tenant::current())->toBeNull();
 });
 
-it('stores payloads under the `sqs-overflow` directory of the disk', function () {
+it('stores payloads under the `sqs-overflow` directory of the disk', function (): void {
     Storage::fake('sqs-overflow');
 
     $store = app(SqsOverflowStorage::class)->store(null);
@@ -132,19 +132,19 @@ it('stores payloads under the `sqs-overflow` directory of the disk', function ()
     expect(Storage::disk('sqs-overflow')->allFiles())->toBeEmpty();
 });
 
-it('has no disk or payloads for a tenant that no longer exists', function () {
+it('has no disk or payloads for a tenant that no longer exists', function (): void {
     $missingTenantId = (string) Str::uuid();
 
     expect(app(SqsOverflowStorage::class)->disk($missingTenantId))->toBeNull()
         ->and(app(SqsOverflowStorage::class)->store($missingTenantId)->get('laravel:sqs-payloads:probe'))->toBeNull();
 });
 
-describe('isMissing', function () {
-    it('confirms a payload is missing when its tenant no longer exists', function () {
+describe('isMissing', function (): void {
+    it('confirms a payload is missing when its tenant no longer exists', function (): void {
         expect(app(SqsOverflowStorage::class)->isMissing((string) Str::uuid(), 'laravel:sqs-payloads:probe'))->toBeTrue();
     });
 
-    it('checks for the payload file on a non-S3 disk', function () {
+    it('checks for the payload file on a non-S3 disk', function (): void {
         Storage::fake('sqs-overflow');
 
         $storage = app(SqsOverflowStorage::class);
@@ -156,7 +156,7 @@ describe('isMissing', function () {
         expect($storage->isMissing(null, 'laravel:sqs-payloads:probe'))->toBeFalse();
     });
 
-    it('checks the same S3 object the payload was written to', function () {
+    it('checks the same S3 object the payload was written to', function (): void {
         $requests = [];
 
         $storage = sqsOverflowStorageOnS3(fn (): Result => new Result([]), $requests);
@@ -169,13 +169,13 @@ describe('isMissing', function () {
             ->and($requests[1][1])->toStartWith('tenant-root/sqs-overflow/');
     });
 
-    it('confirms a payload is missing only when S3 reports it not found', function () {
+    it('confirms a payload is missing only when S3 reports it not found', function (): void {
         $storage = sqsOverflowStorageOnS3(fn (CommandInterface $command): S3Exception => new S3Exception('Not Found', $command, ['response' => new Response(404)]));
 
         expect($storage->isMissing(null, 'laravel:sqs-payloads:probe'))->toBeTrue();
     });
 
-    it('throws instead of answering when S3 cannot be checked', function (Closure $failure) {
+    it('throws instead of answering when S3 cannot be checked', function (Closure $failure): void {
         $storage = sqsOverflowStorageOnS3($failure);
 
         expect(fn (): bool => $storage->isMissing(null, 'laravel:sqs-payloads:probe'))->toThrow(S3Exception::class);

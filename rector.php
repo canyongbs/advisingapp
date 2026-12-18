@@ -38,6 +38,7 @@ declare(strict_types = 1);
 
 use App\Rector\AddInteractsWithMediaUseTagRector;
 use CanyonGBS\Common\Rector\CommonSetList;
+use CanyonGBS\Common\Rector\ScopePestTestHelpersRector;
 use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
 use Rector\Config\RectorConfig;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
@@ -47,6 +48,7 @@ require_once __DIR__ . '/rector-rules/AddInteractsWithMediaUseTagRector.php';
 return static function (RectorConfig $rectorConfig): void {
     $rectorConfig->paths([
         __DIR__ . '/app',
+        __DIR__ . '/tests/Landlord',
         __DIR__ . '/app-modules',
         __DIR__ . '/database',
         __DIR__ . '/routes',
@@ -54,6 +56,10 @@ return static function (RectorConfig $rectorConfig): void {
 
     $rectorConfig->skip([
         __DIR__ . '/app-modules/*/vendor',
+        // keep the global helper functions
+        ScopePestTestHelpersRector::class => [
+            __DIR__ . '/tests/Landlord',
+        ],
     ]);
 
     $rectorConfig->sets([

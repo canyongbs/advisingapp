@@ -97,13 +97,13 @@ function sqsOverflowStorageWithTenantDisk(string $tenantId, Filesystem $disk): v
     });
 }
 
-it('reads an inline payload from the message body', function () {
+it('reads an inline payload from the message body', function (): void {
     $job = tenantFairSqsJobWithBody('{"uuid":"inline"}');
 
     expect($job->getRawBody())->toBe('{"uuid":"inline"}');
 });
 
-it('reads an offloaded payload from the S3 root of the tenant named in the message', function () {
+it('reads an offloaded payload from the S3 root of the tenant named in the message', function (): void {
     $tenant = Tenant::query()->first();
 
     $tenantDisk = Storage::fake('tenant-sqs-overflow');
@@ -121,7 +121,7 @@ it('reads an offloaded payload from the S3 root of the tenant named in the messa
         ->and(Storage::disk('sqs-overflow')->allFiles())->toBeEmpty();
 });
 
-it('deletes the message and throws when its offloaded payload is missing', function () {
+it('deletes the message and throws when its offloaded payload is missing', function (): void {
     Storage::fake('sqs-overflow');
 
     $job = tenantFairSqsJobWithBody(
@@ -129,11 +129,11 @@ it('deletes the message and throws when its offloaded payload is missing', funct
         sqsClientExpectingDeletion(),
     );
 
-    expect(fn () => $job->getRawBody())->toThrow(RuntimeException::class)
+    expect(fn (): string => $job->getRawBody())->toThrow(RuntimeException::class)
         ->and($job->isDeleted())->toBeTrue();
 });
 
-it('deletes the message and throws when the tenant named in the message no longer exists', function () {
+it('deletes the message and throws when the tenant named in the message no longer exists', function (): void {
     $job = tenantFairSqsJobWithBody(
         json_encode([
             '@pointer' => 'laravel:sqs-payloads:' . Str::uuid(),
@@ -142,11 +142,11 @@ it('deletes the message and throws when the tenant named in the message no longe
         sqsClientExpectingDeletion(),
     );
 
-    expect(fn () => $job->getRawBody())->toThrow(RuntimeException::class)
+    expect(fn (): string => $job->getRawBody())->toThrow(RuntimeException::class)
         ->and($job->isDeleted())->toBeTrue();
 });
 
-it('leaves the message to be retried when its offloaded payload exists but cannot be read', function () {
+it('leaves the message to be retried when its offloaded payload exists but cannot be read', function (): void {
     $tenant = Tenant::query()->first();
 
     // A real S3-style disk (`throw` off) whose reads fail, as a timeout, throttling or permissions error would.
@@ -172,12 +172,12 @@ it('leaves the message to be retried when its offloaded payload exists but canno
 
     $job = tenantFairSqsJobWithBody(json_encode(['@pointer' => $pointer, 'tenantId' => $tenant->getKey()]), $sqs);
 
-    expect(fn () => $job->getRawBody())->toThrow(RuntimeException::class, 'left to be retried')
+    expect(fn (): string => $job->getRawBody())->toThrow(RuntimeException::class, 'left to be retried')
         ->and($job->isDeleted())->toBeFalse()
         ->and($tenantDisk->allFiles())->toHaveCount(1);
 });
 
-it('leaves the message to be retried when the existence of its unreadable payload cannot be checked', function () {
+it('leaves the message to be retried when the existence of its unreadable payload cannot be checked', function (): void {
     $tenant = Tenant::query()->first();
 
     $adapter = new class (Storage::fake('tenant-sqs-overflow')->path('')) extends LocalFilesystemAdapter {
@@ -201,6 +201,6 @@ it('leaves the message to be retried when the existence of its unreadable payloa
 
     $job = tenantFairSqsJobWithBody(json_encode(['@pointer' => 'laravel:sqs-payloads:' . Str::uuid(), 'tenantId' => $tenant->getKey()]), $sqs);
 
-    expect(fn () => $job->getRawBody())->toThrow(UnableToCheckFileExistence::class)
+    expect(fn (): string => $job->getRawBody())->toThrow(UnableToCheckFileExistence::class)
         ->and($job->isDeleted())->toBeFalse();
 });

@@ -43,11 +43,11 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
-it('resolves the `sqs` connection to the tenant fair SQS queue', function () {
+it('resolves the `sqs` connection to the tenant fair SQS queue', function (): void {
     expect(Queue::connection('sqs'))->toBeInstanceOf(TenantFairSqsQueue::class);
 });
 
-it('discovers workable custom queue connections without excluding the sync queue name', function () {
+it('discovers workable custom queue connections without excluding the sync queue name', function (): void {
     config(['queue-autoscale.queues' => []]);
 
     $discovery = new class () extends QueueDiscovery {
@@ -65,14 +65,14 @@ it('discovers workable custom queue connections without excluding the sync queue
         ->and($discovery->namesOnDriver('sqs'))->toBe(['jobs']);
 });
 
-it('stamps `pushedAt` on job payloads', function () {
+it('stamps `pushedAt` on job payloads', function (): void {
     $payload = null;
 
-    Event::listen(JobProcessing::class, function (JobProcessing $event) use (&$payload) {
+    Event::listen(JobProcessing::class, function (JobProcessing $event) use (&$payload): void {
         $payload = $event->job->payload();
     });
 
-    $job = CallQueuedClosure::create(static fn () => null);
+    $job = CallQueuedClosure::create(static fn (): null => null);
 
     $pushStartedAt = microtime(true);
 

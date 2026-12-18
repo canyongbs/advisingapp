@@ -52,7 +52,7 @@ $samplingContext = function (string $operation, string $name, ?bool $parentSampl
     return SamplingContext::getDefault($transaction);
 };
 
-it('samples jobs by how long and how often they run', function (string $job, float $rate) use ($samplingContext) {
+it('samples jobs by how long and how often they run', function (string $job, float $rate) use ($samplingContext): void {
     expect(TracesSampler::sample($samplingContext('queue.process', $job)))->toBe($rate);
 })->with([
     'a job with a long timeout' => [SeedTenantDatabase::class, 1.0],
@@ -65,7 +65,7 @@ it('samples jobs by how long and how often they run', function (string $job, flo
     'a load test job' => [LoadTestJob::class, 0.0],
 ]);
 
-it('samples requests by path', function (string $path, float $rate) use ($samplingContext) {
+it('samples requests by path', function (string $path, float $rate) use ($samplingContext): void {
     expect(TracesSampler::sample($samplingContext('http.server', $path)))->toBe($rate);
 })->with([
     'a page' => ['/admin/students', 0.05],
@@ -74,21 +74,21 @@ it('samples requests by path', function (string $path, float $rate) use ($sampli
     'the health check' => ['/api/health', 0.0],
 ]);
 
-it('keeps everything under a sampled parent in the trace', function () use ($samplingContext) {
+it('keeps everything under a sampled parent in the trace', function () use ($samplingContext): void {
     expect(TracesSampler::sample($samplingContext('queue.process', LoadTestJob::class, true)))->toBe(1.0)
         ->and(TracesSampler::sample($samplingContext('http.server', '/up', true)))->toBe(1.0);
 });
 
-it('leaves out everything under an unsampled parent', function () use ($samplingContext) {
+it('leaves out everything under an unsampled parent', function () use ($samplingContext): void {
     expect(TracesSampler::sample($samplingContext('queue.process', SeedTenantDatabase::class, false)))->toBe(0.0)
         ->and(TracesSampler::sample($samplingContext('http.server', '/admin/students', false)))->toBe(0.0);
 });
 
-it('does not trace other kinds of transaction', function () use ($samplingContext) {
+it('does not trace other kinds of transaction', function () use ($samplingContext): void {
     expect(TracesSampler::sample($samplingContext('console.command', 'migrate')))->toBe(0.0);
 });
 
-it('takes its rates from config', function () use ($samplingContext) {
+it('takes its rates from config', function () use ($samplingContext): void {
     config([
         'sentry-sampling.rates.jobs' => 0.5,
         'sentry-sampling.rates.requests' => 0.25,

@@ -78,7 +78,7 @@ function publishedMetricValues(array $arguments): array
     return collect($metricData)->mapWithKeys(fn (array $metric): array => [$metric['MetricName'] => $metric['Value']])->all();
 }
 
-it('publishes the required workers, capacity and deficit from the cluster summary', function () {
+it('publishes the required workers, capacity and deficit from the cluster summary', function (): void {
     fakeClusterSummary(['required_workers' => 518, 'total_worker_capacity' => 17]);
 
     fakeCloudWatch()->shouldReceive('putMetricData')->once()->withArgs(function (array $arguments): bool {
@@ -89,7 +89,7 @@ it('publishes the required workers, capacity and deficit from the cluster summar
     artisan('queue:autoscale:publish-scale-signal')->assertSuccessful();
 });
 
-it('clamps the deficit at zero when capacity covers demand', function () {
+it('clamps the deficit at zero when capacity covers demand', function (): void {
     fakeClusterSummary(['required_workers' => 20, 'total_worker_capacity' => 51]);
 
     fakeCloudWatch()->shouldReceive('putMetricData')->once()->withArgs(
@@ -99,7 +99,7 @@ it('clamps the deficit at zero when capacity covers demand', function () {
     artisan('queue:autoscale:publish-scale-signal')->assertSuccessful();
 });
 
-it('publishes nothing when no cluster summary is available', function () {
+it('publishes nothing when no cluster summary is available', function (): void {
     fakeClusterSummary([]);
 
     fakeCloudWatch()->shouldNotReceive('putMetricData');
@@ -107,7 +107,7 @@ it('publishes nothing when no cluster summary is available', function () {
     artisan('queue:autoscale:publish-scale-signal')->assertSuccessful();
 });
 
-it('fails when the cluster summary is missing the worker counts', function () {
+it('fails when the cluster summary is missing the worker counts', function (): void {
     fakeClusterSummary(['manager_count' => 3]);
 
     fakeCloudWatch()->shouldNotReceive('putMetricData');

@@ -38,7 +38,7 @@ use App\Models\Tenant;
 use Illuminate\Support\Facades\Cache;
 use Spatie\Permission\PermissionRegistrar;
 
-it('uses the same cache store as the current tenant after switching to it', function () {
+it('uses the same cache store as the current tenant after switching to it', function (): void {
     $tenant = Tenant::query()->firstOrFail();
 
     app(PermissionRegistrar::class);
@@ -52,7 +52,7 @@ it('uses the same cache store as the current tenant after switching to it', func
     Tenant::forgetCurrent();
 });
 
-it('uses the same cache store as the landlord after returning to it', function () {
+it('uses the same cache store as the landlord after returning to it', function (): void {
     $tenant = Tenant::query()->firstOrFail();
 
     $tenant->makeCurrent();

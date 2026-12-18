@@ -38,7 +38,7 @@ use App\Support\Ecs\WorkerDrainCoordinator;
 
 use function Pest\Laravel\artisan;
 
-it('checks whether the task should drain', function () {
+it('checks whether the task should drain', function (): void {
     $coordinator = Mockery::mock(WorkerDrainCoordinator::class);
     $coordinator->expects('check')->once();
     app()->instance(WorkerDrainCoordinator::class, $coordinator);
