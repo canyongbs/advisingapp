@@ -41,6 +41,7 @@
         context: Object,
     });
 
+    const passwordInput = ref(null);
     const typedValue = ref('');
     const storedSecretId = ref(props.context.node.value ?? null);
     const isEditing = ref(storedSecretId.value === null);
@@ -64,7 +65,7 @@
         typedValue.value = '';
         isDirty.value = false;
         isEditing.value = true;
-        nextTick(() => document.getElementById(props.context.id)?.focus());
+        nextTick(() => passwordInput.value?.focus());
     }
 
     function removeSecret() {
@@ -164,6 +165,7 @@
 
     <input
         v-else
+        ref="passwordInput"
         v-model="typedValue"
         type="password"
         autocomplete="new-password"

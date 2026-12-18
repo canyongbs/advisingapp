@@ -71,7 +71,7 @@ export function createPasswordStorageCoordinator() {
             }
 
             await node.settled;
-            submitForm(node.props.id);
+            submitForm(node.props.id, node.props.__root);
         });
     }
 
