@@ -45,9 +45,9 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\setEnterpriseAiEnabled;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $csvDownloader = Mockery::mock(CsvDownloader::class);
-    $csvDownloader->shouldReceive('__invoke')->andReturn(response()->streamDownload(fn () => print ('test,data'), 'test-export.csv'));
+    $csvDownloader->shouldReceive('__invoke')->andReturn(response()->streamDownload(fn (): int => print ('test,data'), 'test-export.csv'));
 
     app()->instance(CsvDownloader::class, $csvDownloader);
 });
@@ -67,7 +67,7 @@ $createExport = function (User $user, string $exporter): Export {
 
 $downloadUrl = fn (Export $export): string => URL::signedRoute('filament.exports.download', ['authGuard' => 'web', 'export' => $export, 'format' => 'csv'], absolute: false);
 
-it('grants each export ability only with its permission', function (string $ability, string $permission, bool $isRecordAbility) use ($createExport) {
+it('grants each export ability only with its permission', function (string $ability, string $permission, bool $isRecordAbility) use ($createExport): void {
     $user = User::factory()->create();
     $export = $createExport($user, UserExporter::class);
     $subject = $isRecordAbility ? $export : Export::class;
@@ -86,7 +86,7 @@ it('grants each export ability only with its permission', function (string $abil
     'restore any' => ['restoreAny', 'export_hub.*.restore', false],
 ]);
 
-it('does not allow downloading an export from its notification without the `export_hub.*.view` permission', function () use ($createExport, $downloadUrl) {
+it('does not allow downloading an export from its notification without the `export_hub.*.view` permission', function () use ($createExport, $downloadUrl): void {
     $user = User::factory()->create();
 
     actingAs($user);
@@ -94,8 +94,8 @@ it('does not allow downloading an export from its notification without the `expo
     get($downloadUrl($createExport($user, UserExporter::class)))->assertForbidden();
 });
 
-describe('enterprise ai', function () use ($createExport, $downloadUrl) {
-    it('forbids downloading an Enterprise AI export from its notification while Enterprise AI is disabled', function () use ($createExport, $downloadUrl) {
+describe('enterprise ai', function () use ($createExport, $downloadUrl): void {
+    it('forbids downloading an Enterprise AI export from its notification while Enterprise AI is disabled', function () use ($createExport, $downloadUrl): void {
         $user = User::factory()->create();
         $user->givePermissionTo('export_hub.*.view');
 
@@ -110,7 +110,7 @@ describe('enterprise ai', function () use ($createExport, $downloadUrl) {
         get($downloadUrl($export))->assertForbidden();
     });
 
-    it('allows downloading other exports from their notification while Enterprise AI is disabled', function () use ($createExport, $downloadUrl) {
+    it('allows downloading other exports from their notification while Enterprise AI is disabled', function () use ($createExport, $downloadUrl): void {
         $user = User::factory()->create();
         $user->givePermissionTo('export_hub.*.view');
 

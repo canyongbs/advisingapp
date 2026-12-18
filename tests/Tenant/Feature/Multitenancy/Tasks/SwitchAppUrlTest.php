@@ -38,11 +38,11 @@ use App\Models\Tenant;
 
 use function PHPUnit\Framework\assertEquals;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Tenant::forgetCurrent();
 });
 
-it('switches the app url', function () {
+it('switches the app url', function (): void {
     $before = config()->get('app.url');
 
     $tenant = Tenant::first()->makeCurrent();

@@ -38,7 +38,7 @@ use App\Jobs\LoadTestJob;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
 
-it('logs when it starts and finishes', function () {
+it('logs when it starts and finishes', function (): void {
     config(['queue-autoscale.manager.log_channel' => 'null']);
     Event::fake([MessageLogged::class]);
 
@@ -55,7 +55,7 @@ it('logs when it starts and finishes', function () {
     ]);
 });
 
-it('sleeps for its full duration even when a signal interrupts it', function () {
+it('sleeps for its full duration even when a signal interrupts it', function (): void {
     config(['queue-autoscale.manager.log_channel' => 'null']);
 
     $wasAsync = pcntl_async_signals(true);

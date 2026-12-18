@@ -128,7 +128,7 @@ class ListUsers extends ListRecords
                 TextColumn::make('deleted_at')
                     ->label('Status')
                     ->state(fn (User $record): string => $record->trashed() ? 'Archived' : 'Active')
-                    ->visible(fn ($livewire): bool => isset($livewire->getTableFilterState('trashed')['value']) ? true : false),
+                    ->visible(fn ($livewire): bool => isset($livewire->getTableFilterState('trashed')['value'])),
             ])
             ->recordActions([
                 Impersonate::make(),

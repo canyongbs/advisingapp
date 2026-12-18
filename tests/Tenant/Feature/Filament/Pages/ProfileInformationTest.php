@@ -42,7 +42,7 @@ use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 
-it('is gated by proper access control', function () {
+it('is gated by proper access control', function (): void {
     $settings = app(LicenseSettings::class);
     $settings->data->addons->publicProfiles = false;
     $settings->save();

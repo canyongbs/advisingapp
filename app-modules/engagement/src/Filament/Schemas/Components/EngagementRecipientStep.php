@@ -89,8 +89,7 @@ class EngagementRecipientStep
                                     if (! array_key_exists($cacheKey, $noContactCache)) {
                                         $educatable = Student::query()->tap(new WithoutArchivedStudents())->find($value) ?? Prospect::query()->find($value);
                                         $noContactCache[$cacheKey] = $educatable
-                                            ? ! $educatable->hasAnyValidContactRoute()
-                                            : false;
+                                            && ! $educatable->hasAnyValidContactRoute();
                                     }
 
                                     return $noContactCache[$cacheKey];

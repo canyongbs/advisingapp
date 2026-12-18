@@ -54,7 +54,6 @@ class ProspectFactory extends Factory
     {
         $firstName = $this->faker->firstName();
         $lastName = $this->faker->lastName();
-        $address3 = $this->faker->optional()->words(asText: true);
 
         return [
             'status_id' => ProspectStatus::factory(),

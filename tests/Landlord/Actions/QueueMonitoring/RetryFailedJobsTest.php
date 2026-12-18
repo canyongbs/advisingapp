@@ -99,7 +99,7 @@ function failJob(object $job, array &$sentMessages): string
     return $failedJobId;
 }
 
-it('retries a landlord failed job and removes it from the landlord failed jobs', function () {
+it('retries a landlord failed job and removes it from the landlord failed jobs', function (): void {
     $sentMessages = [];
     recordFailedJobRetriesInto($sentMessages);
 
@@ -113,7 +113,7 @@ it('retries a landlord failed job and removes it from the landlord failed jobs',
         ->and(app('queue.failer')->find($failedJobId))->toBeNull();
 });
 
-it('retries landlord failed jobs from inside a tenant and leaves that tenant current', function () {
+it('retries landlord failed jobs from inside a tenant and leaves that tenant current', function (): void {
     $sentMessages = [];
     recordFailedJobRetriesInto($sentMessages);
 
@@ -132,7 +132,7 @@ it('retries landlord failed jobs from inside a tenant and leaves that tenant cur
         ->and($tenantAfterRetry?->getKey())->toBe($tenant->getKey());
 });
 
-it("retries a tenant's failed job in the tenant's message group and removes it from the tenant's failed jobs", function () {
+it("retries a tenant's failed job in the tenant's message group and removes it from the tenant's failed jobs", function (): void {
     $sentMessages = [];
     recordFailedJobRetriesInto($sentMessages);
 
@@ -150,7 +150,7 @@ it("retries a tenant's failed job in the tenant's message group and removes it f
         ->and(Tenant::current())->toBeNull();
 });
 
-it('skips failed jobs that no longer exist', function () {
+it('skips failed jobs that no longer exist', function (): void {
     $sentMessages = [];
     recordFailedJobRetriesInto($sentMessages);
 

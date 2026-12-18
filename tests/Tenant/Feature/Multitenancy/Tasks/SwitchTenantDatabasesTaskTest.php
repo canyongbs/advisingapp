@@ -39,11 +39,11 @@ use App\Models\Tenant;
 use function PHPUnit\Framework\assertEquals;
 use function PHPUnit\Framework\assertNotEquals;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Tenant::forgetCurrent();
 });
 
-it('switches the tenant database', function () {
+it('switches the tenant database', function (): void {
     /** @phpstan-ignore-next-line */
     $connectionName = $this->landlordDatabaseConnectionName();
 

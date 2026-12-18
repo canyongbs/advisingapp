@@ -46,7 +46,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::create('asset_statuses', function (Blueprint $table) {
+        Schema::create('asset_statuses', function (Blueprint $table): void {
             $table->uuid('id')->primary();
 
             $table->string('classification');

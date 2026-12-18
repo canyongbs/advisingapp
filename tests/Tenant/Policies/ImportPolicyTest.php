@@ -59,7 +59,7 @@ $createImport = function (User $user, string $importer): Import {
 
 $failedRowsUrl = fn (Import $import): string => URL::signedRoute('filament.imports.failed-rows.download', ['authGuard' => 'web', 'import' => $import], absolute: false);
 
-it('allows only the user who ran the import to download its failed rows', function () use ($createImport, $failedRowsUrl) {
+it('allows only the user who ran the import to download its failed rows', function () use ($createImport, $failedRowsUrl): void {
     $owner = User::factory()->create();
     $import = $createImport($owner, UserImporter::class);
 
@@ -72,8 +72,8 @@ it('allows only the user who ran the import to download its failed rows', functi
     get($failedRowsUrl($import))->assertForbidden();
 });
 
-describe('enterprise ai', function () use ($createImport, $failedRowsUrl) {
-    it('forbids downloading the failed rows of an Enterprise AI import while Enterprise AI is disabled', function () use ($createImport, $failedRowsUrl) {
+describe('enterprise ai', function () use ($createImport, $failedRowsUrl): void {
+    it('forbids downloading the failed rows of an Enterprise AI import while Enterprise AI is disabled', function () use ($createImport, $failedRowsUrl): void {
         $owner = User::factory()->create();
         $import = $createImport($owner, EmployeeAdvisorQuestionImporter::class);
 
@@ -86,7 +86,7 @@ describe('enterprise ai', function () use ($createImport, $failedRowsUrl) {
         get($failedRowsUrl($import))->assertForbidden();
     });
 
-    it('allows downloading the failed rows of other imports while Enterprise AI is disabled', function () use ($createImport, $failedRowsUrl) {
+    it('allows downloading the failed rows of other imports while Enterprise AI is disabled', function () use ($createImport, $failedRowsUrl): void {
         $owner = User::factory()->create();
         $import = $createImport($owner, UserImporter::class);
 

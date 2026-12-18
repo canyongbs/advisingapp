@@ -41,16 +41,16 @@ use Illuminate\Support\Facades\File;
 // Per process, so parallel test workers do not share drain state.
 $directory = sys_get_temp_dir() . '/worker-drain-state-' . getmypid();
 
-beforeEach(function () use ($directory) {
+beforeEach(function () use ($directory): void {
     File::deleteDirectory($directory);
     File::ensureDirectoryExists($directory);
 });
 
-afterEach(function () use ($directory) {
+afterEach(function () use ($directory): void {
     File::deleteDirectory($directory);
 });
 
-it('records a drain in the file the worker healthcheck looks for', function () use ($directory) {
+it('records a drain in the file the worker healthcheck looks for', function () use ($directory): void {
     $state = new WorkerDrainState($directory);
 
     expect($state->isDraining())->toBeFalse()
@@ -64,7 +64,7 @@ it('records a drain in the file the worker healthcheck looks for', function () u
         ->and(is_file($directory . '/' . WorkerDrainState::FILENAME))->toBeTrue();
 });
 
-it('remembers that protection was released while keeping the reason', function () use ($directory) {
+it('remembers that protection was released while keeping the reason', function () use ($directory): void {
     $state = new WorkerDrainState($directory);
     $state->start(WorkerDrainReason::ScaleIn);
 
@@ -74,7 +74,7 @@ it('remembers that protection was released while keeping the reason', function (
         ->and($state->reason())->toBe(WorkerDrainReason::ScaleIn);
 });
 
-it('does not record a release when not draining', function () use ($directory) {
+it('does not record a release when not draining', function () use ($directory): void {
     $state = new WorkerDrainState($directory);
 
     $state->markProtectionReleased();
@@ -83,7 +83,7 @@ it('does not record a release when not draining', function () use ($directory) {
         ->and($state->isProtectionReleased())->toBeFalse();
 });
 
-it('stops draining when cleared', function () use ($directory) {
+it('stops draining when cleared', function () use ($directory): void {
     $state = new WorkerDrainState($directory);
     $state->start(WorkerDrainReason::Manual);
 
@@ -93,8 +93,8 @@ it('stops draining when cleared', function () use ($directory) {
         ->and(is_file($directory . '/' . WorkerDrainState::FILENAME))->toBeFalse();
 });
 
-describe('drain age', function () use ($directory) {
-    it('keeps the drain start time when protection is released', function () use ($directory) {
+describe('drain age', function () use ($directory): void {
+    it('keeps the drain start time when protection is released', function () use ($directory): void {
         $state = new WorkerDrainState($directory);
         $state->start(WorkerDrainReason::Deployment);
 
@@ -107,7 +107,7 @@ describe('drain age', function () use ($directory) {
             ->and($state->startedAt()?->getTimestamp())->toBe($startedAt);
     });
 
-    it('is overdue once it has drained longer than the healthcheck allows', function (int $minutesAgo, bool $isOverdue) use ($directory) {
+    it('is overdue once it has drained longer than the healthcheck allows', function (int $minutesAgo, bool $isOverdue) use ($directory): void {
         $state = new WorkerDrainState($directory);
         $state->start(WorkerDrainReason::ScaleIn);
 
@@ -119,11 +119,11 @@ describe('drain age', function () use ($directory) {
         'past the limit' => [31, true],
     ]);
 
-    it('is not overdue when not draining', function () use ($directory) {
+    it('is not overdue when not draining', function () use ($directory): void {
         expect((new WorkerDrainState($directory))->isOverdue())->toBeFalse();
     });
 
-    it('ages the drain past the healthcheck limit when the task is to be replaced', function () use ($directory) {
+    it('ages the drain past the healthcheck limit when the task is to be replaced', function () use ($directory): void {
         $state = new WorkerDrainState($directory);
         $state->start(WorkerDrainReason::ScaleIn);
         $state->markProtectionReleased();
@@ -136,7 +136,7 @@ describe('drain age', function () use ($directory) {
             ->and($state->isProtectionReleased())->toBeTrue();
     });
 
-    it('does not mark a task for replacement when not draining', function () use ($directory) {
+    it('does not mark a task for replacement when not draining', function () use ($directory): void {
         $state = new WorkerDrainState($directory);
 
         $state->markForReplacement();
@@ -146,7 +146,7 @@ describe('drain age', function () use ($directory) {
     });
 });
 
-describe('drain lock', function () use ($directory) {
+describe('drain lock', function () use ($directory): void {
     /**
      * Whether another process could take the drain lock now, tried through a separate handle, which `flock` treats as
      * a separate holder.
@@ -163,14 +163,14 @@ describe('drain lock', function () use ($directory) {
         }
     };
 
-    it('holds the lock while the callback runs', function () use ($directory, $isLockFree) {
+    it('holds the lock while the callback runs', function () use ($directory, $isLockFree): void {
         $state = new WorkerDrainState($directory);
 
         expect($state->whileLocked(fn (): bool => $isLockFree()))->toBeFalse()
             ->and($isLockFree())->toBeTrue();
     });
 
-    it('holds the lock through a lock file it cannot write to', function () use ($directory, $isLockFree) {
+    it('holds the lock through a lock file it cannot write to', function () use ($directory, $isLockFree): void {
         // As when `ecs:worker-drain` created the file as root under ECS Exec and it has not been given to the app user.
         touch($directory . '/' . WorkerDrainState::LOCK_FILENAME);
         chmod($directory . '/' . WorkerDrainState::LOCK_FILENAME, 0444);
@@ -180,7 +180,7 @@ describe('drain lock', function () use ($directory) {
         expect($state->whileLocked(fn (): bool => $isLockFree()))->toBeFalse();
     });
 
-    it('throws instead of running the callback unlocked when the lock cannot be opened', function () use ($directory) {
+    it('throws instead of running the callback unlocked when the lock cannot be opened', function () use ($directory): void {
         $state = new WorkerDrainState($directory . '/missing');
 
         $hasRun = false;

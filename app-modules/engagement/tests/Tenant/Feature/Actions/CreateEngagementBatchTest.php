@@ -89,7 +89,6 @@ it('will create a marketing engagement batch and each child engagement inherits 
         channel: $data['channel'],
         subject: $data['subject'],
         body: $data['body'],
-        scheduledAt: null,
         emailType: EmailType::Marketing,
     ));
 

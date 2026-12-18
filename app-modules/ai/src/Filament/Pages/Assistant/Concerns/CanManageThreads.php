@@ -76,13 +76,13 @@ trait CanManageThreads
      * @phpstan-ignore-next-line
      * This doesn't seem to be used at this point.
      */
-    public $assistantSwitcher = null;
+    public $assistantSwitcher;
 
     /**
      * @phpstan-ignore-next-line
      * This doesn't seem to be used at this point.
      */
-    public $assistantSwitcherMobile = null;
+    public $assistantSwitcherMobile;
 
     #[Locked]
     public array $threadsWithoutAFolder = [];

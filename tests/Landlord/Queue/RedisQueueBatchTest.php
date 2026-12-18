@@ -39,10 +39,10 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-it('pushes a batch onto the Redis cluster queue', function () {
+it('pushes a batch onto the Redis cluster queue', function (): void {
     $queue = 'batch-test-' . Str::random(8);
 
-    Bus::batch([function () {}])
+    Bus::batch([function (): void {}])
         ->onConnection('redis')
         ->onQueue($queue)
         ->dispatch();

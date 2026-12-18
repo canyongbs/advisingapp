@@ -38,7 +38,7 @@ use App\Support\Ecs\WorkerDrainCoordinator;
 
 use function Pest\Laravel\artisan;
 
-it('drains the worker', function () {
+it('drains the worker', function (): void {
     $coordinator = Mockery::mock(WorkerDrainCoordinator::class);
     $coordinator->expects('drainManually')->once()->andReturnTrue();
     $coordinator->expects('resume')->never();
@@ -49,7 +49,7 @@ it('drains the worker', function () {
         ->assertSuccessful();
 });
 
-it('leaves a drain that is already under way as it is', function () {
+it('leaves a drain that is already under way as it is', function (): void {
     $coordinator = Mockery::mock(WorkerDrainCoordinator::class);
     $coordinator->expects('drainManually')->once()->andReturnFalse();
     app()->instance(WorkerDrainCoordinator::class, $coordinator);
@@ -59,7 +59,7 @@ it('leaves a drain that is already under way as it is', function () {
         ->assertSuccessful();
 });
 
-it('cancels the drain', function () {
+it('cancels the drain', function (): void {
     $coordinator = Mockery::mock(WorkerDrainCoordinator::class);
     $coordinator->allows('isDraining')->andReturnTrue();
     $coordinator->expects('resume')->once()->andReturnTrue();
@@ -71,7 +71,7 @@ it('cancels the drain', function () {
         ->assertSuccessful();
 });
 
-it('reports a drain that cannot be cancelled', function () {
+it('reports a drain that cannot be cancelled', function (): void {
     $coordinator = Mockery::mock(WorkerDrainCoordinator::class);
     $coordinator->allows('isDraining')->andReturnTrue();
     $coordinator->expects('resume')->once()->andReturnFalse();
@@ -82,7 +82,7 @@ it('reports a drain that cannot be cancelled', function () {
         ->assertFailed();
 });
 
-it('has nothing to cancel when the worker is not draining', function () {
+it('has nothing to cancel when the worker is not draining', function (): void {
     $coordinator = Mockery::mock(WorkerDrainCoordinator::class);
     $coordinator->allows('isDraining')->andReturnFalse();
     $coordinator->expects('resume')->never();

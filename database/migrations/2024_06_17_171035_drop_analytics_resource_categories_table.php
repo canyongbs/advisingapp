@@ -46,7 +46,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::table('analytics_resource_categories', function (Blueprint $table) {
+        Schema::table('analytics_resource_categories', function (Blueprint $table): void {
             $table->uuid('id')->primary();
 
             $table->string('name')->unique();

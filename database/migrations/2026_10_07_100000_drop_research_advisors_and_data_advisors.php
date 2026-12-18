@@ -90,7 +90,7 @@ return new class () extends SettingsMigration {
 
     public function up(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             collect($this->guards)
                 ->each(fn (string $guard) => $this->deletePermissions(array_keys($this->permissions), $guard));
 
@@ -109,7 +109,7 @@ return new class () extends SettingsMigration {
                         $key,
                         fn (array $values): array => array_values(array_diff($values, ['research_advisor'])),
                     );
-                } catch (SettingDoesNotExist $exception) {
+                } catch (SettingDoesNotExist) {
                     // Not every model has applicable features settings.
                 }
             }
@@ -142,9 +142,9 @@ return new class () extends SettingsMigration {
 
     public function down(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             collect($this->guards)
-                ->each(function (string $guard) {
+                ->each(function (string $guard): void {
                     $permissions = Arr::except($this->permissions, keys: DB::table('permissions')
                         ->where('guard_name', $guard)
                         ->pluck('name')
@@ -153,18 +153,18 @@ return new class () extends SettingsMigration {
                     $this->createPermissions($permissions, $guard);
                 });
 
-            $this->migrator->add('ai_research_assistant.discovery_model', null);
-            $this->migrator->add('ai_research_assistant.research_model', null);
-            $this->migrator->add('ai_research_assistant.context', null);
+            $this->migrator->add('ai_research_assistant.discovery_model');
+            $this->migrator->add('ai_research_assistant.research_model');
+            $this->migrator->add('ai_research_assistant.context');
             $this->migrator->add('ai_research_assistant.reasoning_effort', 'high');
 
-            Schema::create('data_advisors', function (Blueprint $table) {
+            Schema::create('data_advisors', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->timestamps();
                 $table->softDeletes();
             });
 
-            Schema::create('research_request_folders', function (Blueprint $table) {
+            Schema::create('research_request_folders', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->string('name');
                 $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
@@ -172,7 +172,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('research_requests', function (Blueprint $table) {
+            Schema::create('research_requests', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->string('title')->nullable();
                 $table->text('topic');
@@ -191,7 +191,7 @@ return new class () extends SettingsMigration {
                 $table->jsonb('sources')->nullable();
             });
 
-            Schema::create('research_request_questions', function (Blueprint $table) {
+            Schema::create('research_request_questions', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->text('content');
                 $table->text('response')->nullable();
@@ -200,7 +200,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('research_request_parsed_files', function (Blueprint $table) {
+            Schema::create('research_request_parsed_files', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('research_request_id')->constrained()->cascadeOnDelete();
                 $table->dateTime('uploaded_at');
@@ -211,7 +211,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('research_request_parsed_links', function (Blueprint $table) {
+            Schema::create('research_request_parsed_links', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('research_request_id')->constrained()->cascadeOnDelete();
                 $table->longText('results');
@@ -220,7 +220,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('research_request_parsed_search_results', function (Blueprint $table) {
+            Schema::create('research_request_parsed_search_results', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('research_request_id')->constrained()->cascadeOnDelete();
                 $table->longText('results');
@@ -229,7 +229,7 @@ return new class () extends SettingsMigration {
                 $table->softDeletes();
             });
 
-            Schema::create('open_ai_research_request_vector_stores', function (Blueprint $table) {
+            Schema::create('open_ai_research_request_vector_stores', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->foreignUuid('research_request_id');
                 $table->text('deployment_hash');

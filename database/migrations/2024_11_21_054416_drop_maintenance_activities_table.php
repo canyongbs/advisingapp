@@ -46,7 +46,7 @@ return new class () extends Migration {
 
     public function down(): void
     {
-        Schema::create('maintenance_activities', function (Blueprint $table) {
+        Schema::create('maintenance_activities', function (Blueprint $table): void {
             $table->uuid('id')->primary();
 
             $table->foreignUuid('asset_id')->constrained('assets');

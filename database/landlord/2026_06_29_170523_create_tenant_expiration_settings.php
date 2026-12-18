@@ -41,12 +41,12 @@ use Spatie\LaravelSettings\Migrations\SettingsMigration;
 return new class () extends SettingsMigration {
     public function up(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             $this->migrator->repository('landlord_database');
 
             try {
                 $this->migrator->add('tenant_expiration.period_2_banner_text', 'Your subscription has expired. Please contact us for more details.');
-            } catch (SettingAlreadyExists $exception) {
+            } catch (SettingAlreadyExists) {
                 // do nothing
             }
         });
@@ -54,7 +54,7 @@ return new class () extends SettingsMigration {
 
     public function down(): void
     {
-        DB::transaction(function () {
+        DB::transaction(function (): void {
             $this->migrator->repository('landlord_database');
 
             $this->migrator->deleteIfExists('tenant_expiration.period_2_banner_text');

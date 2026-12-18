@@ -47,7 +47,7 @@ beforeEach(function (): void {
 });
 
 it('is not accessible when desktop notifications are not configured', function (): void {
-    config()->set('webpush.vapid.public_key', null);
+    config()->set('webpush.vapid.public_key');
 
     actingAs(User::factory()->create());
 

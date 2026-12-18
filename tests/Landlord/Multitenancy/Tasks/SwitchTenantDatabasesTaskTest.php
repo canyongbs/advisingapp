@@ -52,7 +52,7 @@ function failedJobExistsOn(string $connection, string $failedJobId): bool
     return DB::connection($connection)->table('failed_jobs')->where('uuid', $failedJobId)->exists();
 }
 
-it('records failed jobs in the failed jobs table of whichever tenant or landlord is current', function () {
+it('records failed jobs in the failed jobs table of whichever tenant or landlord is current', function (): void {
     $tenant = Tenant::query()->first();
     $tenantConnection = config('multitenancy.tenant_database_connection_name');
 

@@ -39,7 +39,7 @@ use AdvisingApp\Audit\Settings\AuditSettings;
 use App\Jobs\PruneModels;
 use Illuminate\Support\Facades\Exceptions;
 
-it('prunes stale records and keeps recent ones', function () {
+it('prunes stale records and keeps recent ones', function (): void {
     $stale = Audit::factory()->create();
     Audit::query()->whereKey($stale->getKey())->update([
         'created_at' => now()->subDays(app(AuditSettings::class)->retention_duration_in_days + 1),
@@ -55,7 +55,7 @@ it('prunes stale records and keeps recent ones', function () {
         ->and(Audit::query()->whereKey($recent->getKey())->exists())->toBeTrue();
 });
 
-it('reports a failing model and still prunes the rest', function () {
+it('reports a failing model and still prunes the rest', function (): void {
     Exceptions::fake();
 
     $job = new class () extends PruneModels {
@@ -78,5 +78,5 @@ it('reports a failing model and still prunes the rest', function () {
 
     expect($job->laterPrunerRan)->toBeTrue();
 
-    Exceptions::assertReported(fn (RuntimeException $throw) => $throw->getMessage() === 'prune failed');
+    Exceptions::assertReported(fn (RuntimeException $throw): bool => $throw->getMessage() === 'prune failed');
 });

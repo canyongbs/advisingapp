@@ -122,7 +122,7 @@ return new class () extends Migration {
     public function up(): void
     {
         collect($this->guards)
-            ->each(function (string $guard) {
+            ->each(function (string $guard): void {
                 $permissions = Arr::except($this->permissionsToCreate, keys: DB::table('permissions')
                     ->where('guard_name', $guard)
                     ->pluck('name')
@@ -187,7 +187,7 @@ return new class () extends Migration {
     public function down(): void
     {
         collect($this->guards)
-            ->each(function (string $guard) {
+            ->each(function (string $guard): void {
                 $this->renamePermissionGroups(array_flip($this->permissionGroupsToRename));
 
                 $this->renamePermissions(array_flip($this->permissionsToRename), $guard);

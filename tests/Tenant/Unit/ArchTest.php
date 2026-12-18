@@ -57,13 +57,13 @@ $modulesPath = dirname(__DIR__, 3) . '/app-modules';
 $modules = (new ModuleRegistry(
     modules_path: $modulesPath,
     modules_loader: fn () => collect(glob($modulesPath . '/*/composer.json'))
-        ->map(fn (string $path) => ModuleConfig::fromComposerFile(
+        ->map(fn (string $path): ModuleConfig => ModuleConfig::fromComposerFile(
             new SplFileInfo($path, dirname($path), $path)
         ))
-        ->keyBy(fn (ModuleConfig $module) => $module->name),
+        ->keyBy(fn (ModuleConfig $module): string => $module->name),
 ))->modules();
 
-$modules->each(function (ModuleConfig $module) use ($legacyV4UuidModels) {
+$modules->each(function (ModuleConfig $module) use ($legacyV4UuidModels): void {
     arch("All {$module->name} Models should not use HasVersion4Uuids trait")
         ->expect($module->namespace() . 'Models')
         ->extending(Model::class)
@@ -71,7 +71,7 @@ $modules->each(function (ModuleConfig $module) use ($legacyV4UuidModels) {
         ->ignoring($legacyV4UuidModels);
 });
 
-test('Legacy models must not use HasUuids (UUIDv7)', function () {
+test('Legacy models must not use HasUuids (UUIDv7)', function (): void {
     $legacyModels = require __DIR__ . '/legacy-v4-uuid-models.php';
 
     foreach ($legacyModels as $class) {
@@ -89,7 +89,7 @@ test('Legacy models must not use HasUuids (UUIDv7)', function () {
     }
 });
 
-test('Only the listed legacy models use HasVersion4Uuids', function () use ($modules) {
+test('Only the listed legacy models use HasVersion4Uuids', function () use ($modules): void {
     $legacyModels = require __DIR__ . '/legacy-v4-uuid-models.php';
 
     // The arch rules above only see traits declared directly on a class, so models that inherit
@@ -121,7 +121,7 @@ test('Only the listed legacy models use HasVersion4Uuids', function () use ($mod
     expect($unlistedModels)->toBe([]);
 });
 
-test('product_admin. permission strings only appear in database/migrations', function () {
+test('product_admin. permission strings only appear in database/migrations', function (): void {
     $basePath = dirname(__DIR__, 3);
 
     $finder = Finder::create()
@@ -147,6 +147,6 @@ test('product_admin. permission strings only appear in database/migrations', fun
     Assert::assertEmpty(
         $matches,
         "The permission string [product_admin.] should only appear in database/migrations, but was found in: \n" .
-            implode("\n", array_map(fn (SplFileInfo $file) => $file->getRelativePathname(), $matches)),
+            implode("\n", array_map(fn (SplFileInfo $file): string => $file->getRelativePathname(), $matches)),
     );
 });

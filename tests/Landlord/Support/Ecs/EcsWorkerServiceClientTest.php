@@ -65,7 +65,7 @@ $respond = fn (MockHandler $aws, ArrayObject $calls, string $operation, array $r
     },
 );
 
-it('does nothing off ECS', function () use ($clientFor) {
+it('does nothing off ECS', function () use ($clientFor): void {
     Http::preventStrayRequests();
     config(['app.ecs_container_metadata_uri' => '']);
 
@@ -75,7 +75,7 @@ it('does nothing off ECS', function () use ($clientFor) {
         ->and($aws->count())->toBe(0);
 });
 
-it('identifies the task and the service deployment that started it', function () use ($clientFor, $respond) {
+it('identifies the task and the service deployment that started it', function () use ($clientFor, $respond): void {
     config(['app.ecs_container_metadata_uri' => 'http://169.254.170.2/v4/abc']);
     Http::preventStrayRequests();
     Http::fake(['http://169.254.170.2/v4/abc/task' => Http::response([
@@ -103,7 +103,7 @@ it('identifies the task and the service deployment that started it', function ()
         ]);
 });
 
-it('does not identify a task that no service started', function () use ($clientFor, $respond) {
+it('does not identify a task that no service started', function () use ($clientFor, $respond): void {
     config(['app.ecs_container_metadata_uri' => 'http://169.254.170.2/v4/abc']);
     Http::fake(['*' => Http::response([
         'TaskARN' => 'arn:aws:ecs:us-west-2:111111111111:task/advisingapp-dev/task-a',
@@ -120,7 +120,7 @@ it('does not identify a task that no service started', function () use ($clientF
     expect($clientFor($aws)->identifyCurrentTask())->toBeNull();
 });
 
-it('describes the service deployments and its desired and running counts', function () use ($clientFor, $respond) {
+it('describes the service deployments and its desired and running counts', function () use ($clientFor, $respond): void {
     $aws = new MockHandler();
     $calls = new ArrayObject();
 
@@ -145,7 +145,7 @@ it('describes the service deployments and its desired and running counts', funct
         ]);
 });
 
-it('fails rather than describe a service without a primary deployment', function () use ($clientFor, $respond) {
+it('fails rather than describe a service without a primary deployment', function () use ($clientFor, $respond): void {
     $aws = new MockHandler();
 
     $respond($aws, new ArrayObject(), 'DescribeServices', ['services' => [[
@@ -159,7 +159,7 @@ it('fails rather than describe a service without a primary deployment', function
     $clientFor($aws)->describeService(new EcsTaskIdentity('task-a', 'cluster-arn', 'advisingapp-worker-dev-service', 'ecs-svc/111'));
 })->throws(UnexpectedValueException::class);
 
-it('lists every task the service is keeping running', function () use ($clientFor, $respond) {
+it('lists every task the service is keeping running', function () use ($clientFor, $respond): void {
     $aws = new MockHandler();
     $calls = new ArrayObject();
 
@@ -176,7 +176,7 @@ it('lists every task the service is keeping running', function () use ($clientFo
         ]);
 });
 
-it('finds the tasks ECS can stop without a drain: unhealthy, unprotected, expired and unreported', function () use ($clientFor, $respond) {
+it('finds the tasks ECS can stop without a drain: unhealthy, unprotected, expired and unreported', function () use ($clientFor, $respond): void {
     $aws = new MockHandler();
     $calls = new ArrayObject();
     $taskArns = ['task-b', 'task-c', 'task-d', 'task-e', 'task-f', 'task-g', 'task-h', 'task-i', 'task-j', 'task-k', 'task-l'];

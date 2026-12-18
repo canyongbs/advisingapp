@@ -125,7 +125,7 @@ class StudentDeliverableTable extends BaseWidget
                     ->falseIcon('heroicon-o-x-circle')
                     ->trueColor('success')
                     ->falseColor('danger')
-                    ->state(fn (Student $record): bool => $record->primaryEmailAddress ? ($record->primaryEmailAddress->bounced !== null) : false),
+                    ->state(fn (Student $record): bool => $record->primaryEmailAddress && ($record->primaryEmailAddress->bounced !== null)),
                 IconColumn::make('email_opt_out')
                     ->label('Email Opt Out')
                     ->boolean()
@@ -133,7 +133,7 @@ class StudentDeliverableTable extends BaseWidget
                     ->falseIcon('heroicon-o-x-circle')
                     ->trueColor('success')
                     ->falseColor('danger')
-                    ->state(fn (Student $record): bool => $record->primaryEmailAddress ? ($record->primaryEmailAddress->optedOut?->status === EmailAddressOptInOptOutStatus::OptedOut) : false),
+                    ->state(fn (Student $record): bool => $record->primaryEmailAddress && ($record->primaryEmailAddress->optedOut?->status === EmailAddressOptInOptOutStatus::OptedOut)),
                 TextColumn::make('phone_status')
                     ->label('Phone Status')
                     ->badge()

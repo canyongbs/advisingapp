@@ -285,7 +285,7 @@ class ViewEngagementResponse extends Page
             default => null,
         };
 
-        $engagement = app(CreateEngagement::class)->execute(new EngagementCreationData(
+        app(CreateEngagement::class)->execute(new EngagementCreationData(
             user: auth()->user(),
             recipient: $recipient,
             channel: $channel,

@@ -41,7 +41,7 @@ use Cbox\LaravelQueueAutoscale\Events\ScalingDecisionMade;
 use Cbox\LaravelQueueAutoscale\Scaling\ScalingDecision;
 use Illuminate\Support\Facades\Cache;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['cache.stores.landlord' => ['driver' => 'array']]);
     Cache::purge('landlord');
 });
@@ -70,14 +70,14 @@ function clusterSummaryWith(array $workloads): ClusterSummaryPublished
     );
 }
 
-it("records the autoscaler's provisioned worker count from a scaling decision", function () {
+it("records the autoscaler's provisioned worker count from a scaling decision", function (): void {
     app(RecordWorkerCountSample::class)->recordScalingDecision(scalingDecisionFor('default'));
 
     expect(app(WorkerCountHistory::class)->series('default'))->toHaveCount(1)
         ->and(app(WorkerCountHistory::class)->latest('default'))->toBe(4);
 });
 
-it('records at most one sample per queue within the throttle window', function () {
+it('records at most one sample per queue within the throttle window', function (): void {
     $listener = app(RecordWorkerCountSample::class);
 
     $listener->recordScalingDecision(scalingDecisionFor('default'));
@@ -86,7 +86,7 @@ it('records at most one sample per queue within the throttle window', function (
     expect(app(WorkerCountHistory::class)->series('default'))->toHaveCount(1);
 });
 
-it('records the cluster-wide worker count for each workload from the cluster summary', function () {
+it('records the cluster-wide worker count for each workload from the cluster summary', function (): void {
     app(RecordWorkerCountSample::class)->recordClusterSummary(clusterSummaryWith([
         ['name' => 'outbound-communication', 'current_workers' => 7],
         ['name' => 'default', 'current_workers' => 2],
@@ -96,7 +96,7 @@ it('records the cluster-wide worker count for each workload from the cluster sum
         ->and(app(WorkerCountHistory::class)->latest('default'))->toBe(2);
 });
 
-it('ignores cluster summary workloads missing a name or count', function () {
+it('ignores cluster summary workloads missing a name or count', function (): void {
     app(RecordWorkerCountSample::class)->recordClusterSummary(clusterSummaryWith([
         ['name' => 'outbound-communication', 'current_workers' => 5],
         ['current_workers' => 9],

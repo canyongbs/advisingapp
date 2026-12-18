@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\Form\Http\Controllers;
 
+use AdvisingApp\Form\Actions\CreateEngagementFilesFromEducatableUploads;
 use AdvisingApp\Form\Actions\CreateProspectFromSubmission;
 use AdvisingApp\Form\Actions\GenerateFormKitSchema;
 use AdvisingApp\Form\Actions\GenerateSubmissibleValidator;
@@ -308,6 +309,7 @@ class FormWidgetController extends Controller
         GenerateSubmissibleValidator $generateSubmissibleValidator,
         ProcessSubmissionField $processSubmissionField,
         CreateProspectFromSubmission $createProspectFromSubmission,
+        CreateEngagementFilesFromEducatableUploads $createEngagementFilesFromEducatableUploads,
         Form $form,
     ): JsonResponse {
         if ($this->isUnavailableBecauseIncomplete($form)) {
@@ -392,6 +394,8 @@ class FormWidgetController extends Controller
             if (! $form->is_authenticated && $form->generate_prospects && ! $submission->author) {
                 $createProspectFromSubmission($submission);
             }
+
+            $createEngagementFilesFromEducatableUploads($submission);
 
             $submission->save();
             SendFormNotificationJob::dispatch($form, $submission)->afterCommit();

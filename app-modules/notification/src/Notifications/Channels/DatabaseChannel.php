@@ -71,26 +71,22 @@ class DatabaseChannel extends BaseDatabaseChannel
             );
         }
 
+        $notificationModel = parent::send($notifiable, $notification);
+
+        $result = new DatabaseChannelResultData(
+            success: true,
+        );
+
         try {
-            $notificationModel = parent::send($notifiable, $notification);
+            $databaseMessage->notification_id = $notificationModel->getKey();
 
-            $result = new DatabaseChannelResultData(
-                success: true,
-            );
+            $databaseMessage->save();
 
-            try {
-                $databaseMessage->notification_id = $notificationModel->getKey();
-
-                $databaseMessage->save();
-
-                if ($notification instanceof HasAfterSendHook) {
-                    $notification->afterSend($notifiable, $databaseMessage, $result);
-                }
-            } catch (Throwable $exception) {
-                report($exception);
+            if ($notification instanceof HasAfterSendHook) {
+                $notification->afterSend($notifiable, $databaseMessage, $result);
             }
         } catch (Throwable $exception) {
-            throw $exception;
+            report($exception);
         }
     }
 }

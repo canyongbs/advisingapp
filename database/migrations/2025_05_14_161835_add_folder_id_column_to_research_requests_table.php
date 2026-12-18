@@ -41,14 +41,14 @@ use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::table('research_requests', function (Blueprint $table) {
+        Schema::table('research_requests', function (Blueprint $table): void {
             $table->foreignUuid('folder_id')->nullable()->constrained('research_request_folders')->nullOnDelete();
         });
     }
 
     public function down(): void
     {
-        Schema::table('research_requests', function (Blueprint $table) {
+        Schema::table('research_requests', function (Blueprint $table): void {
             $table->dropConstrainedForeignId('folder_id');
         });
     }

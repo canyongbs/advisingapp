@@ -40,7 +40,7 @@ use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
 
-test('EditSystemUser does not allow for duplicate names of non-deleted system users case insensitively', function () {
+test('EditSystemUser does not allow for duplicate names of non-deleted system users case insensitively', function (): void {
     asSuperAdmin();
 
     $deletedSystemUser = SystemUser::factory(['name' => 'System User'])->create();

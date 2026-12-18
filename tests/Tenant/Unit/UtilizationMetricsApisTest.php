@@ -78,11 +78,11 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\seed;
 use function Pest\Laravel\withoutMiddleware;
 
-beforeEach(function () {
+beforeEach(function (): void {
     withoutMiddleware(CheckOlympusKey::class);
 });
 
-it('checks the API returns users', function () {
+it('checks the API returns users', function (): void {
     $randomRecords = random_int(1, 10);
 
     User::factory()->count($randomRecords)->create();
@@ -99,7 +99,7 @@ it('checks the API returns users', function () {
     expect($data['users'])->toBe($randomRecords);
 });
 
-it('checks the API returns AI Users', function () {
+it('checks the API returns AI Users', function (): void {
     $randomRecords = random_int(1, 10);
 
     $licenseSettings = app(LicenseSettings::class);
@@ -121,7 +121,7 @@ it('checks the API returns AI Users', function () {
     expect($data['ai_users'])->toBe($randomRecords);
 });
 
-it('checks the API returns AI Exchanges', function () {
+it('checks the API returns AI Exchanges', function (): void {
     TrackedEventCount::factory()->create([
         'type' => TrackedEventType::AiExchange,
     ]);
@@ -141,7 +141,7 @@ it('checks the API returns AI Exchanges', function () {
     expect($data['ai_exchanges'])->toBe($totalExchanges);
 });
 
-it('checks the API returns Saved AI Chats', function () {
+it('checks the API returns Saved AI Chats', function (): void {
     $randomRecords = random_int(1, 10);
 
     AiThread::factory()->count($randomRecords)->saved()->create();
@@ -158,7 +158,7 @@ it('checks the API returns Saved AI Chats', function () {
     expect($data['saved_ai_chats'])->toBe($randomRecords);
 });
 
-it('checks the API returns Saved Prompts', function () {
+it('checks the API returns Saved Prompts', function (): void {
     $randomRecords = random_int(1, 10);
 
     Prompt::factory()->count($randomRecords)->create();
@@ -172,7 +172,7 @@ it('checks the API returns Saved Prompts', function () {
     expect($data['saved_prompts'])->toBe($randomRecords);
 });
 
-it('checks the API returns Prompts Inserted', function () {
+it('checks the API returns Prompts Inserted', function (): void {
     $randomRecords = random_int(1, 10);
 
     PromptUse::factory()->count($randomRecords)->create();
@@ -189,7 +189,7 @@ it('checks the API returns Prompts Inserted', function () {
     expect($data['prompts_inserted'])->toBe($randomRecords);
 });
 
-it('checks the API returns Retention CRM Users', function () {
+it('checks the API returns Retention CRM Users', function (): void {
     $randomRecords = random_int(1, 10);
 
     $licenseSettings = app(LicenseSettings::class);
@@ -211,7 +211,7 @@ it('checks the API returns Retention CRM Users', function () {
     expect($data['retention_crm_users'])->toBe($randomRecords);
 });
 
-it('checks the API returns Recruitment CRM Users', function () {
+it('checks the API returns Recruitment CRM Users', function (): void {
     $randomRecords = random_int(1, 10);
 
     $licenseSettings = app(LicenseSettings::class);
@@ -233,7 +233,7 @@ it('checks the API returns Recruitment CRM Users', function () {
     expect($data['recruitment_crm_users'])->toBe($randomRecords);
 });
 
-it('checks the API returns Student Records', function () {
+it('checks the API returns Student Records', function (): void {
     $randomRecords = random_int(1, 10);
 
     $totalRecords = $randomRecords + (Student::count());
@@ -252,7 +252,7 @@ it('checks the API returns Student Records', function () {
     expect($data['student_records'])->toBe($totalRecords);
 });
 
-it('checks the API returns Prospects Records', function () {
+it('checks the API returns Prospects Records', function (): void {
     $randomRecords = random_int(1, 10);
 
     Prospect::factory()->count($randomRecords)->create();
@@ -269,7 +269,7 @@ it('checks the API returns Prospects Records', function () {
     expect($data['prospect_records'])->toBe($randomRecords);
 });
 
-it('checks the API returns Campaigns', function () {
+it('checks the API returns Campaigns', function (): void {
     $randomRecords = random_int(1, 10);
 
     Campaign::factory()->count($randomRecords)->create();
@@ -286,7 +286,7 @@ it('checks the API returns Campaigns', function () {
     expect($data['campaigns'])->toBe($randomRecords);
 });
 
-it('checks the API returns Journey Steps Executed', function () {
+it('checks the API returns Journey Steps Executed', function (): void {
     $randomRecords = random_int(1, 10);
 
     CampaignAction::factory()->count($randomRecords)->create();
@@ -305,7 +305,7 @@ it('checks the API returns Journey Steps Executed', function () {
     expect($data['journey_steps_executed'])->toBe($randomRecords);
 });
 
-it('checks the API returns Tasks', function () {
+it('checks the API returns Tasks', function (): void {
     $randomRecords = random_int(1, 10);
 
     Task::factory()->count($randomRecords)->create(['is_confidential' => false]);
@@ -322,7 +322,7 @@ it('checks the API returns Tasks', function () {
     expect($data['tasks'])->toBe($randomRecords);
 });
 
-it('checks the API returns Concerns', function () {
+it('checks the API returns Concerns', function (): void {
     $randomRecords = random_int(1, 10);
 
     Concern::factory()->count($randomRecords)->create();
@@ -339,7 +339,7 @@ it('checks the API returns Concerns', function () {
     expect($data['concerns'])->toBe($randomRecords);
 });
 
-it('checks the API returns Interactions', function () {
+it('checks the API returns Interactions', function (): void {
     $randomRecords = random_int(1, 10);
 
     Interaction::factory()->count($randomRecords)->create();
@@ -353,7 +353,7 @@ it('checks the API returns Interactions', function () {
     expect($data['interactions'])->toBe($randomRecords);
 });
 
-it('checks the API returns Alerts Grouped by Alert Type', function () {
+it('checks the API returns Alerts Grouped by Alert Type', function (): void {
     AlertConfiguration::factory()
         ->state(['preset' => AlertPreset::ConcernRaised])
         ->enabled()
@@ -384,7 +384,7 @@ it('checks the API returns Alerts Grouped by Alert Type', function () {
     expect($data['alerts_by_alert_type']['new_student'])->toBeInt();
 });
 
-it('checks the API returns Groups', function () {
+it('checks the API returns Groups', function (): void {
     $randomRecords = random_int(1, 10);
 
     Group::factory()->count($randomRecords)->create();
@@ -401,7 +401,7 @@ it('checks the API returns Groups', function () {
     expect($data['groups'])->toBe($randomRecords);
 });
 
-it('checks the API returns Resource Hub Articles', function () {
+it('checks the API returns Resource Hub Articles', function (): void {
     $randomRecords = random_int(1, 10);
 
     ResourceHubArticle::factory()->count($randomRecords)->create();
@@ -418,7 +418,7 @@ it('checks the API returns Resource Hub Articles', function () {
     expect($data['resource_hub_articles'])->toBe($randomRecords);
 });
 
-it('checks the API returns Resource Hub Articles Grouped by Category', function () {
+it('checks the API returns Resource Hub Articles Grouped by Category', function (): void {
     $categoryA = ResourceHubCategory::factory()->create(['name' => 'Category A']);
     $categoryB = ResourceHubCategory::factory()->create(['name' => 'Category B']);
 
@@ -441,7 +441,7 @@ it('checks the API returns Resource Hub Articles Grouped by Category', function 
     expect($data['resource_hub_articles_by_category']['Category B'])->toBe(3);
 });
 
-it('checks the API returns Events Created', function () {
+it('checks the API returns Events Created', function (): void {
     $randomRecords = random_int(1, 10);
 
     Event::factory()->count($randomRecords)->create();
@@ -458,7 +458,7 @@ it('checks the API returns Events Created', function () {
     expect($data['events_created'])->toBe($randomRecords);
 });
 
-it('checks the API returns Group Appointments', function () {
+it('checks the API returns Group Appointments', function (): void {
     $randomRecords = random_int(1, 10);
 
     BookingGroupAppointment::factory()->count($randomRecords)->create();
@@ -472,12 +472,12 @@ it('checks the API returns Group Appointments', function () {
     expect($data['group_appointments'])->toBe($randomRecords);
 });
 
-it('checks the API returns Personal Appointments', function () {
+it('checks the API returns Personal Appointments', function (): void {
     $randomRecords = random_int(1, 10);
 
     $mockDriver = Mockery::mock(CalendarInterface::class);
     /** @phpstan-ignore method.notFound */
-    $mockDriver->shouldReceive('createEvent')->andReturnUsing(function (CalendarEvent $event) {
+    $mockDriver->shouldReceive('createEvent')->andReturnUsing(function (CalendarEvent $event): void {
         $event->updateQuietly([
             'provider_id' => 'mock-provider-id',
             'provider_uid' => 'mock-provider-uid',
@@ -486,7 +486,7 @@ it('checks the API returns Personal Appointments', function () {
     $mockDriver->shouldReceive('updateEvent')->andReturn(null);
     $mockDriver->shouldReceive('deleteEvent')->andReturn(null);
 
-    $mockManager = Mockery::mock(CalendarManager::class, function (MockInterface $mock) use ($mockDriver) {
+    $mockManager = Mockery::mock(CalendarManager::class, function (MockInterface $mock) use ($mockDriver): void {
         $mock->shouldReceive('driver')->andReturn($mockDriver);
     });
 
@@ -521,7 +521,7 @@ it('checks the API returns Personal Appointments', function () {
     expect($data['personal_appointments'])->toBe($randomRecords + 2);
 });
 
-it('checks the API returns Forms Created', function () {
+it('checks the API returns Forms Created', function (): void {
     $randomRecords = random_int(1, 10);
 
     Form::factory()->count($randomRecords)->create();
@@ -535,7 +535,7 @@ it('checks the API returns Forms Created', function () {
     expect($data['forms_created'])->toBe($randomRecords);
 });
 
-it('checks the API returns Forms Submitted', function () {
+it('checks the API returns Forms Submitted', function (): void {
     $randomRecords = random_int(1, 10);
 
     FormSubmission::factory()->count($randomRecords)->create();
@@ -549,7 +549,7 @@ it('checks the API returns Forms Submitted', function () {
     expect($data['forms_submitted'])->toBe($randomRecords);
 });
 
-it('checks the API returns Forms Submitted By Month', function () {
+it('checks the API returns Forms Submitted By Month', function (): void {
     FormSubmission::factory()
         ->count(2)
         ->state(['submitted_at' => CarbonImmutable::parse('2026-01-10 10:00:00')])
@@ -579,7 +579,7 @@ it('checks the API returns Forms Submitted By Month', function () {
         ]);
 });
 
-it('checks the API returns Applications Submitted By Month', function () {
+it('checks the API returns Applications Submitted By Month', function (): void {
     seed(ApplicationSubmissionStateSeeder::class);
 
     ApplicationSubmission::factory()
@@ -611,7 +611,7 @@ it('checks the API returns Applications Submitted By Month', function () {
         ]);
 });
 
-it('checks the API returns Surveys Created', function () {
+it('checks the API returns Surveys Created', function (): void {
     $randomRecords = random_int(1, 10);
 
     $totalRecords = $randomRecords + (Survey::count());
@@ -627,7 +627,7 @@ it('checks the API returns Surveys Created', function () {
     expect($data['surveys_created'])->toBe($totalRecords);
 });
 
-it('checks the API returns Surveys Submitted', function () {
+it('checks the API returns Surveys Submitted', function (): void {
     $randomRecords = random_int(1, 10);
 
     SurveySubmission::factory()->count($randomRecords)->create();

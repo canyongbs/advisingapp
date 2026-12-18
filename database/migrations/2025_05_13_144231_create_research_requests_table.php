@@ -41,7 +41,7 @@ use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 return new class () extends Migration {
     public function up(): void
     {
-        Schema::create('research_requests', function (Blueprint $table) {
+        Schema::create('research_requests', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('title')->nullable();
             $table->text('topic');
