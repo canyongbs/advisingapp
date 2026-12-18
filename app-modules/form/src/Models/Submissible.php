@@ -39,6 +39,7 @@ namespace AdvisingApp\Form\Models;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids as HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -46,16 +47,18 @@ use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
 
 /**
  * @property string $name
- * @property ?array $content
+ * @property ?array<string, mixed> $content
  * @property bool $embed_enabled
  * @property bool $is_wizard
- * @property ?array $allowed_domains
+ * @property ?array<int, string> $allowed_domains
  * @property-read Collection<int, SubmissibleStep> $steps
  * @property-read Collection<int, SubmissibleField> $fields
  */
 abstract class Submissible extends Model
 {
+    /** @use HasFactory<Factory> */
     use HasFactory;
+
     use HasUuids;
     use UsesTenantConnection;
 

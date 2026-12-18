@@ -56,6 +56,9 @@ use Illuminate\Support\Facades\Vite;
 
 class DraftTemplateWithAiAction extends Action
 {
+    /**
+     * @var array<string> | Closure
+     */
     protected array | Closure $mergeTags = [];
 
     protected NotificationChannel | Closure $channel;
@@ -173,6 +176,9 @@ class DraftTemplateWithAiAction extends Action
         return 'draftWithAi';
     }
 
+    /**
+     * @param array<string> | Closure $tags
+     */
     public function mergeTags(array | Closure $tags): static
     {
         $this->mergeTags = $tags;
@@ -180,6 +186,9 @@ class DraftTemplateWithAiAction extends Action
         return $this;
     }
 
+    /**
+     * @return array<string>
+     */
     public function getMergeTags(): array
     {
         return $this->evaluate($this->mergeTags);

@@ -43,8 +43,8 @@ enum CalendarProvider: string implements HasLabel
     case Google = 'google';
     case Outlook = 'outlook';
 
-    public function getLabel(): ?string
+    public function getLabel(): string
     {
-        return str($this->name)->title();
+        return str($this->name)->title()->toString();
     }
 }

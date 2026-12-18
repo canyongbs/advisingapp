@@ -48,7 +48,7 @@ use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
  * @property bool $is_required
  * @property string $type
  * @property string $label
- * @property array $config
+ * @property array<string, mixed> $config
  * @property-read Submissible $submissible
  * @property-read SubmissibleStep $step
  */
