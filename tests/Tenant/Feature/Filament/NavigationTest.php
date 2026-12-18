@@ -44,7 +44,7 @@ use Illuminate\Support\Arr;
 use function Pest\Laravel\actingAs;
 use function PHPUnit\Framework\assertCount;
 
-test('there is only the Dashboard item for unlicensed users', function () {
+test('there is only the Dashboard item for unlicensed users', function (): void {
     actingAs(User::factory()->create());
 
     $navigation = Filament::getNavigation();
@@ -53,7 +53,7 @@ test('there is only the Dashboard item for unlicensed users', function () {
     assertCount(1, Arr::first($navigation)->getItems());
 });
 
-test('navigation groups with a label must have an icon, and the unlabeled home group must not', function () {
+test('navigation groups with a label must have an icon, and the unlabeled home group must not', function (): void {
     $user = User::factory()->licensed(LicenseType::cases())->create();
     $user->assignRole(Role::query()->where('name', Authenticatable::SUPER_ADMIN_ROLE)->firstOrFail());
 
@@ -76,7 +76,7 @@ test('navigation groups with a label must have an icon, and the unlabeled home g
     }
 });
 
-test('navigation items in labeled groups must not have an icon, while items in the home group must have one', function () {
+test('navigation items in labeled groups must not have an icon, while items in the home group must have one', function (): void {
     $user = User::factory()->licensed(LicenseType::cases())->create();
     $user->assignRole(Role::query()->where('name', Authenticatable::SUPER_ADMIN_ROLE)->firstOrFail());
 
@@ -103,7 +103,7 @@ test('navigation items in labeled groups must not have an icon, while items in t
     }
 });
 
-test('cluster sub-navigation groups must be defined via a dedicated enum, never a string literal', function () {
+test('cluster sub-navigation groups must be defined via a dedicated enum, never a string literal', function (): void {
     $clusters = Filament::getCurrentOrDefaultPanel()->getClusters();
 
     expect($clusters)->not()->toBeEmpty();

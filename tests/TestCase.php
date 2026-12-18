@@ -118,7 +118,7 @@ abstract class TestCase extends BaseTestCase
         $connection->beginTransaction();
         $connection->setEventDispatcher($dispatcher);
 
-        $this->beforeApplicationDestroyed(function () use ($database, $name) {
+        $this->beforeApplicationDestroyed(function () use ($database, $name): void {
             $connection = $database->connection($name);
             $dispatcher = $connection->getEventDispatcher();
 

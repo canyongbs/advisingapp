@@ -47,12 +47,12 @@ use function Tests\setEnterpriseAiEnabled;
 use function Tests\setProspectManagementEnabled;
 use function Tests\setStudentManagementEnabled;
 
-describe('permission groups', function () {
-    it('does not report any disabled permission groups while Enterprise AI is enabled', function () {
+describe('permission groups', function (): void {
+    it('does not report any disabled permission groups while Enterprise AI is enabled', function (): void {
         expect(array_intersect(Feature::getDisabledPermissionGroupNames(), Feature::EnterpriseAi->getPermissionGroupNames()))->toBeEmpty();
     });
 
-    it('reports the Enterprise AI permission groups as disabled while Enterprise AI is disabled', function () {
+    it('reports the Enterprise AI permission groups as disabled while Enterprise AI is disabled', function (): void {
         setEnterpriseAiEnabled(false);
 
         expect(Feature::getDisabledPermissionGroupNames())->toContain(...Feature::EnterpriseAi->getPermissionGroupNames());
@@ -77,12 +77,12 @@ describe('permission groups', function () {
     });
 });
 
-describe('importers and exporters', function () {
-    it('does not report any disabled importers or exporters while Enterprise AI is enabled', function () {
+describe('importers and exporters', function (): void {
+    it('does not report any disabled importers or exporters while Enterprise AI is enabled', function (): void {
         expect(array_intersect(Feature::getDisabledImporterAndExporterClasses(), Feature::EnterpriseAi->getImporterAndExporterClasses()))->toBeEmpty();
     });
 
-    it('reports the Enterprise AI importers and exporters as disabled while Enterprise AI is disabled', function () {
+    it('reports the Enterprise AI importers and exporters as disabled while Enterprise AI is disabled', function (): void {
         setEnterpriseAiEnabled(false);
 
         expect(Feature::getDisabledImporterAndExporterClasses())->toContain(...Feature::EnterpriseAi->getImporterAndExporterClasses());
@@ -114,7 +114,7 @@ describe('importers and exporters', function () {
     });
 });
 
-describe('student management gate', function () {
+describe('student management gate', function (): void {
     it('is allowed by default', function (): void {
         expect(Gate::check('feature-student-management'))->toBeTrue();
     });

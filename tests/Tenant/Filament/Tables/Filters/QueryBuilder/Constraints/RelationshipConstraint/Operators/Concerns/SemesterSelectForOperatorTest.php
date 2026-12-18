@@ -60,7 +60,7 @@ $filterStudents = fn (string $operatorClass, array $settings, bool $isInverse = 
     ->pluck('sisid')
     ->all();
 
-it('counts enrollments by the name of their matched term, ignoring case', function () use ($createEnrollment, $filterStudents) {
+it('counts enrollments by the name of their matched term, ignoring case', function () use ($createEnrollment, $filterStudents): void {
     $fallTerm = Term::factory()->create(['name' => 'FA-20']);
     $springTerm = Term::factory()->create(['name' => 'SP-21']);
 
@@ -76,7 +76,7 @@ it('counts enrollments by the name of their matched term, ignoring case', functi
         ->toBe([$matchingStudent->sisid]);
 });
 
-it('counts enrollments without a matched term as `Unassigned`', function () use ($createEnrollment, $filterStudents) {
+it('counts enrollments without a matched term as `Unassigned`', function () use ($createEnrollment, $filterStudents): void {
     $term = Term::factory()->create(['name' => 'FA-20']);
 
     $unassignedStudent = Student::factory()->create();
@@ -89,7 +89,7 @@ it('counts enrollments without a matched term as `Unassigned`', function () use 
         ->toBe([$unassignedStudent->sisid]);
 });
 
-it('counts enrollments in any of the selected semesters, including `Unassigned`', function () use ($createEnrollment, $filterStudents) {
+it('counts enrollments in any of the selected semesters, including `Unassigned`', function () use ($createEnrollment, $filterStudents): void {
     $fallTerm = Term::factory()->create(['name' => 'FA-20']);
     $springTerm = Term::factory()->create(['name' => 'SP-21']);
 
@@ -102,7 +102,7 @@ it('counts enrollments in any of the selected semesters, including `Unassigned`'
         ->toBe([$student->sisid]);
 });
 
-it('finds students without enrollments in the selected semesters', function () use ($createEnrollment, $filterStudents) {
+it('finds students without enrollments in the selected semesters', function () use ($createEnrollment, $filterStudents): void {
     $term = Term::factory()->create(['name' => 'FA-20']);
 
     $enrolledStudent = Student::factory()->create();
@@ -115,7 +115,7 @@ it('finds students without enrollments in the selected semesters', function () u
         ->toBe([$unenrolledStudent->sisid]);
 });
 
-it('compares a count of 0 enrollments in the selected semesters', function (string $operatorClass, bool $isInverse, array $expectedStudents) use ($createEnrollment, $filterStudents) {
+it('compares a count of 0 enrollments in the selected semesters', function (string $operatorClass, bool $isInverse, array $expectedStudents) use ($createEnrollment, $filterStudents): void {
     $term = Term::factory()->create(['name' => 'FA-20']);
 
     $students = [
@@ -137,7 +137,7 @@ it('compares a count of 0 enrollments in the selected semesters', function (stri
     'has less than 0' => [HasMinOperatorWithEnrollmentSemester::class, true, []],
 ]);
 
-it('checks whether students have matching enrollments rather than counting them when only that matters', function (string $operatorClass, bool $isInverse, int $count) {
+it('checks whether students have matching enrollments rather than counting them when only that matters', function (string $operatorClass, bool $isInverse, int $count): void {
     $sql = $operatorClass::make()
         ->constraint(RelationshipConstraint::make('enrollments'))
         ->settings(['count' => $count])
@@ -154,7 +154,7 @@ it('checks whether students have matching enrollments rather than counting them 
     'has more than 0' => [HasMaxOperatorWithEnrollmentSemester::class, true, 0],
 ]);
 
-it('ignores a count left over from a previously selected operator when checking for enrollments in the selected semesters', function () use ($createEnrollment, $filterStudents) {
+it('ignores a count left over from a previously selected operator when checking for enrollments in the selected semesters', function () use ($createEnrollment, $filterStudents): void {
     $term = Term::factory()->create(['name' => 'FA-20']);
 
     $enrolledStudent = Student::factory()->create();
@@ -168,7 +168,7 @@ it('ignores a count left over from a previously selected operator when checking 
         ->toBe([$enrolledStudent->sisid]);
 });
 
-it('offers the term names, most recent first, and `Unassigned` as semesters', function () {
+it('offers the term names, most recent first, and `Unassigned` as semesters', function (): void {
     Term::factory()->create(['name' => 'FA-20', 'start_date' => '2020-09-01']);
     Term::factory()->create(['name' => 'SP-21', 'start_date' => '2021-01-15']);
     Term::factory()->create(['name' => '2024', 'start_date' => '2020-01-15']);
@@ -185,7 +185,7 @@ it('offers the term names, most recent first, and `Unassigned` as semesters', fu
     ]);
 });
 
-it('summarizes `Unassigned` by its label', function () {
+it('summarizes `Unassigned` by its label', function (): void {
     $summary = EqualsOperatorWithEnrollmentSemester::make()
         ->constraint(RelationshipConstraint::make('enrollments'))
         ->settings(['count' => 1, 'semesters' => ['FA-20', EqualsOperatorWithEnrollmentSemester::UNASSIGNED_SEMESTER]])

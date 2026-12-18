@@ -43,8 +43,8 @@ use function Pest\Laravel\actingAs;
 
 use Spatie\MediaLibrary\MediaCollections\Models\Media as SpatieMedia;
 
-describe('Media createdBy observer integration', function () {
-    it('sets createdBy to the authenticated user on media upload', function () {
+describe('Media createdBy observer integration', function (): void {
+    it('sets createdBy to the authenticated user on media upload', function (): void {
         Storage::fake('s3');
 
         $user = User::factory()->create();
@@ -58,7 +58,7 @@ describe('Media createdBy observer integration', function () {
             ->and($media->created_by_type)->toBe($user->getMorphClass());
     });
 
-    it('does not overwrite existing createdBy on media', function () {
+    it('does not overwrite existing createdBy on media', function (): void {
         Storage::fake('s3');
 
         $user = User::factory()->create();
@@ -79,7 +79,7 @@ describe('Media createdBy observer integration', function () {
             ->and($media->created_by_type)->toBe($anotherUser->getMorphClass());
     });
 
-    it('does not set createdBy on media when no user is authenticated', function () {
+    it('does not set createdBy on media when no user is authenticated', function (): void {
         Storage::fake('s3');
 
         $user = User::factory()->create();
@@ -93,8 +93,8 @@ describe('Media createdBy observer integration', function () {
     });
 });
 
-describe('Media model createdBy relationship', function () {
-    it('returns the user who created the media via createdBy relationship', function () {
+describe('Media model createdBy relationship', function (): void {
+    it('returns the user who created the media via createdBy relationship', function (): void {
         Storage::fake('s3');
 
         $user = User::factory()->create();
@@ -110,7 +110,7 @@ describe('Media model createdBy relationship', function () {
             ->and($media->createdBy->getKey())->toBe($user->getKey());
     });
 
-    it('returns student as media creator when manually associated', function () {
+    it('returns student as media creator when manually associated', function (): void {
         Storage::fake('s3');
 
         $user = User::factory()->create();
@@ -129,14 +129,14 @@ describe('Media model createdBy relationship', function () {
     });
 });
 
-describe('Media model config', function () {
-    it('uses the custom Media model from config', function () {
+describe('Media model config', function (): void {
+    it('uses the custom Media model from config', function (): void {
         $mediaModel = config('media-library.media_model');
 
         expect($mediaModel)->toBe(Media::class);
     });
 
-    it('Media model extends Spatie Media', function () {
+    it('Media model extends Spatie Media', function (): void {
         $media = new Media();
 
         expect($media)->toBeInstanceOf(SpatieMedia::class);

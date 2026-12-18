@@ -48,8 +48,8 @@ use function Tests\setEnterpriseAiEnabled;
 use function Tests\setProspectManagementEnabled;
 use function Tests\setStudentManagementEnabled;
 
-describe('enterprise ai', function () {
-    it('hides Enterprise AI permissions while Enterprise AI is disabled', function () {
+describe('enterprise ai', function (): void {
+    it('hides Enterprise AI permissions while Enterprise AI is disabled', function (): void {
         asSuperAdmin();
 
         $systemUser = SystemUser::factory()->create();
@@ -68,7 +68,7 @@ describe('enterprise ai', function () {
             ->assertCanNotSeeTableRecords([$aiPermission]);
     });
 
-    it('does not offer Enterprise AI permissions to attach while Enterprise AI is disabled', function () {
+    it('does not offer Enterprise AI permissions to attach while Enterprise AI is disabled', function (): void {
         asSuperAdmin();
 
         $systemUser = SystemUser::factory()->create();
@@ -100,8 +100,8 @@ describe('enterprise ai', function () {
     });
 });
 
-describe('student management', function () {
-    it('hides Student Management permissions while Student Management is disabled', function () {
+describe('student management', function (): void {
+    it('hides Student Management permissions while Student Management is disabled', function (): void {
         asSuperAdmin();
 
         $systemUser = SystemUser::factory()->create();

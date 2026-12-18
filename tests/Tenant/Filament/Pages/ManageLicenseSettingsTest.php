@@ -42,14 +42,14 @@ use function Tests\asSuperAdmin;
 use function Tests\setProspectManagementEnabled;
 use function Tests\setStudentManagementEnabled;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['app.allow_license_settings_editing' => true]);
 
     asSuperAdmin();
 });
 
-describe('enterprise ai', function () {
-    it('shows the AI fields only while Enterprise AI is enabled', function (string $field) {
+describe('enterprise ai', function (): void {
+    it('shows the AI fields only while Enterprise AI is enabled', function (string $field): void {
         Livewire::test(ManageLicenseSettings::class)
             ->assertFormFieldVisible($field)
             ->fillForm(['data.addons.enterpriseAi' => false])
@@ -62,7 +62,7 @@ describe('enterprise ai', function () {
         'Customer Advisors toggle' => 'data.addons.customerAdvisors',
     ]);
 
-    it('keeps the AI values when saved while Enterprise AI is disabled', function () {
+    it('keeps the AI values when saved while Enterprise AI is disabled', function (): void {
         $licenseSettings = app(LicenseSettings::class);
         $licenseSettings->data->limits->conversationalAiSeats = 75;
         $licenseSettings->data->addons->customerAdvisors = true;

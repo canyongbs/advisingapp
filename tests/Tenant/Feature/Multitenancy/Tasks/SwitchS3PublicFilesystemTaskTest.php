@@ -38,11 +38,11 @@ use App\Models\Tenant;
 
 use function PHPUnit\Framework\assertEquals;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Tenant::forgetCurrent();
 });
 
-it('switches the s3 storage configs', function () {
+it('switches the s3 storage configs', function (): void {
     $before = config()->getMany([
         'filesystems.disks.s3-public.key',
         'filesystems.disks.s3-public.secret',

@@ -49,7 +49,7 @@ use function Pest\Laravel\actingAs;
  */
 function testResourceRequiresPermissionForAccess(string $resource, string|array $permissions, string $method): void
 {
-    test("{$resource} {$method} is gated with proper access control", function () use ($permissions, $resource, $method) {
+    test("{$resource} {$method} is gated with proper access control", function () use ($permissions, $resource, $method): void {
         $user = User::factory()->licensed(LicenseType::cases())->create();
 
         actingAs($user)

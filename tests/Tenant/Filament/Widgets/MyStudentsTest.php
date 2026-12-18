@@ -41,12 +41,11 @@ use App\Models\User;
 
 use function Tests\asSuperAdmin;
 
-function mySubscribedStudentsStat(): string
-{
+$mySubscribedStudentsStat = function (): string {
     return (string) (new MyStudents())->getStats()[0]->getValue();
-}
+};
 
-it('does not count subscriptions to archived students', function () {
+it('does not count subscriptions to archived students', function () use ($mySubscribedStudentsStat): void {
     $user = User::factory()->licensed(Student::getLicenseType())->create();
 
     asSuperAdmin($user);
@@ -59,11 +58,11 @@ it('does not count subscriptions to archived students', function () {
         ->count(3)
         ->create();
 
-    expect(mySubscribedStudentsStat())->toBe('3');
+    expect($mySubscribedStudentsStat())->toBe('3');
 
     $students->first()->archive();
 
     // The subscription still exists, the archived student is just not counted.
     expect($user->subscriptions()->count())->toBe(3)
-        ->and(mySubscribedStudentsStat())->toBe('2');
+        ->and($mySubscribedStudentsStat())->toBe('2');
 });

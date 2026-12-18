@@ -45,9 +45,9 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Tests\setEnterpriseAiEnabled;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $csvDownloader = Mockery::mock(CsvDownloader::class);
-    $csvDownloader->shouldReceive('__invoke')->andReturn(response()->streamDownload(fn () => print ('test,data'), 'test-export.csv'));
+    $csvDownloader->shouldReceive('__invoke')->andReturn(response()->streamDownload(fn (): int => print ('test,data'), 'test-export.csv'));
 
     app()->instance(CsvDownloader::class, $csvDownloader);
 });
@@ -65,8 +65,8 @@ $createExport = function (User $user, string $exporter): Export {
     return $export;
 };
 
-describe('enterprise ai', function () use ($createExport) {
-    it('forbids downloading an Enterprise AI export while Enterprise AI is disabled', function () use ($createExport) {
+describe('enterprise ai', function () use ($createExport): void {
+    it('forbids downloading an Enterprise AI export while Enterprise AI is disabled', function () use ($createExport): void {
         $user = User::factory()->create();
         $user->givePermissionTo('export_hub.import');
 
@@ -82,7 +82,7 @@ describe('enterprise ai', function () use ($createExport) {
         get($downloadUrl)->assertForbidden();
     });
 
-    it('allows downloading other exports while Enterprise AI is disabled', function () use ($createExport) {
+    it('allows downloading other exports while Enterprise AI is disabled', function () use ($createExport): void {
         $user = User::factory()->create();
         $user->givePermissionTo('export_hub.import');
 

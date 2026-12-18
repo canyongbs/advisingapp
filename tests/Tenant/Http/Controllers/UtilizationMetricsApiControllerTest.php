@@ -70,13 +70,13 @@ $utilizationMetrics = function (): array {
     return $response->getData(true)['data'];
 };
 
-it('does not count archived students in the reported student records', function () use ($utilizationMetrics) {
+it('does not count archived students in the reported student records', function () use ($utilizationMetrics): void {
     Student::factory()->count(3)->create();
 
     expect($utilizationMetrics()['student_records'])->toBe(3);
 
     $archived = Student::factory()->count(2)->create();
-    $archived->each(fn (Student $student) => $student->archive());
+    $archived->each(fn (Student $student): bool => $student->archive());
 
     expect(Student::query()->count())->toBe(5)
         ->and($utilizationMetrics()['student_records'])->toBe(3);
@@ -90,7 +90,7 @@ it('does not count archived tasks', function () use ($utilizationMetrics): void 
         ->and($utilizationMetrics()['tasks'])->toBe(2);
 });
 
-it('does not count alerts belonging to archived students', function () use ($utilizationMetrics) {
+it('does not count alerts belonging to archived students', function () use ($utilizationMetrics): void {
     $minimumAge = 25;
 
     $configuration = AdultLearnerAlertConfiguration::factory()
@@ -116,7 +116,7 @@ it('does not count alerts belonging to archived students', function () use ($uti
 
     expect($utilizationMetrics()['alerts_by_alert_type'][AlertPreset::AdultLearner->value])->toBe(5);
 
-    $archived->each(fn (Student $student) => $student->archive());
+    $archived->each(fn (Student $student): bool => $student->archive());
 
     expect($utilizationMetrics()['alerts_by_alert_type'][AlertPreset::AdultLearner->value])->toBe(3);
 });
@@ -124,7 +124,7 @@ it('does not count alerts belonging to archived students', function () use ($uti
 // The enrollment-based alert presets only exclude deleted enrollments, so a soft-deleted
 // student with a live enrollment still reaches the `student_alerts` view. Every other student
 // metric reads through Eloquent and excludes them, so the alert counts must too.
-it('does not count alerts belonging to soft deleted students', function () use ($utilizationMetrics) {
+it('does not count alerts belonging to soft deleted students', function () use ($utilizationMetrics): void {
     AlertConfiguration::factory()
         ->state(['preset' => AlertPreset::CourseWithdrawal])
         ->enabled()
@@ -149,13 +149,13 @@ it('does not count alerts belonging to soft deleted students', function () use (
         ->and($utilizationMetrics()['alerts_by_alert_type'][AlertPreset::CourseWithdrawal->value])->toBe(2);
 });
 
-it('still reports alert types that have no alerts', function () use ($utilizationMetrics) {
+it('still reports alert types that have no alerts', function () use ($utilizationMetrics): void {
     expect($utilizationMetrics()['alerts_by_alert_type'])
         ->toHaveKey(AlertPreset::AdultLearner->value)
         ->and($utilizationMetrics()['alerts_by_alert_type'][AlertPreset::AdultLearner->value])->toBe(0);
 });
 
-it('reports zero for the AI metrics while Enterprise AI is disabled', function () use ($utilizationMetrics) {
+it('reports zero for the AI metrics while Enterprise AI is disabled', function () use ($utilizationMetrics): void {
     User::factory()->create()->grantLicense(LicenseType::ConversationalAi);
     TrackedEventCount::factory()->state(['type' => TrackedEventType::AiExchange, 'count' => 7])->create();
     AiThread::factory()->saved()->create();
@@ -200,8 +200,8 @@ describe('prospect management', function () use ($utilizationMetrics): void {
     });
 });
 
-describe('authorization', function () {
-    it('denies access without a valid Olympus key', function () {
+describe('authorization', function (): void {
+    it('denies access without a valid Olympus key', function (): void {
         getJson(route('utilization-metrics', [], false))
             ->assertForbidden();
     });

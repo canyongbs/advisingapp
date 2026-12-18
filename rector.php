@@ -47,6 +47,10 @@ require_once __DIR__ . '/rector-rules/AddInteractsWithMediaUseTagRector.php';
 
 return static function (RectorConfig $rectorConfig): void {
     $rectorConfig->paths([
+        __DIR__ . '/tests/*.php',
+        __DIR__ . '/tests/Helpers',
+        __DIR__ . '/tests/Tenant',
+        __DIR__ . '/tests/TenantMigrations',
         __DIR__ . '/app',
         __DIR__ . '/tests/Landlord',
         __DIR__ . '/app-modules',

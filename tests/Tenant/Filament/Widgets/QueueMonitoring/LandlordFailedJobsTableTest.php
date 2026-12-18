@@ -43,8 +43,7 @@ use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
 
-function landlordFailedJobOn(?string $connection = null): FailedJob
-{
+$landlordFailedJobOn = function (?string $connection = null): FailedJob {
     return FailedJob::on($connection)->forceCreate([
         'uuid' => (string) Str::uuid(),
         'connection' => 'sqs',
@@ -53,23 +52,23 @@ function landlordFailedJobOn(?string $connection = null): FailedJob
         'exception' => "RuntimeException: Failed.\n#0 stack trace",
         'failed_at' => now(),
     ]);
-}
+};
 
-it("lists only the landlord's failed jobs", function () {
+it("lists only the landlord's failed jobs", function () use ($landlordFailedJobOn): void {
     asSuperAdmin();
 
-    $landlordFailedJob = landlordFailedJobOn('landlord');
-    landlordFailedJobOn();
+    $landlordFailedJob = $landlordFailedJobOn('landlord');
+    $landlordFailedJobOn();
 
     Livewire::test(LandlordFailedJobsTable::class)
         ->assertCanSeeTableRecords([$landlordFailedJob])
         ->assertCountTableRecords(1);
 });
 
-it("retries a failed job in the landlord's context", function () {
+it("retries a failed job in the landlord's context", function () use ($landlordFailedJobOn): void {
     asSuperAdmin();
 
-    $failedJob = landlordFailedJobOn('landlord');
+    $failedJob = $landlordFailedJobOn('landlord');
 
     $retryFailedJobs = Mockery::mock(RetryFailedJobs::class);
     $retryFailedJobs->shouldReceive('__invoke')->once()->with([$failedJob->uuid], null);
@@ -80,10 +79,10 @@ it("retries a failed job in the landlord's context", function () {
         ->assertNotified('Job queued for retry.');
 });
 
-it("forgets a failed job from the landlord's failed jobs", function () {
+it("forgets a failed job from the landlord's failed jobs", function () use ($landlordFailedJobOn): void {
     asSuperAdmin();
 
-    $failedJob = landlordFailedJobOn('landlord');
+    $failedJob = $landlordFailedJobOn('landlord');
 
     expect(FailedJob::on('landlord')->whereKey($failedJob->getKey())->exists())->toBeTrue();
 

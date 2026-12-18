@@ -48,7 +48,7 @@ use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['cache.stores.landlord' => ['driver' => 'array']]);
     Cache::purge('landlord');
 
@@ -84,7 +84,7 @@ beforeEach(function () {
     });
 });
 
-it('shows the depth, metrics, provisioned workers and p95 pickup time of each known queue', function () {
+it('shows the depth, metrics, provisioned workers and p95 pickup time of each known queue', function (): void {
     app(WorkerCountHistory::class)->record('advisingapp-default', 4);
 
     asSuperAdmin();
@@ -100,8 +100,8 @@ it('shows the depth, metrics, provisioned workers and p95 pickup time of each kn
         ->assertTableColumnFormattedStateSet('p95_pickup_seconds', '95.0s', record: 'advisingapp-default');
 });
 
-describe('flush action', function () {
-    it('clears the queue and notifies with the number of jobs deleted', function () {
+describe('flush action', function (): void {
+    it('clears the queue and notifies with the number of jobs deleted', function (): void {
         $clearableQueue = new class () implements ClearableQueue {
             /**
              * @var list<string>
@@ -127,7 +127,7 @@ describe('flush action', function () {
         expect($clearableQueue->cleared)->toBe(['advisingapp-default']);
     });
 
-    it('refuses to flush when the queue driver cannot clear queues', function () {
+    it('refuses to flush when the queue driver cannot clear queues', function (): void {
         asSuperAdmin();
 
         Queue::partialMock()->shouldReceive('connection')->with(config('queue.default'))->andReturn(new stdClass());

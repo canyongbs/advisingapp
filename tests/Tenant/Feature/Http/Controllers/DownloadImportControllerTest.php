@@ -43,7 +43,7 @@ use Illuminate\Support\Facades\URL;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-it('returns 403 when user lacks export_hub.import permission', function () {
+it('returns 403 when user lacks export_hub.import permission', function (): void {
     $user = User::factory()->create();
 
     actingAs($user);
@@ -61,7 +61,7 @@ it('returns 403 when user lacks export_hub.import permission', function () {
         ->assertForbidden();
 });
 
-it('returns 404 when import file does not exist on disk', function () {
+it('returns 404 when import file does not exist on disk', function (): void {
     Storage::fake('s3');
 
     $user = User::factory()->create();
@@ -82,7 +82,7 @@ it('returns 404 when import file does not exist on disk', function () {
         ->assertNotFound();
 });
 
-it('downloads the import file when user is authorized and file exists', function () {
+it('downloads the import file when user is authorized and file exists', function (): void {
     Storage::fake('s3');
 
     $user = User::factory()->create();
@@ -106,7 +106,7 @@ it('downloads the import file when user is authorized and file exists', function
         ->assertDownload('test-import.csv');
 });
 
-it('returns 403 when the signed URL is invalid', function () {
+it('returns 403 when the signed URL is invalid', function (): void {
     Storage::fake('s3');
 
     $user = User::factory()->create();
