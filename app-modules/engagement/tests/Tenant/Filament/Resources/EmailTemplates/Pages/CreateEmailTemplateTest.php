@@ -66,6 +66,32 @@ it('attaches the uploaded files to the email template', function (): void {
         ->toBe(['Orientation Guide.txt']);
 });
 
+it('saves the subject of the email template', function (): void {
+    $subject = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Welcome aboard']]]]];
+
+    Livewire::test(CreateEmailTemplate::class)
+        ->fillForm([
+            'name' => 'Welcome Message',
+            'subject' => $subject,
+            'content' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hello there']]]]],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(data_get(EmailTemplate::query()->sole()->subject, 'content.0.content.0.text'))->toBe('Welcome aboard');
+});
+
+it('does not require a subject for the email template', function (): void {
+    Livewire::test(CreateEmailTemplate::class)
+        ->fillForm([
+            'name' => 'Welcome Message',
+            'subject' => null,
+            'content' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hello there']]]]],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+});
+
 it('does not allow creating an email template whose name matches another non-deleted template case-insensitively', function (): void {
     EmailTemplate::factory()->create(['name' => 'Welcome Message']);
 
