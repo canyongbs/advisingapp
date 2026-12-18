@@ -185,8 +185,8 @@ class EngagementAttachmentsInput extends SpatieMediaLibraryFileUpload
 
             $uploadedFiles[$key] = [
                 'name' => $file->getClientOriginalName(),
-                'size' => (int) $file->getSize(),
-                'type' => (string) $file->getMimeType(),
+                'size' => $file->getSize(),
+                'type' => $file->getMimeType(),
                 'url' => GenerateSignedUploadUrlFacade::signedRoute('livewire.preview-file', now()->addMinutes(30)->endOfHour(), ['filename' => $file->getFilename()]),
             ];
         }

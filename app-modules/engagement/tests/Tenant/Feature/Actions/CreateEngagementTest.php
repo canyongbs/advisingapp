@@ -57,7 +57,6 @@ it('will create and send an engagement immediately', function (): void {
         channel: $data['channel'],
         subject: $data['subject'],
         body: $data['body'],
-        scheduledAt: null,
         emailType: EmailType::Transactional,
     ));
 
@@ -126,7 +125,6 @@ it('will create a marketing engagement with email_type set to marketing', functi
         channel: $data['channel'],
         subject: $data['subject'],
         body: $data['body'],
-        scheduledAt: null,
         emailType: EmailType::Marketing,
     ));
 

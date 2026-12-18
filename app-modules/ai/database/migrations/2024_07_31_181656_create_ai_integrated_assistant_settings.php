@@ -39,7 +39,7 @@ use Spatie\LaravelSettings\Migrations\SettingsMigration;
 return new class () extends SettingsMigration {
     public function up(): void
     {
-        $this->migrator->add('ai-integrated-assistant.default_model', null);
+        $this->migrator->add('ai-integrated-assistant.default_model');
     }
 
     public function down(): void

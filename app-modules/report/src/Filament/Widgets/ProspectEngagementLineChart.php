@@ -108,8 +108,6 @@ class ProspectEngagementLineChart extends LineChartReportWidget
 
         $months = $this->getMonthRange($startDate, $endDate);
 
-        $prospectType = app(Prospect::class)->getMorphClass();
-
         $baseQuery = fn (string $channel) => Engagement::query()
             ->whereBetween('created_at', [$startDate, $endDate])
             ->whereHasMorph('recipient', Prospect::class, function (Builder $query) use ($groupId): void {
