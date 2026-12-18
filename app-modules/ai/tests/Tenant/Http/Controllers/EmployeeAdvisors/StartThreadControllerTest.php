@@ -54,7 +54,7 @@ $permittedUser = fn (): User => user(
     permissions: ['assistant.view-any', 'assistant.*.view'],
 );
 
-$startThread = fn (User $user, AiAssistant $advisor) => withHeader('Authorization', 'Bearer ' . app(IssueEmployeeAdvisorEmbedTokens::class)($user)['access_token']->plainTextToken)
+$startThread = fn (User $user, AiAssistant $advisor) => withHeader('Authorization', 'Bearer ' . app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor)['access_token']->plainTextToken)
     ->postJson(route('widgets.ai.employee-advisors.api.threads.start', ['advisor' => $advisor]));
 
 it('starts a thread for the user with the advisor', function () use ($permittedUser, $startThread): void {

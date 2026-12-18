@@ -38,11 +38,12 @@ namespace AdvisingApp\Ai\Http\Middleware;
 
 use AdvisingApp\Ai\Actions\CanAccessEmployeeAdvisor;
 use AdvisingApp\Ai\Models\AiAssistant;
+use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
 use AdvisingApp\Authorization\Enums\TokenAbility;
 use App\Models\User;
+use App\Support\PersonalAccessTokenFinder;
 use Closure;
 use Illuminate\Http\Request;
-use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -66,12 +67,13 @@ class EmployeeAdvisorAuthorization
             return response()->json(status: Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $accessToken = PersonalAccessToken::findToken((string) $request->bearerToken());
+        $accessToken = PersonalAccessTokenFinder::find((string) $request->bearerToken());
 
         // Every reason gets the same response, so that it reveals nothing about the token. The
         // widget responds to a 401 by refreshing its access token.
         if (
             (! $accessToken?->can(TokenAbility::AccessEmployeeAdvisorApi->value))
+            || (! $accessToken->can(EmployeeAdvisorTokenAbility::forAdvisor($advisor)))
             || $accessToken->expires_at?->isPast()
             || (! $accessToken->tokenable instanceof User)
         ) {

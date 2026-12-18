@@ -59,7 +59,7 @@ $permittedUser = fn (): User => user(
 /**
  * @param array<string, mixed> $data
  */
-$retryMessage = fn (User $user, AiAssistant $advisor, array $data) => withHeader('Authorization', 'Bearer ' . app(IssueEmployeeAdvisorEmbedTokens::class)($user)['access_token']->plainTextToken)
+$retryMessage = fn (User $user, AiAssistant $advisor, array $data) => withHeader('Authorization', 'Bearer ' . app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor)['access_token']->plainTextToken)
     ->postJson(route('widgets.ai.employee-advisors.api.messages.retry', ['advisor' => $advisor]), $data);
 
 it('retries the message in the user\'s thread', function () use ($permittedUser, $retryMessage): void {
