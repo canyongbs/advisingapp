@@ -62,11 +62,13 @@ use InvalidArgumentException;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
+use Spatie\MediaLibrary\MediaCollections\Filesystem as MediaLibraryFilesystem;
 
 class ProcessSubmissionField
 {
     public function __construct(
-        protected ResolveSubmissionAuthorFromEmail $resolveSubmissionAuthorFromEmail
+        protected ResolveSubmissionAuthorFromEmail $resolveSubmissionAuthorFromEmail,
+        protected MediaLibraryFilesystem $mediaLibraryFilesystem,
     ) {}
 
     public function __invoke(Submission $submission, string $fieldId, mixed $response, array $fields): void
@@ -152,25 +154,36 @@ class ProcessSubmissionField
                 continue;
             }
 
-            try {
-                $media = $fieldSubmission
-                    ->addMediaFromDisk($key, 's3')
-                    ->usingFileName($file['originalFileName'] ?? basename($key))
-                    ->toMediaCollection('files', 's3');
+            $connection = $fieldSubmission->getConnection();
+            $media = $fieldSubmission
+                ->addMediaFromDisk($key, 's3')
+                ->usingFileName($file['originalFileName'] ?? basename($key))
+                ->toMediaCollection('files', 's3');
 
-                if (is_null($media->created_by_id) && $submission->author) {
-                    $media->createdBy()->associate($submission->author);
-                    $media->saveQuietly();
-                }
+            if ($connection->transactionLevel() > 0) {
+                $connection->afterRollBack(function () use ($media): void {
+                    $this->mediaLibraryFilesystem->removeAllFiles($media);
+                });
+            }
 
-                $fieldSubmission->update([
-                    'response' => [
-                        'media_id' => $media->id,
-                        'file_name' => $media->file_name,
-                        'original_name' => $file['originalFileName'] ?? $media->file_name,
-                    ],
-                ]);
-            } finally {
+            if (is_null($media->created_by_id) && $submission->author) {
+                $media->createdBy()->associate($submission->author);
+                $media->saveQuietly();
+            }
+
+            $fieldSubmission->update([
+                'response' => [
+                    'media_id' => $media->id,
+                    'file_name' => $media->file_name,
+                    'original_name' => $file['originalFileName'] ?? $media->file_name,
+                ],
+            ]);
+
+            if ($connection->transactionLevel() > 0) {
+                $connection->afterCommit(function () use ($key): void {
+                    Storage::disk('s3')->delete($key);
+                });
+            } else {
                 Storage::disk('s3')->delete($key);
             }
         }
