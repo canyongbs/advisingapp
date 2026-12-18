@@ -45,6 +45,7 @@
     const storedSecretId = ref(props.context.node.value ?? null);
     const isEditing = ref(storedSecretId.value === null);
     const isDirty = ref(false);
+    const isRemovalPending = ref(false);
     const isStoring = ref(false);
     const storagePromise = ref(null);
     const passwordStorage = inject(passwordStorageKey, null);
@@ -69,12 +70,19 @@
     function removeSecret() {
         typedValue.value = '';
         isDirty.value = true;
+        isRemovalPending.value = true;
         isEditing.value = true;
 
         return storeSecret(true);
     }
 
     function storeSecret(shouldRemove = false) {
+        if (shouldRemove) {
+            isRemovalPending.value = true;
+        }
+
+        const shouldRemoveSecret = isRemovalPending.value;
+
         props.context.node.store.remove('secret-storage-failed');
 
         if (storagePromise.value) {
@@ -87,7 +95,7 @@
             return Promise.resolve(true);
         }
 
-        if (!shouldRemove && typedValue.value === '') {
+        if (!shouldRemoveSecret && typedValue.value === '') {
             isDirty.value = false;
             isEditing.value = storedSecretId.value === null;
 
@@ -107,7 +115,7 @@
         storagePromise.value = (async () => {
             try {
                 const { data } = await axios.post(props.context.storeUrl, {
-                    value: shouldRemove ? null : typedValue.value,
+                    value: shouldRemoveSecret ? null : typedValue.value,
                     previous_secret_id: storedSecretId.value,
                 });
 
@@ -115,6 +123,7 @@
                 storedSecretId.value = data.id;
                 isEditing.value = data.id === null;
                 isDirty.value = false;
+                isRemovalPending.value = false;
                 await props.context.node.input(data.id);
 
                 return true;
@@ -137,6 +146,11 @@
 
         return storagePromise.value;
     }
+
+    function handleInput() {
+        isDirty.value = true;
+        isRemovalPending.value = false;
+    }
 </script>
 
 <template>
@@ -157,7 +171,7 @@
         :name="context.node.name"
         :disabled="isStoring || context.disabled"
         :class="context.classes.input"
-        @input="isDirty = true"
+        @input="handleInput"
         @blur="storeSecret()"
     />
 </template>
