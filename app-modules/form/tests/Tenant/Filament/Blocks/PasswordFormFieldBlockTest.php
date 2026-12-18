@@ -61,12 +61,11 @@ it('only accepts existing unattached secrets', function (): void {
 });
 
 it('is only offered when the feature is active', function (): void {
-    PasswordFormFieldFeature::deactivate();
-
-    expect(FormFieldBlockRegistry::keyByType())->not->toHaveKey('password');
-
-    PasswordFormFieldFeature::activate();
-
     expect(FormFieldBlockRegistry::keyByType())->toHaveKey('password')
         ->and(FormFieldBlockRegistry::keyByTypeForEvents())->toHaveKey('password');
+
+    PasswordFormFieldFeature::deactivate();
+
+    expect(FormFieldBlockRegistry::keyByType())->not->toHaveKey('password')
+        ->and(FormFieldBlockRegistry::keyByTypeForEvents())->not->toHaveKey('password');
 });
