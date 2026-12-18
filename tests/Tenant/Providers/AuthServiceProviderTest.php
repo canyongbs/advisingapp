@@ -35,6 +35,7 @@
 */
 
 use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorEmbedTokens;
+use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Authorization\Models\Role;
 use App\Models\Authenticatable;
 use App\Models\SystemUser;
@@ -108,7 +109,7 @@ describe('Sanctum token authentication', function (): void {
             ->getJson(route('api.v1.students.index'))
             ->assertUnauthorized();
     })->with([
-        'an Employee Advisor widget access token' => fn (User $user): string => app(IssueEmployeeAdvisorEmbedTokens::class)($user)['access_token']->plainTextToken,
+        'an Employee Advisor widget access token' => fn (User $user): string => app(IssueEmployeeAdvisorEmbedTokens::class)($user, AiAssistant::factory()->create())['access_token']->plainTextToken,
         'a token with every ability' => fn (User $user): string => $user->createToken('test', ['*'])->plainTextToken,
     ]);
 
