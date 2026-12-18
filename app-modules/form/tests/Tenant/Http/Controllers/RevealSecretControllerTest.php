@@ -34,6 +34,9 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Application\Database\Seeders\ApplicationSubmissionStateSeeder;
+use AdvisingApp\Application\Models\Application;
+use AdvisingApp\Application\Models\ApplicationSubmission;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Form\Actions\AttachSubmissionSecret;
 use AdvisingApp\Form\Filament\Blocks\PasswordFormFieldBlock;
@@ -43,17 +46,37 @@ use AdvisingApp\Form\Models\FormFieldSubmission;
 use AdvisingApp\Form\Models\FormSubmission;
 use AdvisingApp\Form\Models\Secret;
 use App\Features\PasswordFormFieldFeature;
+use App\Settings\LicenseSettings;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\seed;
 
 $attachedPasswordSecret = function (string $password = 'hunter2'): Secret {
     $form = Form::factory()->create();
     $field = FormField::factory()->create(['form_id' => $form->getKey(), 'type' => PasswordFormFieldBlock::type()]);
     $submission = FormSubmission::factory()->create(['form_id' => $form->getKey()]);
+    $secret = Secret::factory()->create(['value' => Crypt::encryptString($password)]);
+    $submission->fields()->attach($field, ['id' => (string) Str::orderedUuid(), 'response' => $secret->getKey()]);
+    app(AttachSubmissionSecret::class)($submission, $submission->fields()->firstOrFail()->pivot, $secret->getKey());
+
+    return $secret->refresh();
+};
+
+$attachedApplicationPasswordSecret = function (string $password = 'hunter2'): Secret {
+    $application = Application::factory()->create();
+    $field = $application->fields()->create([
+        'label' => 'Password',
+        'type' => PasswordFormFieldBlock::type(),
+        'is_required' => false,
+        'config' => [],
+    ]);
+    $submission = ApplicationSubmission::factory()->create([
+        'application_id' => $application->getKey(),
+    ]);
     $secret = Secret::factory()->create(['value' => Crypt::encryptString($password)]);
     $submission->fields()->attach($field, ['id' => (string) Str::orderedUuid(), 'response' => $secret->getKey()]);
     app(AttachSubmissionSecret::class)($submission, $submission->fields()->firstOrFail()->pivot, $secret->getKey());
@@ -84,6 +107,26 @@ it('reveals the password to a user who can view the form', function () use ($att
     postJson(route('submission-secrets.reveal'), ['secret_id' => $secret->getKey()])
         ->assertOk()
         ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertExactJson(['value' => 'hunter2']);
+});
+
+it('reveals an application password to a user licensed for Online Admissions without Online Forms', function () use ($attachedApplicationPasswordSecret): void {
+    seed(ApplicationSubmissionStateSeeder::class);
+
+    $secret = $attachedApplicationPasswordSecret();
+
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->onlineForms = false;
+    $settings->data->addons->onlineAdmissions = true;
+    $settings->save();
+
+    actingAs(user(
+        licenses: [LicenseType::RetentionCrm, LicenseType::RecruitmentCrm],
+        permissions: ['application.*.view'],
+    ));
+
+    postJson(route('submission-secrets.reveal'), ['secret_id' => $secret->getKey()])
+        ->assertOk()
         ->assertExactJson(['value' => 'hunter2']);
 });
 

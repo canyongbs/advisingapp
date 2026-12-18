@@ -133,7 +133,7 @@ class ApplicationWidgetController extends Controller
                 ),
                 'primary_color' => collect(Color::all()[$application->primary_color ?? 'blue'])
                     ->map(Color::convertToRgb(...))
-                    ->map(fn (string $value): string => (string) str($value)->after('rgb(')->before(')'))
+                    ->map(fn(string $value): string => (string) str($value)->after('rgb(')->before(')'))
                     ->all(),
                 'rounding' => $application->rounding,
                 'title_font_weight' => $application->title_font_weight,
@@ -154,7 +154,7 @@ class ApplicationWidgetController extends Controller
                 'schema' => $generateSchema($application),
                 'primary_color' => collect(Color::all()[$application->primary_color ?? 'blue'])
                     ->map(Color::convertToRgb(...))
-                    ->map(fn (string $value): string => (string) str($value)->after('rgb(')->before(')'))
+                    ->map(fn(string $value): string => (string) str($value)->after('rgb(')->before(')'))
                     ->all(),
                 'rounding' => $application->rounding,
                 'title_font_weight' => $application->title_font_weight,
@@ -247,7 +247,7 @@ class ApplicationWidgetController extends Controller
             $pastSubmissionsCount = ApplicationSubmission::query()
                 ->whereHas(
                     'submissible',
-                    fn ($query) => $query->withoutGlobalScopes()->where('root_id', $application->root_id),
+                    fn($query) => $query->withoutGlobalScopes()->where('root_id', $application->root_id),
                 )
                 ->whereMorphedTo('author', $author)
                 ->count();
@@ -312,62 +312,61 @@ class ApplicationWidgetController extends Controller
             );
         }
 
-        /** @var ?ApplicationSubmission $submission */
-        $submission = $authentication ? $application->submissions()
-            ->tap(new Requested())
-            ->whereMorphedTo('author', $authentication->author)
-            ->first() : null;
+        return DB::transaction(function () use ($application, $authentication, $validator, $processSubmissionField, $createEngagementFilesFromEducatableUploads): JsonResponse {
+            /** @var ?ApplicationSubmission $submission */
+            $submission = $authentication ? $application->submissions()
+                ->tap(new Requested())
+                ->whereMorphedTo('author', $authentication->author)
+                ->first() : null;
 
-        $submission ??= $application->submissions()->make();
-        $submission->submitted_at = now();
+            $submission ??= $application->submissions()->make();
+            $submission->submitted_at = now();
 
-        if ($authentication) {
-            $submission->author()->associate($authentication->author);
+            if ($authentication) {
+                $submission->author()->associate($authentication->author);
 
-            $authentication->delete();
-        }
+                $authentication->delete();
+            }
 
-        $submission->save();
+            $submission->save();
 
-        $data = $validator->validated();
+            $data = $validator->validated();
 
-        if ($application->is_wizard) {
-            foreach ($application->steps as $step) {
-                $stepFields = $step->fields()->pluck('type', 'id')->all();
+            if ($application->is_wizard) {
+                foreach ($application->steps as $step) {
+                    $stepFields = $step->fields()->pluck('type', 'id')->all();
 
-                foreach ($data[$step->label] ?? [] as $fieldId => $response) {
+                    foreach ($data[$step->label] ?? [] as $fieldId => $response) {
+                        $processSubmissionField(
+                            $submission,
+                            $fieldId,
+                            $response,
+                            $stepFields,
+                        );
+                    }
+                }
+            } else {
+                $applicationFields = $application->fields()->pluck('type', 'id')->all();
+
+                foreach ($data as $fieldId => $response) {
                     $processSubmissionField(
                         $submission,
                         $fieldId,
                         $response,
-                        $stepFields,
+                        $applicationFields,
                     );
                 }
             }
-        } else {
-            $applicationFields = $application->fields()->pluck('type', 'id')->all();
 
-            foreach ($data as $fieldId => $response) {
-                $processSubmissionField(
-                    $submission,
-                    $fieldId,
-                    $response,
-                    $applicationFields,
-                );
-            }
-        }
+            $createEngagementFilesFromEducatableUploads($submission);
 
-        $createEngagementFilesFromEducatableUploads($submission);
+            $submission->save();
+            SendApplicationNotificationJob::dispatch($application, $submission)->afterCommit();
 
-        $submission->save();
-
-        SendApplicationNotificationJob::dispatch($application, $submission)->afterCommit();
-
-        return response()->json(
-            [
+            return response()->json([
                 'message' => 'Application submitted successfully.',
-            ]
-        );
+            ]);
+        });
     }
 
     public function registerProspect(RegisterProspectRequestForApplication $request, Application $application): JsonResponse
@@ -489,13 +488,13 @@ class ApplicationWidgetController extends Controller
         $pastSubmissions = ApplicationSubmission::query()
             ->whereHas(
                 'submissible',
-                fn ($query) => $query->withoutGlobalScopes()->where('root_id', $application->root_id),
+                fn($query) => $query->withoutGlobalScopes()->where('root_id', $application->root_id),
             )
             ->whereMorphedTo('author', $author)
             ->orderByDesc('created_at')
             ->paginate(min((int) $request->query('per_page', 10), 50));
 
-        $items = $pastSubmissions->map(fn (ApplicationSubmission $submission): array => [
+        $items = $pastSubmissions->map(fn(ApplicationSubmission $submission): array => [
             'id' => $submission->getKey(),
             'submitted_at' => $submission->created_at->toIso8601String(),
             'view_url' => URL::signedRoute(

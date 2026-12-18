@@ -60,7 +60,7 @@ class StoreSecret
                     ]);
                 }
 
-                if (blank($value)) {
+                if ($value === null || $value === '') {
                     $previousSecret->delete();
 
                     return null;
@@ -72,7 +72,7 @@ class StoreSecret
                 return $previousSecret;
             }
 
-            if (blank($value)) {
+            if ($value === null || $value === '') {
                 return null;
             }
 

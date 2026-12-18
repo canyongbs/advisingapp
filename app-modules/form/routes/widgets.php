@@ -34,14 +34,36 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Application\Http\Middleware\ApplicationsWidgetCors;
 use AdvisingApp\Form\Http\Controllers\FormWidgetController;
 use AdvisingApp\Form\Http\Controllers\StoreSecretController;
 use AdvisingApp\Form\Http\Middleware\EnsureFormsFeatureIsActive;
+use AdvisingApp\Form\Http\Middleware\EnsurePasswordFieldLicenseIsActive;
 use AdvisingApp\Form\Http\Middleware\EnsureSubmissibleIsEmbeddableAndAuthorized;
 use AdvisingApp\Form\Http\Middleware\FormsWidgetCors;
 use AdvisingApp\Form\Models\Form;
+use AdvisingApp\MeetingCenter\Http\Middleware\EventRegistrationWidgetCors;
 use App\Http\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
+
+Route::middleware([
+    'api',
+    EncryptCookies::class,
+    EnsurePasswordFieldLicenseIsActive::class,
+    FormsWidgetCors::class,
+    ApplicationsWidgetCors::class,
+    EventRegistrationWidgetCors::class,
+])
+    ->prefix('widgets/forms')
+    ->name('widgets.forms.')
+    ->group(function (): void {
+        Route::post('store-secret', StoreSecretController::class)
+            ->middleware(['throttle:widget-store-secret'])
+            ->name('store-secret');
+
+        Route::options('store-secret', fn () => response()->noContent())
+            ->name('store-secret.preflight');
+    });
 
 Route::middleware([
     'api',
@@ -54,13 +76,6 @@ Route::middleware([
     ->group(function (): void {
         Route::get('form-upload-url', [FormWidgetController::class, 'uploadFormFiles'])
             ->name('form-upload-url');
-
-        Route::post('store-secret', StoreSecretController::class)
-            ->middleware(['throttle:widget-store-secret'])
-            ->name('store-secret');
-
-        Route::options('store-secret', fn () => response()->noContent())
-            ->name('store-secret.preflight');
 
         Route::prefix('api/{form}')
             ->name('api.')
