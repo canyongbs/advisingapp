@@ -38,6 +38,7 @@ namespace AdvisingApp\Engagement\Filament\Actions;
 
 use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
 use AdvisingApp\Engagement\Models\EmailTemplate;
+use App\Features\EmailTemplateSubjectFeature;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
@@ -88,13 +89,7 @@ class LoadEmailTemplateAction
                     return;
                 }
 
-                $supportedMergeTags = array_keys($component->getMergeTags());
-
-                $component->state(
-                    (is_array($template->content) && filled($supportedMergeTags))
-                        ? self::removeUnsupportedMergeTags($template->content, $supportedMergeTags)
-                        : $template->content,
-                );
+                $component->state(self::prepareContent($template->content, $component));
 
                 $attachmentsInput = $component->getContainer()->getComponent(
                     fn (Component $sibling): bool => $sibling instanceof EngagementAttachmentsInput,
@@ -104,7 +99,31 @@ class LoadEmailTemplateAction
                 if ($attachmentsInput instanceof EngagementAttachmentsInput) {
                     $attachmentsInput->addEmailTemplateAttachments($template);
                 }
+
+                if (! EmailTemplateSubjectFeature::active() || blank($template->getRichContentAttribute('subject')?->toText())) {
+                    return;
+                }
+
+                $subjectComponent = $component->getContainer()->getComponent('subject');
+
+                if ($subjectComponent instanceof RichEditor) {
+                    $subjectComponent->state(self::prepareContent($template->subject, $subjectComponent));
+                }
             });
+    }
+
+    /**
+     * @param  array<string, mixed>|string|null  $content
+     *
+     * @return array<string, mixed>|string|null
+     */
+    private static function prepareContent(mixed $content, RichEditor $component): mixed
+    {
+        $supportedMergeTags = array_keys($component->getMergeTags());
+
+        return (is_array($content) && filled($supportedMergeTags))
+            ? self::removeUnsupportedMergeTags($content, $supportedMergeTags)
+            : $content;
     }
 
     /**

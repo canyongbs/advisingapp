@@ -39,9 +39,11 @@ namespace AdvisingApp\Engagement\Filament\Resources\EmailTemplates\Pages;
 use AdvisingApp\Engagement\Filament\Resources\Actions\DraftTemplateWithAiAction;
 use AdvisingApp\Engagement\Filament\Resources\EmailTemplates\EmailTemplateResource;
 use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
+use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementSubjectInput;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
+use App\Features\EmailTemplateSubjectFeature;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
@@ -68,6 +70,9 @@ class EditEmailTemplate extends EditRecord
                     ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed()),
                 Textarea::make('description')
                     ->string(),
+                EngagementSubjectInput::make()
+                    ->required(false)
+                    ->visible(fn (): bool => EmailTemplateSubjectFeature::active()),
                 RichEditor::make('content')
                     ->fileAttachmentsDisk('s3-public')
                     ->toolbarButtons([
