@@ -41,11 +41,10 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-$handleResourceHubPortalRequest = function (Student $student): Response {
+$handleResourceHubPortalRequest = function (string $token): Response {
     $settings = app(PortalSettings::class);
     $settings->resource_hub_portal_requires_authentication = true;
     $settings->save();
-    $token = $student->createToken('resource-hub-portal-access-token', ['resource-hub-portal'])->plainTextToken;
     $request = Request::create('/', 'GET');
     $request->headers->set('Authorization', "Bearer {$token}");
 
@@ -55,15 +54,24 @@ $handleResourceHubPortalRequest = function (Student $student): Response {
     );
 };
 
-it('allows a student with a valid token through', function () use ($handleResourceHubPortalRequest): void {
+$makeToken = fn (Student $student): string => $student->createToken('resource-hub-portal-access-token', ['resource-hub-portal'])->plainTextToken;
+
+it('allows a student with a valid token through', function () use ($handleResourceHubPortalRequest, $makeToken): void {
     $student = Student::factory()->create();
 
-    expect($handleResourceHubPortalRequest($student)->getStatusCode())->toBe(200);
+    expect($handleResourceHubPortalRequest($makeToken($student))->getStatusCode())->toBe(200);
 });
 
-it('rejects a token belonging to an archived student', function () use ($handleResourceHubPortalRequest): void {
+it('rejects a token belonging to an archived student', function () use ($handleResourceHubPortalRequest, $makeToken): void {
     $student = Student::factory()->create();
     $student->archive();
 
-    $handleResourceHubPortalRequest($student);
+    $handleResourceHubPortalRequest($makeToken($student));
 })->throws(HttpException::class);
+
+it('rejects a malformed token', function (string $token) use ($handleResourceHubPortalRequest): void {
+    $handleResourceHubPortalRequest($token);
+})->throws(HttpException::class)->with([
+    'with an ID that is not a number' => ['abc|not-a-real-token'],
+    'with an ID that is out of range' => ['99999999999999999999|not-a-real-token'],
+]);

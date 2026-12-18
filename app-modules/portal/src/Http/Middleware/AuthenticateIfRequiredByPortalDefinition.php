@@ -39,9 +39,9 @@ namespace AdvisingApp\Portal\Http\Middleware;
 use AdvisingApp\Portal\Settings\PortalSettings;
 use AdvisingApp\StudentDataModel\Models\Contracts\Educatable;
 use AdvisingApp\StudentDataModel\Models\Student;
+use App\Support\PersonalAccessTokenFinder;
 use Closure;
 use Illuminate\Http\Request;
-use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 class AuthenticateIfRequiredByPortalDefinition
@@ -56,7 +56,7 @@ class AuthenticateIfRequiredByPortalDefinition
 
         // Resolve the portal token directly rather than through the Sanctum guard, which would
         // otherwise return an ambient first-party session user (e.g. a logged-in admin) instead.
-        $accessToken = PersonalAccessToken::findToken((string) $request->bearerToken());
+        $accessToken = PersonalAccessTokenFinder::find((string) $request->bearerToken());
 
         $educatable = $accessToken?->tokenable;
 

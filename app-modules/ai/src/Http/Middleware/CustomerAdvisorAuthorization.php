@@ -39,11 +39,11 @@ namespace AdvisingApp\Ai\Http\Middleware;
 use AdvisingApp\Ai\Models\CustomerAdvisor;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
+use App\Support\PersonalAccessTokenFinder;
 use Closure;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 class CustomerAdvisorAuthorization
@@ -76,7 +76,7 @@ class CustomerAdvisorAuthorization
             return response()->json(['error' => 'Bearer token missing'], 401);
         }
 
-        $accessToken = PersonalAccessToken::findToken($token);
+        $accessToken = PersonalAccessTokenFinder::find($token);
 
         if (! $accessToken) {
             return response()->json(['error' => 'Invalid bearer token'], 401);
