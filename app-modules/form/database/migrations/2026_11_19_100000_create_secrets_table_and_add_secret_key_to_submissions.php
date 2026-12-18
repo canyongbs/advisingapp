@@ -34,7 +34,6 @@
 </COPYRIGHT>
 */
 
-use App\Features\PasswordFormFieldFeature;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
@@ -69,16 +68,12 @@ return new class () extends Migration {
                     $table->text('secret_key')->nullable();
                 });
             }
-
-            PasswordFormFieldFeature::activate();
         });
     }
 
     public function down(): void
     {
         DB::transaction(function (): void {
-            PasswordFormFieldFeature::deactivate();
-
             foreach ($this->submissionTables as $submissionTable) {
                 Schema::table($submissionTable, function (Blueprint $table): void {
                     $table->dropColumn('secret_key');
