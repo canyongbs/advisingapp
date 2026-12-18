@@ -33,7 +33,8 @@
 -->
 <script setup>
     import { UserIcon } from '@heroicons/vue/24/outline';
-    import { computed, defineProps, onMounted, reactive, ref } from 'vue';
+    import { computed, defineProps, onMounted, provide, reactive, ref } from 'vue';
+    import { createPasswordStorageCoordinator, passwordStorageKey } from '../../form/src/FormKit/passwordStorage.js';
     import wizard from '../../form/src/FormKit/wizard';
 
     import attachRecaptchaScript from '../../../app-modules/integration-google-recaptcha/resources/js/Services/AttachRecaptchaScript.js';
@@ -49,11 +50,17 @@
 
     let { activeStep, currentStep, totalSteps, setStep, wizardPlugin, resetWizard } = wizard();
 
+    const passwordStorage = createPasswordStorageCoordinator();
+
+    provide(passwordStorageKey, passwordStorage);
+
     const percentComplete = computed(() =>
         totalSteps.value > 0 ? Math.round((currentStep.value / totalSteps.value) * 100) : 0,
     );
 
     const props = defineProps({ entryUrl: String });
+
+    let isChangingStep = false;
 
     const data = reactive({
         activeStep,
@@ -62,8 +69,21 @@
         percentComplete,
         isAttendanceQuestionRequired: true,
         plugins: [wizardPlugin, asteriskPlugin],
-        setStep: (target) => () => {
-            setStep(target);
+        preparePasswordSubmit: passwordStorage.prepareSubmit,
+        setStep: (target) => async () => {
+            if (isChangingStep) {
+                return;
+            }
+
+            isChangingStep = true;
+
+            try {
+                if (await passwordStorage.flushAll()) {
+                    setStep(target);
+                }
+            } finally {
+                isChangingStep = false;
+            }
         },
         stringify: (value) => JSON.stringify(value, null, 2),
         submitForm: async (data, node) => {
