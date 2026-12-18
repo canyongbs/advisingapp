@@ -40,11 +40,14 @@ use AdvisingApp\Application\Models\ApplicationField;
 use AdvisingApp\Application\Models\ApplicationSubmission;
 use AdvisingApp\Engagement\Models\EngagementFile;
 use AdvisingApp\Form\Actions\ProcessSubmissionField;
+use AdvisingApp\Form\Actions\ResolveSubmissionSecretEncrypter;
 use AdvisingApp\Form\Filament\Blocks\EducatableUploadFormFieldBlock;
+use AdvisingApp\Form\Filament\Blocks\PasswordFormFieldBlock;
 use AdvisingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AdvisingApp\Form\Models\Form;
 use AdvisingApp\Form\Models\FormField;
 use AdvisingApp\Form\Models\FormSubmission;
+use AdvisingApp\Form\Models\Secret;
 use AdvisingApp\Form\Models\SubmissibleField;
 use AdvisingApp\Form\Models\Submission;
 use AdvisingApp\MeetingCenter\Models\Event;
@@ -52,10 +55,14 @@ use AdvisingApp\MeetingCenter\Models\EventAttendee;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationFormField;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationFormSubmission;
 use AdvisingApp\StudentDataModel\Models\Student;
+use App\Features\PasswordFormFieldFeature;
 use App\Models\Media;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 use function Pest\Laravel\seed;
 
@@ -118,6 +125,68 @@ $processUpload = function (Submission $submission, SubmissibleField $field, stri
     );
 };
 
+it('attaches and re-encrypts a password secret when the feature is active', function () use ($createSubmissionWithField): void {
+    PasswordFormFieldFeature::activate();
+
+    [$submission, $field] = $createSubmissionWithField('form', PasswordFormFieldBlock::type());
+    $password = 'secret-password';
+    $secret = Secret::factory()->create(['value' => Crypt::encryptString($password)]);
+
+    expect($secret->related_id)->toBeNull()
+        ->and(Crypt::decryptString($secret->value))->toBe($password);
+
+    app(ProcessSubmissionField::class)(
+        $submission,
+        $field->getKey(),
+        $secret->getKey(),
+        [$field->getKey() => PasswordFormFieldBlock::type()],
+    );
+
+    $submission->refresh();
+    $secret->refresh();
+    $fieldSubmission = $submission->fields()->findOrFail($field->getKey())->pivot;
+    $storedResponse = DB::table('form_field_submission')
+        ->where('id', $fieldSubmission->getKey())
+        ->value('response');
+    $submissionSecretEncrypter = app(ResolveSubmissionSecretEncrypter::class)($submission);
+
+    expect($submission->secret_key)->not->toBeNull()
+        ->and($secret->related_id)->toBe($fieldSubmission->getKey())
+        ->and($secret->related_type)->toBe($fieldSubmission->getMorphClass())
+        ->and(json_decode((string) $storedResponse, true, flags: JSON_THROW_ON_ERROR))->toBe($secret->getKey())
+        ->and(fn () => Crypt::decryptString($secret->value))->toThrow(DecryptException::class)
+        ->and($submissionSecretEncrypter->decryptString($secret->value))->toBe($password);
+});
+
+it('does not consume a password secret when the feature is inactive', function () use ($createSubmissionWithField): void {
+    PasswordFormFieldFeature::deactivate();
+
+    [$submission, $field] = $createSubmissionWithField('form', PasswordFormFieldBlock::type());
+    $password = 'secret-password';
+    $secret = Secret::factory()->create(['value' => Crypt::encryptString($password)]);
+    $originalEncryptedValue = $secret->value;
+
+    app(ProcessSubmissionField::class)(
+        $submission,
+        $field->getKey(),
+        $secret->getKey(),
+        [$field->getKey() => PasswordFormFieldBlock::type()],
+    );
+
+    $submission->refresh();
+    $secret->refresh();
+    $fieldSubmission = $submission->fields()->findOrFail($field->getKey())->pivot;
+    $storedResponse = DB::table('form_field_submission')
+        ->where('id', $fieldSubmission->getKey())
+        ->value('response');
+
+    expect($submission->secret_key)->toBeNull()
+        ->and($secret->related_id)->toBeNull()
+        ->and($secret->value)->toBe($originalEncryptedValue)
+        ->and(Crypt::decryptString($secret->value))->toBe($password)
+        ->and(json_decode((string) $storedResponse, true, flags: JSON_THROW_ON_ERROR))->toBe($secret->getKey());
+});
+
 it('attaches a temporary upload to the submission for an educatable upload field without creating an engagement file', function (string $submissionKind) use ($createSubmissionWithField, $processUpload): void {
     Storage::fake('s3');
 
@@ -142,6 +211,78 @@ it('attaches a temporary upload to the submission for an educatable upload field
     'application submission' => ['application'],
     'event registration submission' => ['event registration'],
 ]);
+
+it('preserves temporary uploads after a failed submission so they can be retried', function () use ($createSubmissionWithField): void {
+    Storage::fake('s3');
+    PasswordFormFieldFeature::activate();
+
+    [$submission, $uploadField] = $createSubmissionWithField('form', UploadFormFieldBlock::type());
+    $passwordField = FormField::factory()->create([
+        'form_id' => $uploadField->form_id,
+        'type' => PasswordFormFieldBlock::type(),
+        'config' => [],
+    ]);
+
+    $fields = [
+        $uploadField->getKey() => UploadFormFieldBlock::type(),
+        $passwordField->getKey() => PasswordFormFieldBlock::type(),
+    ];
+    $temporaryPath = 'tmp/' . Str::uuid() . '.pdf';
+    Storage::disk('s3')->put($temporaryPath, 'transcript');
+
+    $initialMediaCount = Media::query()->count();
+    $processSubmissionField = app(ProcessSubmissionField::class);
+
+    expect(fn () => DB::transaction(function () use ($submission, $uploadField, $passwordField, $fields, $temporaryPath, $processSubmissionField): void {
+        $processSubmissionField(
+            $submission,
+            $uploadField->getKey(),
+            [['path' => $temporaryPath, 'originalFileName' => 'transcript.pdf']],
+            $fields,
+        );
+        $processSubmissionField(
+            $submission,
+            $passwordField->getKey(),
+            (string) Str::uuid(),
+            $fields,
+        );
+    }))->toThrow(ValidationException::class);
+
+    expect($submission->fields()->count())->toBe(0)
+        ->and(Media::query()->count())->toBe($initialMediaCount)
+        ->and(Storage::disk('s3')->allFiles())->toBe([$temporaryPath]);
+
+    $secret = Secret::factory()->create([
+        'value' => Crypt::encryptString('secret-password'),
+    ]);
+
+    DB::transaction(function () use ($submission, $uploadField, $passwordField, $fields, $temporaryPath, $processSubmissionField, $secret): void {
+        $processSubmissionField(
+            $submission,
+            $uploadField->getKey(),
+            [['path' => $temporaryPath, 'originalFileName' => 'transcript.pdf']],
+            $fields,
+        );
+        $processSubmissionField(
+            $submission,
+            $passwordField->getKey(),
+            $secret->getKey(),
+            $fields,
+        );
+    });
+
+    $submission->refresh();
+    $uploadFieldSubmission = $submission->fields()->findOrFail($uploadField->getKey())->pivot;
+    $passwordFieldSubmission = $submission->fields()->findOrFail($passwordField->getKey())->pivot;
+    $media = Media::query()
+        ->whereMorphedTo('model', $uploadFieldSubmission)
+        ->where('collection_name', 'files')
+        ->firstOrFail();
+
+    expect($secret->refresh()->related_id)->toBe($passwordFieldSubmission->getKey())
+        ->and(Storage::disk('s3')->exists($temporaryPath))->toBeFalse()
+        ->and(Storage::disk('s3')->exists($media->getPathRelativeToRoot()))->toBeTrue();
+});
 
 it('does not process an upload path that is not a temporary upload', function (string $submissionKind, string $fieldType) use ($createSubmissionWithField, $processUpload): void {
     Storage::fake('s3');

@@ -44,6 +44,7 @@ use AdvisingApp\Form\Filament\Blocks\EducatableEmailFormFieldBlock;
 use AdvisingApp\Form\Filament\Blocks\EducatableNameFormFieldBlock;
 use AdvisingApp\Form\Filament\Blocks\EducatablePhoneNumberFormFieldBlock;
 use AdvisingApp\Form\Filament\Blocks\EducatableUploadFormFieldBlock;
+use AdvisingApp\Form\Filament\Blocks\PasswordFormFieldBlock;
 use AdvisingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AdvisingApp\Form\Models\Form;
 use AdvisingApp\Form\Models\FormFieldSubmission;
@@ -52,18 +53,22 @@ use AdvisingApp\Form\Models\Submission;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationForm;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationFormFieldSubmission;
 use AdvisingApp\Prospect\Models\Prospect;
+use App\Features\PasswordFormFieldFeature;
 use App\Settings\ImportSettings;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
+use Spatie\MediaLibrary\MediaCollections\Filesystem as MediaLibraryFilesystem;
 
 class ProcessSubmissionField
 {
     public function __construct(
-        protected ResolveSubmissionAuthorFromEmail $resolveSubmissionAuthorFromEmail
+        protected ResolveSubmissionAuthorFromEmail $resolveSubmissionAuthorFromEmail,
+        protected MediaLibraryFilesystem $mediaLibraryFilesystem,
     ) {}
 
     public function __invoke(Submission $submission, string $fieldId, mixed $response, array $fields): void
@@ -81,6 +86,19 @@ class ProcessSubmissionField
             assert($fieldSubmission instanceof FormFieldSubmission || $fieldSubmission instanceof ApplicationFieldSubmission || $fieldSubmission instanceof EventRegistrationFormFieldSubmission);
 
             $this->attachUploads($submission, $fieldSubmission, $response);
+        }
+
+        if (
+            PasswordFormFieldFeature::active()
+            && $field
+            && $field->type === PasswordFormFieldBlock::type()
+            && is_string($response)
+            && filled($response)
+        ) {
+            $fieldSubmission = $field->pivot; /** @phpstan-ignore property.notFound */
+            assert($fieldSubmission instanceof Model);
+
+            app(AttachSubmissionSecret::class)($submission, $fieldSubmission, $response);
         }
 
         if ($field && $field->type === EducatableUploadFormFieldBlock::type() && is_array($response)) {
@@ -136,25 +154,37 @@ class ProcessSubmissionField
                 continue;
             }
 
-            try {
-                $media = $fieldSubmission
-                    ->addMediaFromDisk($key, 's3')
-                    ->usingFileName($file['originalFileName'] ?? basename($key))
-                    ->toMediaCollection('files', 's3');
+            $connection = $fieldSubmission->getConnection();
+            $media = $fieldSubmission
+                ->addMediaFromDisk($key, 's3')
+                ->preservingOriginal()
+                ->usingFileName($file['originalFileName'] ?? basename($key))
+                ->toMediaCollection('files', 's3');
 
-                if (is_null($media->created_by_id) && $submission->author) {
-                    $media->createdBy()->associate($submission->author);
-                    $media->saveQuietly();
-                }
+            if ($connection->transactionLevel() > 0) {
+                $connection->afterRollBack(function () use ($media): void {
+                    $this->mediaLibraryFilesystem->removeAllFiles($media);
+                });
+            }
 
-                $fieldSubmission->update([
-                    'response' => [
-                        'media_id' => $media->id,
-                        'file_name' => $media->file_name,
-                        'original_name' => $file['originalFileName'] ?? $media->file_name,
-                    ],
-                ]);
-            } finally {
+            if (is_null($media->created_by_id) && $submission->author) {
+                $media->createdBy()->associate($submission->author);
+                $media->saveQuietly();
+            }
+
+            $fieldSubmission->update([
+                'response' => [
+                    'media_id' => $media->id,
+                    'file_name' => $media->file_name,
+                    'original_name' => $file['originalFileName'] ?? $media->file_name,
+                ],
+            ]);
+
+            if ($connection->transactionLevel() > 0) {
+                $connection->afterCommit(function () use ($key): void {
+                    Storage::disk('s3')->delete($key);
+                });
+            } else {
                 Storage::disk('s3')->delete($key);
             }
         }

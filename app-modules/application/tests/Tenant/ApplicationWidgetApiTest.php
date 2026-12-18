@@ -36,19 +36,28 @@
 
 use AdvisingApp\Application\Database\Seeders\ApplicationSubmissionStateSeeder;
 use AdvisingApp\Application\Events\ApplicationSubmissionCreated;
+use AdvisingApp\Application\Listeners\NotifySubscribersOfApplicationSubmission;
 use AdvisingApp\Application\Models\Application;
 use AdvisingApp\Application\Models\ApplicationAuthentication;
 use AdvisingApp\Application\Models\ApplicationField;
 use AdvisingApp\Application\Models\ApplicationSubmission;
 use AdvisingApp\Application\Notifications\ApplicationSubmissionAutoReplyNotification;
+use AdvisingApp\Form\Actions\AttachSubmissionSecret;
+use AdvisingApp\Form\Actions\ProcessSubmissionField;
+use AdvisingApp\Form\Filament\Blocks\TextInputFormFieldBlock;
 use AdvisingApp\Form\Http\Middleware\EnsureSubmissibleIsEmbeddableAndAuthorized;
+use AdvisingApp\Form\Models\Secret;
+use AdvisingApp\Form\Models\Submission;
 use AdvisingApp\Prospect\Database\Seeders\ProspectSourceSeeder;
 use AdvisingApp\Prospect\Database\Seeders\ProspectStatusSeeder;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Settings\LicenseSettings;
 use App\Support\AuthenticationCodeRateLimiter;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
@@ -211,6 +220,106 @@ test('submit is protected with proper feature access control', function (): void
         parameters: ['application' => $application, 'authentication' => $authorization],
     ))
         ->assertSuccessful();
+});
+
+test('submit rolls back the authentication and secret attachment when processing fails', function (): void {
+    withoutMiddleware([EnsureSubmissibleIsEmbeddableAndAuthorized::class]);
+
+    seed(ApplicationSubmissionStateSeeder::class);
+
+    $settings = app(LicenseSettings::class);
+    $settings->data->addons->onlineAdmissions = true;
+    $settings->save();
+
+    $application = Application::factory()->create([
+        'content' => [],
+        'is_wizard' => false,
+    ]);
+    $application->fields()->delete();
+
+    $field = $application->fields()->create([
+        'label' => 'Text',
+        'type' => TextInputFormFieldBlock::type(),
+        'is_required' => false,
+        'config' => [],
+    ]);
+    $application->content = [
+        'type' => 'doc',
+        'content' => [
+            [
+                'type' => 'customBlock',
+                'attrs' => [
+                    'config' => [
+                        'fieldId' => $field->getKey(),
+                        'label' => $field->label,
+                        'isRequired' => $field->is_required,
+                    ],
+                    'id' => $field->type,
+                ],
+            ],
+        ],
+    ];
+    $application->save();
+    $authentication = ApplicationAuthentication::factory()->create([
+        'application_id' => $application->getKey(),
+    ]);
+    $secret = Secret::factory()->create([
+        'value' => Crypt::encryptString('secret value'),
+    ]);
+    $initialSubmissionCount = ApplicationSubmission::query()
+        ->where('application_id', $application->getKey())
+        ->count();
+
+    expect($authentication->exists)->toBeTrue()
+        ->and($secret->related_id)->toBeNull()
+        ->and($initialSubmissionCount)->toBeGreaterThan(0);
+
+    $processSubmissionField = app(ProcessSubmissionField::class);
+
+    app()->instance(ProcessSubmissionField::class, new class ($processSubmissionField, $secret->getKey()) extends ProcessSubmissionField {
+        public function __construct(
+            private ProcessSubmissionField $processSubmissionField,
+            private string $secretId,
+        ) {}
+
+        /**
+         * @param array<string, string> $fields
+         */
+        public function __invoke(Submission $submission, string $fieldId, mixed $response, array $fields): void
+        {
+            ($this->processSubmissionField)($submission, $fieldId, $response, $fields);
+
+            app(AttachSubmissionSecret::class)(
+                $submission,
+                $submission->fields()->firstOrFail()->pivot,
+                $this->secretId,
+            );
+
+            throw new RuntimeException('Simulated failure after attaching the secret.');
+        }
+    });
+
+    $processedJobs = [];
+    Event::listen(JobProcessing::class, function (JobProcessing $event) use (&$processedJobs): void {
+        $processedJobs[] = $event->job->resolveName();
+    });
+    Exceptions::fake();
+
+    postJson(URL::signedRoute(
+        name: 'widgets.applications.api.submit',
+        parameters: ['application' => $application, 'authentication' => $authentication],
+    ), [
+        $field->getKey() => $secret->getKey(),
+    ])->assertServerError();
+
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'Simulated failure after attaching the secret.');
+
+    expect($processedJobs)->not->toContain(NotifySubscribersOfApplicationSubmission::class);
+
+    expect(ApplicationAuthentication::query()->whereKey($authentication->getKey())->exists())->toBeTrue()
+        ->and(ApplicationSubmission::query()->where('application_id', $application->getKey())->count())->toBe($initialSubmissionCount)
+        ->and($secret->refresh()->related_id)->toBeNull()
+        ->and(Crypt::decryptString($secret->refresh()->value))->toBe('secret value');
 });
 
 test('preview endpoint returns a populated schema for an application', function (): void {

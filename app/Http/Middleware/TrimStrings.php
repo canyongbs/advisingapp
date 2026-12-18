@@ -50,4 +50,13 @@ class TrimStrings extends Middleware
         'password',
         'password_confirmation',
     ];
+
+    protected function transform($key, $value)
+    {
+        if ($key === 'value' && request()->is('widgets/forms/store-secret')) {
+            return $value;
+        }
+
+        return parent::transform($key, $value);
+    }
 }
