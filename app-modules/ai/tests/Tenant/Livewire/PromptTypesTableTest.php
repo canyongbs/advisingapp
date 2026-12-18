@@ -47,6 +47,8 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Actions\ViewAction;
+use Filament\Support\Authorization\DenyResponse;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -171,8 +173,14 @@ it('bulk deletes only prompt types allowed by policy when selected with protecte
     ]);
 
     Livewire::test(PromptTypesTable::class)
-        ->selectTableRecords([$deletablePromptType, $protectedPromptType])
-        ->callAction(TestAction::make(DeleteBulkAction::class)->table()->bulk());
+        ->callTableBulkAction(DeleteBulkAction::class, [$deletablePromptType, $protectedPromptType]);
+
+    $deletePolicyResponse = Gate::forUser(auth()->user())->inspect('delete', $protectedPromptType);
+
+    assert($deletePolicyResponse instanceof DenyResponse);
+
+    expect($deletePolicyResponse->message(1, 2))
+        ->toBe('1 of the selected prompt types are associated with prompts, so cannot be deleted.');
 
     expect(PromptType::query()->whereKey($deletablePromptType->getKey())->exists())
         ->toBeFalse()
@@ -180,7 +188,7 @@ it('bulk deletes only prompt types allowed by policy when selected with protecte
         ->toBeTrue();
 });
 
-it('hides create, edit, view, and delete actions from a view-only user', function () use ($licenses): void {
+it('shows the view action but hides create, edit, and delete for a view-only user', function () use ($licenses): void {
     $viewOnlyPermissions = [
         'settings.view-any',
         'settings.*.view',
@@ -217,5 +225,7 @@ it('rejects create and delete actions for a view-only user', function () use ($l
         ->assertForbidden();
 
     Livewire::test(PromptTypesTable::class)
-        ->assertActionHidden(TestAction::make(DeleteAction::class)->table($promptType));
+        ->mountAction(TestAction::make(DeleteAction::class)->table($promptType))
+        ->assertActionNotMounted(TestAction::make(DeleteAction::class)->table($promptType));
+    expect(PromptType::query()->whereKey($promptType->getKey())->exists())->toBeTrue();
 });

@@ -38,6 +38,7 @@ use AdvisingApp\Ai\Livewire\UserAgreementsTable;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Consent\Enums\ConsentAgreementType;
 use AdvisingApp\Consent\Models\ConsentAgreement;
+use AdvisingApp\Consent\Models\UserConsentAgreement;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
@@ -143,4 +144,50 @@ it('shows a warning modal before saving consent agreement edits', function (): v
 
             return false;
         });
+});
+
+it('saves consent agreement edits only after confirming `save_changes` and then resets existing consents', function (): void {
+    asSuperAdmin();
+
+    $consentAgreement = ConsentAgreement::factory()->create([
+        'title' => 'AI Usage Agreement',
+        'description' => 'Original description',
+        'body' => 'Original body',
+        'type' => ConsentAgreementType::AzureOpenAI,
+    ]);
+
+    $consentingUser = user();
+    $consentingUser->consentTo($consentAgreement);
+
+    $activeUserConsent = UserConsentAgreement::query()
+        ->where('consent_agreement_id', $consentAgreement->getKey())
+        ->where('user_id', $consentingUser->getKey())
+        ->whereNull('deleted_at')
+        ->first();
+    assert($activeUserConsent instanceof UserConsentAgreement);
+
+    $updatedData = [
+        'title' => 'AI Usage Agreement Updated',
+        'description' => 'Updated description',
+        'body' => 'Updated body',
+    ];
+
+    $component = Livewire::test(UserAgreementsTable::class)
+        ->mountAction(TestAction::make('edit')->table($consentAgreement))
+        ->fillForm($updatedData)
+        ->mountAction('save_changes');
+
+    expect($consentAgreement->refresh()->title)->toBe('AI Usage Agreement')
+        ->and($consentAgreement->refresh()->description)->toBe('Original description')
+        ->and($consentAgreement->refresh()->body)->toBe('Original body')
+        ->and($consentingUser->hasConsentedTo($consentAgreement))->toBeTrue()
+        ->and($activeUserConsent->fresh()?->deleted_at)->toBeNull();
+
+    $component->callMountedAction();
+
+    expect($consentAgreement->refresh()->title)->toBe($updatedData['title'])
+        ->and($consentAgreement->refresh()->description)->toBe($updatedData['description'])
+        ->and($consentAgreement->refresh()->body)->toBe($updatedData['body'])
+        ->and($consentingUser->hasConsentedTo($consentAgreement))->toBeFalse()
+        ->and($activeUserConsent->fresh()?->deleted_at)->not->toBeNull();
 });

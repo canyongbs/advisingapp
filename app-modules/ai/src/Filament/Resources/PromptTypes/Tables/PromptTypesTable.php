@@ -91,7 +91,15 @@ class PromptTypesTable
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
                         ->authorize('deleteAny', PromptType::class)
-                        ->authorizeIndividualRecords('delete'),
+                        ->authorizeIndividualRecords('delete')
+                        ->using(function (DeleteBulkAction $action): void {
+                            $records = $action->getIndividuallyAuthorizedSelectedRecords();
+                            $deletedCount = PromptType::query()
+                                ->whereKey($records->pluck('id')->all())
+                                ->whereDoesntHave('prompts')
+                                ->delete();
+                            $action->reportBulkProcessingSuccessfulRecordsCount($deletedCount);
+                        }),
                 ]),
             ]);
     }

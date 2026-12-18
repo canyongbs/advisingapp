@@ -166,18 +166,43 @@ describe('old urls', function (): void {
         'prompt types old segment' => ['prompt-types', ArtificialIntelligenceTab::PromptTypes],
     ]);
 
-    it('preserves query parameters on old list url redirects', function () use ($oldUrl): void {
+    it('preserves table search and sort query parameters on old list url redirects', function () use ($oldUrl): void {
         actingAs(user(
             licenses: [LicenseType::ConversationalAi],
             permissions: ['settings.view-any'],
         ));
 
-        $response = get($oldUrl('prompt-types') . '?search=abc')
+        $highestTitlePromptType = PromptType::factory()->create([
+            'title' => 'Prompt Type - Zed',
+            'description' => 'legacy-filter',
+        ]);
+        $lowestTitlePromptType = PromptType::factory()->create([
+            'title' => 'Prompt Type - Alpha',
+            'description' => 'legacy-filter',
+        ]);
+        $hiddenPromptType = PromptType::factory()->create([
+            'title' => 'Prompt Type - Hidden',
+            'description' => 'unrelated',
+        ]);
+
+        $response = get($oldUrl('prompt-types') . '?search=legacy-filter&sort=title:desc')
             ->assertRedirect();
 
-        parse_str(parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY) ?? '', $query);
+        $location = $response->headers->get('Location');
+        expect($location)->not->toBeNull();
 
-        expect($query)->toMatchArray(['tab' => ArtificialIntelligenceTab::PromptTypes->value, 'search' => 'abc']);
+        parse_str(parse_url((string) $location, PHP_URL_QUERY) ?? '', $query);
+
+        expect($query)->toMatchArray([
+            'tab' => ArtificialIntelligenceTab::PromptTypes->value,
+            'search' => 'legacy-filter',
+            'sort' => 'title:desc',
+        ]);
+
+        get((string) $location)
+            ->assertSuccessful()
+            ->assertSeeTextInOrder([$highestTitlePromptType->title, $lowestTitlePromptType->title])
+            ->assertDontSeeText($hiddenPromptType->title);
     });
 
     it('redirects old prompt type create, view, and edit urls to the resource pages', function () use ($oldUrl): void {
