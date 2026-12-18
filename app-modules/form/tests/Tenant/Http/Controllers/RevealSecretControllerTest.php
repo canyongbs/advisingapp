@@ -45,6 +45,7 @@ use AdvisingApp\Form\Models\FormField;
 use AdvisingApp\Form\Models\FormFieldSubmission;
 use AdvisingApp\Form\Models\FormSubmission;
 use AdvisingApp\Form\Models\Secret;
+use AdvisingApp\Prospect\Models\Prospect;
 use App\Features\PasswordFormFieldFeature;
 use App\Settings\LicenseSettings;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -76,6 +77,7 @@ $attachedApplicationPasswordSecret = function (string $password = 'hunter2'): Se
     ]);
     $submission = ApplicationSubmission::factory()->create([
         'application_id' => $application->getKey(),
+        'author_type' => (new Prospect())->getMorphClass(),
     ]);
     $secret = Secret::factory()->create(['value' => Crypt::encryptString($password)]);
     $submission->fields()->attach($field, ['id' => (string) Str::orderedUuid(), 'response' => $secret->getKey()]);
@@ -86,6 +88,51 @@ $attachedApplicationPasswordSecret = function (string $password = 'hunter2'): Se
 
 beforeEach(function (): void {
     PasswordFormFieldFeature::activate();
+});
+
+// TODO: Cleanup Task (password-form-field-feature): remove this inactive endpoint test after rollout.
+it('returns 404 before validating reveal requests before release', function (): void {
+    PasswordFormFieldFeature::deactivate();
+    actingAs(user(licenses: LicenseType::cases(), permissions: ['form.*.view']));
+
+    postJson(route('submission-secrets.reveal'), [])->assertNotFound();
+});
+
+it('returns 404 when the submission is outside the licensed scope', function () use ($attachedApplicationPasswordSecret): void {
+    seed(ApplicationSubmissionStateSeeder::class);
+    $secret = $attachedApplicationPasswordSecret();
+    actingAs(user(licenses: [LicenseType::RetentionCrm], permissions: ['application.*.view']));
+
+    postJson(route('submission-secrets.reveal'), ['secret_id' => $secret->getKey()])->assertNotFound();
+});
+
+it('reveals both passwords when the second attachment uses a stale submission', function (): void {
+    seed(ApplicationSubmissionStateSeeder::class);
+    $application = Application::factory()->create();
+    $submission = ApplicationSubmission::factory()->for($application, 'submissible')->create();
+    $stale = ApplicationSubmission::query()->findOrFail($submission->getKey());
+    $secrets = [];
+
+    foreach (['first' => $submission, 'second' => $stale] as $password => $instance) {
+        $field = $application->fields()->create([
+            'label' => $password,
+            'type' => PasswordFormFieldBlock::type(),
+            'is_required' => true,
+            'config' => [],
+        ]);
+        $secret = Secret::factory()->create(['value' => Crypt::encryptString($password)]);
+        $instance->fields()->attach($field, ['id' => (string) Str::orderedUuid(), 'response' => $secret->getKey()]);
+        app(AttachSubmissionSecret::class)($instance, $instance->fields()->findOrFail($field->getKey())->pivot, $secret->getKey());
+        $secrets[$password] = $secret->getKey();
+    }
+
+    actingAs(user(licenses: LicenseType::cases(), permissions: ['application.*.view']));
+
+    foreach ($secrets as $password => $id) {
+        postJson(route('submission-secrets.reveal'), ['secret_id' => $id])
+            ->assertOk()
+            ->assertExactJson(['value' => $password]);
+    }
 });
 
 it('re-encrypts an attached secret with the submission key', function () use ($attachedPasswordSecret): void {

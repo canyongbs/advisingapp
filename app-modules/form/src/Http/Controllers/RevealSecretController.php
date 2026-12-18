@@ -69,7 +69,7 @@ class RevealSecretController extends Controller
             Response::HTTP_NOT_FOUND,
         );
 
-        $submission = $fieldSubmission->submission;
+        $submission = $fieldSubmission->submission()->firstOrFail();
         $submissible = $submission->submissible;
 
         Gate::authorize('view', $submissible instanceof EventRegistrationForm ? $submissible->event : $submissible);

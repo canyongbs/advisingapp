@@ -36,10 +36,19 @@
 
 namespace AdvisingApp\Form\Http\Requests;
 
+use App\Features\PasswordFormFieldFeature;
 use Illuminate\Foundation\Http\FormRequest;
+use Symfony\Component\HttpFoundation\Response;
 
 class StoreSecretRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        abort_unless(PasswordFormFieldFeature::active(), Response::HTTP_NOT_FOUND);
+
+        return true;
+    }
+
     /**
      * @return array<string, array<int, string>>
      */
