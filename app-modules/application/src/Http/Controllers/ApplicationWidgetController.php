@@ -360,7 +360,6 @@ class ApplicationWidgetController extends Controller
 
             $createEngagementFilesFromEducatableUploads($submission);
 
-            $submission->save();
             SendApplicationNotificationJob::dispatch($application, $submission)->afterCommit();
 
             return response()->json([
