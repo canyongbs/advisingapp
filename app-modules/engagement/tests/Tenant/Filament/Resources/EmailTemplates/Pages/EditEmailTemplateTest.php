@@ -73,6 +73,17 @@ it('keeps the existing attachments of the email template when adding more', func
         ->and($attachments->pluck('uuid')->all())->toContain($existingAttachment->uuid);
 });
 
+it('updates the subject of the email template', function (): void {
+    $template = EmailTemplate::factory()->create(['subject' => null]);
+
+    Livewire::test(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
+        ->fillForm(['subject' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Welcome aboard']]]]]])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(data_get($template->refresh()->subject, 'content.0.content.0.text'))->toBe('Welcome aboard');
+});
+
 it('does not allow renaming an email template to a name matching another non-deleted template case-insensitively', function (): void {
     EmailTemplate::factory()->create(['name' => 'Welcome Message']);
     $template = EmailTemplate::factory()->create(['name' => 'Goodbye Message']);
