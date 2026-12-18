@@ -36,7 +36,10 @@
 
 use AdvisingApp\Engagement\Filament\Resources\EmailTemplates\Pages\EditEmailTemplate;
 use AdvisingApp\Engagement\Models\EmailTemplate;
+use AdvisingApp\StockMedia\Enums\StockMediaProvider;
+use AdvisingApp\StockMedia\Settings\StockMediaSettings;
 use App\Models\Media;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -102,4 +105,28 @@ it('allows renaming an email template to a name freed up by a soft-deleted templ
         ->assertHasNoFormErrors();
 
     expect($template->refresh()->name)->toBe('welcome message');
+});
+
+describe('inserting images', function (): void {
+    it('offers stock images in the content editor only when stock media is configured', function (bool $isStockMediaActive): void {
+        app(StockMediaSettings::class)->fill([
+            'is_active' => $isStockMediaActive,
+            'provider' => StockMediaProvider::Pexels,
+            'pexels_api_key' => 'pexels-api-key',
+        ])->save();
+
+        $template = EmailTemplate::factory()->create();
+
+        $livewire = Livewire::test(EditEmailTemplate::class, ['record' => $template->getRouteKey()])
+            ->mountAction(TestAction::make('attachFiles')->schemaComponent('content')->arguments([
+                'editorSelection' => ['type' => 'text', 'anchor' => 1, 'head' => 1],
+            ]));
+
+        $isStockMediaActive
+            ? $livewire->assertSchemaComponentExists('stockImage')
+            : $livewire->assertSchemaComponentDoesNotExist('stockImage');
+    })->with([
+        'stock media configured' => [true],
+        'stock media not configured' => [false],
+    ]);
 });

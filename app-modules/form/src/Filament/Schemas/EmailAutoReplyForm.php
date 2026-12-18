@@ -38,6 +38,7 @@ namespace AdvisingApp\Form\Filament\Schemas;
 
 use AdvisingApp\Engagement\Filament\Actions\LoadEmailTemplateAction;
 use AdvisingApp\Engagement\Models\EmailTemplate;
+use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Filament\Forms\Components\Toggle;
@@ -78,6 +79,9 @@ class EmailAutoReplyForm
                         ['attachFiles'],
                         ['clearFormatting'],
                         ['mergeTags'],
+                    ])
+                    ->plugins([
+                        InsertImagePlugin::make(),
                     ])
                     ->resizableImages()
                     ->activePanel('mergeTags')

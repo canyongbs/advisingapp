@@ -34,7 +34,30 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\StockMedia\Http\Controllers\StockImagesController;
-use Illuminate\Support\Facades\Route;
+use AdvisingApp\StockMedia\Enums\StockMediaProvider;
+use AdvisingApp\StockMedia\Settings\StockMediaSettings;
 
-Route::post('/api/stock-images', StockImagesController::class)->middleware(['signed'])->name('api.stock-images');
+it('is configured when active with a Pexels API key', function (): void {
+    $settings = app(StockMediaSettings::class)->fill([
+        'is_active' => true,
+        'provider' => StockMediaProvider::Pexels,
+        'pexels_api_key' => 'pexels-api-key',
+    ]);
+
+    expect($settings->isConfigured())->toBeTrue();
+});
+
+it('is not configured', function (array $attributes): void {
+    $settings = app(StockMediaSettings::class)->fill([
+        'is_active' => true,
+        'provider' => StockMediaProvider::Pexels,
+        'pexels_api_key' => 'pexels-api-key',
+        ...$attributes,
+    ]);
+
+    expect($settings->isConfigured())->toBeFalse();
+})->with([
+    'when inactive' => [['is_active' => false]],
+    'without a provider' => [['provider' => null]],
+    'without a Pexels API key' => [['pexels_api_key' => null]],
+]);
