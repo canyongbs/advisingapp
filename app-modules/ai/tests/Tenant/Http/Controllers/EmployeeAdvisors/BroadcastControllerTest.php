@@ -55,7 +55,7 @@ $permittedUser = fn (): User => user(
     permissions: ['assistant.view-any', 'assistant.*.view'],
 );
 
-$authorizeChannel = fn (User $user, AiAssistant $advisor, string $channelName) => withHeader('Authorization', 'Bearer ' . app(IssueEmployeeAdvisorEmbedTokens::class)($user)['access_token']->plainTextToken)
+$authorizeChannel = fn (User $user, AiAssistant $advisor, string $channelName) => withHeader('Authorization', 'Bearer ' . app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor)['access_token']->plainTextToken)
     ->postJson(route('widgets.ai.employee-advisors.api.broadcasting.auth', ['advisor' => $advisor]), [
         'socket_id' => '1234.5678',
         'channel_name' => $channelName,

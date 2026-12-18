@@ -36,6 +36,7 @@
 
 use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorEmbedTokens;
 use AdvisingApp\Ai\Models\AiAssistant;
+use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Authorization\Enums\TokenAbility;
 use AdvisingApp\StudentDataModel\Models\Student;
@@ -60,58 +61,68 @@ $startThreadUrl = fn (AiAssistant $advisor): string => route('widgets.ai.employe
 
 it('authenticates the user for the request with a valid access token', function () use ($permittedUser, $startThreadUrl): void {
     $user = $permittedUser();
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
 
-    withToken(app(IssueEmployeeAdvisorEmbedTokens::class)($user)['access_token']->plainTextToken)
-        ->postJson($startThreadUrl(AiAssistant::factory()->embedEnabled()->create()))
+    withToken(app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor)['access_token']->plainTextToken)
+        ->postJson($startThreadUrl($advisor))
         ->assertSuccessful();
 
     expect(auth()->guard('web')->user()?->is($user))->toBeTrue();
 });
 
 it('is unauthorized without a valid access token', function (Closure $makeAccessToken) use ($startThreadUrl): void {
-    $accessToken = $makeAccessToken();
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
+    $accessToken = $makeAccessToken($advisor);
 
     ($accessToken ? withToken($accessToken) : withHeader('Origin', 'https://intranet.example.edu'))
-        ->postJson($startThreadUrl(AiAssistant::factory()->embedEnabled()->create()))
+        ->postJson($startThreadUrl($advisor))
         ->assertUnauthorized()
         ->assertExactJson(['error' => 'Unauthorized']);
 
     expect(auth()->guard('web')->check())->toBeFalse();
 })->with([
-    'missing' => fn (): ?string => null,
-    'unknown' => fn (): string => '1|not-a-real-token',
-    'expired' => fn (): string => $permittedUser()
-        ->createToken(IssueEmployeeAdvisorEmbedTokens::ACCESS_TOKEN_NAME, [TokenAbility::AccessEmployeeAdvisorApi], now()->subMinute())
+    'missing' => fn (AiAssistant $advisor): ?string => null,
+    'unknown' => fn (AiAssistant $advisor): string => '1|not-a-real-token',
+    'with an ID that is not a number' => fn (AiAssistant $advisor): string => 'abc|not-a-real-token',
+    'with an ID that is out of range' => fn (AiAssistant $advisor): string => '99999999999999999999|not-a-real-token',
+    'expired' => fn (AiAssistant $advisor): string => $permittedUser()
+        ->createToken(IssueEmployeeAdvisorEmbedTokens::ACCESS_TOKEN_NAME, [TokenAbility::AccessEmployeeAdvisorApi, EmployeeAdvisorTokenAbility::forAdvisor($advisor)], now()->subMinute())
         ->plainTextToken,
-    'a refresh token' => fn (): string => app(IssueEmployeeAdvisorEmbedTokens::class)($permittedUser())['refresh_token']->plainTextToken,
-    'a Customer Advisor access token' => fn (): string => Student::factory()->create()
+    'a refresh token' => fn (AiAssistant $advisor): string => app(IssueEmployeeAdvisorEmbedTokens::class)($permittedUser(), $advisor)['refresh_token']->plainTextToken,
+    'issued for another advisor' => fn (AiAssistant $advisor): string => app(IssueEmployeeAdvisorEmbedTokens::class)($permittedUser(), AiAssistant::factory()->embedEnabled()->create())['access_token']->plainTextToken,
+    'a Customer Advisor access token' => fn (AiAssistant $advisor): string => Student::factory()->create()
         ->createToken('customer_advisor_access_token', [TokenAbility::AccessCustomerAdvisorApi], now()->addMinutes(15))
         ->plainTextToken,
-    'not owned by a user' => fn (): string => Student::factory()->create()
-        ->createToken(IssueEmployeeAdvisorEmbedTokens::ACCESS_TOKEN_NAME, [TokenAbility::AccessEmployeeAdvisorApi], now()->addMinutes(15))
+    'not owned by a user' => fn (AiAssistant $advisor): string => Student::factory()->create()
+        ->createToken(IssueEmployeeAdvisorEmbedTokens::ACCESS_TOKEN_NAME, [TokenAbility::AccessEmployeeAdvisorApi, EmployeeAdvisorTokenAbility::forAdvisor($advisor)], now()->addMinutes(15))
         ->plainTextToken,
 ]);
 
 it('is forbidden for a user who can no longer use the advisor', function () use ($startThreadUrl): void {
     $user = user(permissions: ['assistant.view-any', 'assistant.*.view']);
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
 
-    withToken(app(IssueEmployeeAdvisorEmbedTokens::class)($user)['access_token']->plainTextToken)
-        ->postJson($startThreadUrl(AiAssistant::factory()->embedEnabled()->create()))
+    withToken(app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor)['access_token']->plainTextToken)
+        ->postJson($startThreadUrl($advisor))
         ->assertForbidden();
 
     expect(auth()->guard('web')->check())->toBeFalse();
 });
 
 it('is forbidden for a confidential advisor the user has not been given access to', function () use ($permittedUser, $startThreadUrl): void {
-    withToken(app(IssueEmployeeAdvisorEmbedTokens::class)($permittedUser())['access_token']->plainTextToken)
-        ->postJson($startThreadUrl(AiAssistant::factory()->embedEnabled()->create(['is_confidential' => true])))
+    $advisor = AiAssistant::factory()->embedEnabled()->create(['is_confidential' => true]);
+
+    withToken(app(IssueEmployeeAdvisorEmbedTokens::class)($permittedUser(), $advisor)['access_token']->plainTextToken)
+        ->postJson($startThreadUrl($advisor))
         ->assertForbidden();
 });
 
 it('is not found when the `EmployeeAdvisorEmbedFeature` flag is inactive', function () use ($permittedUser, $startThreadUrl): void {
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
+
     EmployeeAdvisorEmbedFeature::deactivate();
 
-    withToken(app(IssueEmployeeAdvisorEmbedTokens::class)($permittedUser())['access_token']->plainTextToken)
-        ->postJson($startThreadUrl(AiAssistant::factory()->embedEnabled()->create()))
+    withToken(app(IssueEmployeeAdvisorEmbedTokens::class)($permittedUser(), $advisor)['access_token']->plainTextToken)
+        ->postJson($startThreadUrl($advisor))
         ->assertNotFound();
 });
