@@ -75,6 +75,6 @@ class ShowAdvisorController
                 ...$data,
                 'access_token' => $tokens['access_token']->plainTextToken,
             ])
-            ->withCookie(EmployeeAdvisorRefreshTokenCookie::make($tokens['refresh_token']));
+            ->withCookie(EmployeeAdvisorRefreshTokenCookie::make($tokens['refresh_token'], $advisor));
     }
 }

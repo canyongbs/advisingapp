@@ -59,18 +59,20 @@ it('issues a new access token and rotates the refresh token cookie', function ()
         permissions: ['assistant.view-any', 'assistant.*.view'],
     );
     $advisor = AiAssistant::factory()->embedEnabled()->create();
-    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
+    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor);
 
     $response = withCookie(EmployeeAdvisorRefreshTokenCookie::NAME, $tokens['refresh_token']->plainTextToken)
         ->withCredentials()
         ->postJson($refreshUrl($advisor))
         ->assertSuccessful();
 
-    $newRefreshToken = $response->getCookie(EmployeeAdvisorRefreshTokenCookie::NAME)?->getValue();
+    $newRefreshTokenCookie = $response->getCookie(EmployeeAdvisorRefreshTokenCookie::NAME);
+    $newRefreshToken = $newRefreshTokenCookie?->getValue();
 
     expect(PersonalAccessToken::findToken($response->json('access_token'))?->tokenable?->is($user))->toBeTrue()
         ->and($newRefreshToken)->not->toBe($tokens['refresh_token']->plainTextToken)
-        ->and(PersonalAccessToken::findToken($newRefreshToken)?->tokenable?->is($user))->toBeTrue();
+        ->and(PersonalAccessToken::findToken($newRefreshToken)?->tokenable?->is($user))->toBeTrue()
+        ->and($newRefreshTokenCookie?->getPath())->toBe("/widgets/ai/employee-advisors/api/{$advisor->getKey()}");
 });
 
 it('is unauthorized without a refresh token cookie', function () use ($refreshUrl): void {
@@ -93,13 +95,14 @@ it('is not found, and does not use the refresh token, when the `EmployeeAdvisorE
         licenses: LicenseType::ConversationalAi,
         permissions: ['assistant.view-any', 'assistant.*.view'],
     );
-    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user);
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
+    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor);
 
     EmployeeAdvisorEmbedFeature::deactivate();
 
     withCookie(EmployeeAdvisorRefreshTokenCookie::NAME, $tokens['refresh_token']->plainTextToken)
         ->withCredentials()
-        ->postJson($refreshUrl(AiAssistant::factory()->embedEnabled()->create()))
+        ->postJson($refreshUrl($advisor))
         ->assertNotFound()
         ->assertHeaderMissing('Access-Control-Allow-Origin')
         ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
