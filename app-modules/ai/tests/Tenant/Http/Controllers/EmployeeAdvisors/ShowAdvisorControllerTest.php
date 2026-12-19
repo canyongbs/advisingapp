@@ -96,7 +96,8 @@ it('restores the sign-in from a valid refresh token cookie', function () use ($e
         ->withCredentials()
         ->postJson($entryUrl($advisor))
         ->assertSuccessful()
-        ->assertCookie(EmployeeAdvisorRefreshTokenCookie::NAME);
+        ->assertCookie(EmployeeAdvisorRefreshTokenCookie::NAME)
+        ->assertJsonPath('user_id', $user->getKey());
 
     expect(PersonalAccessToken::findToken($response->json('access_token'))?->tokenable?->is($user))->toBeTrue()
         ->and($response->getCookie(EmployeeAdvisorRefreshTokenCookie::NAME)?->getPath())->toBe("/widgets/ai/employee-advisors/api/{$advisor->getKey()}");

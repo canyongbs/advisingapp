@@ -46,6 +46,8 @@ use AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\RetryAdvisorMessageControll
 use AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\SendAdvisorMessageController as SendCustomerAdvisorMessageController;
 use AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\ShowAdvisorController;
 use AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\StartAdvisorThreadController;
+use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\AssetController as EmployeeAdvisorAssetController;
+use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\AssetsController as EmployeeAdvisorAssetsController;
 use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\AuthenticationRefreshController as EmployeeAdvisorAuthenticationRefreshController;
 use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\BroadcastController as EmployeeAdvisorBroadcastController;
 use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\RetryMessageController as RetryEmployeeAdvisorMessageController;
@@ -188,6 +190,9 @@ Route::middleware([
                 EnsureEmployeeAdvisorRequestComingFromAuthorizedDomain::class,
             ])
             ->group(function (): void {
+                Route::get('/', EmployeeAdvisorAssetsController::class)
+                    ->name('assets');
+
                 Route::post('/entry', ShowEmployeeAdvisorController::class)
                     ->name('entry');
 
@@ -220,4 +225,10 @@ Route::middleware([
                     ->where('any', '.*')
                     ->name('preflight');
             });
+
+        // This route MUST remain at /widgets/... in order to catch requests to asset files and return the correct headers
+        // NGINX has been configured to route all requests for assets under /widgets to the application
+        Route::get('{file?}', EmployeeAdvisorAssetController::class)
+            ->where('file', '(.*)')
+            ->name('asset');
     });

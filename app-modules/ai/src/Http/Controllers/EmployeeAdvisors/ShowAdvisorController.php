@@ -82,6 +82,7 @@ class ShowAdvisorController
             ->json([
                 ...$data,
                 'access_token' => $tokens['access_token']->plainTextToken,
+                'user_id' => $tokens['access_token']->accessToken->tokenable_id,
             ])
             ->withCookie(EmployeeAdvisorRefreshTokenCookie::make($tokens['refresh_token'], $advisor));
     }
