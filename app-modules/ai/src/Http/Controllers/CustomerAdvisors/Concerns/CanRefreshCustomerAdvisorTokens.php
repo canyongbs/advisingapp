@@ -39,6 +39,7 @@ namespace AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\Concerns;
 use AdvisingApp\Authorization\Enums\TokenAbility;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
+use App\Support\PersonalAccessTokenFinder;
 use Illuminate\Http\Request;
 use Laravel\Sanctum\NewAccessToken;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -56,7 +57,7 @@ trait CanRefreshCustomerAdvisorTokens
             return null;
         }
 
-        $refreshToken = PersonalAccessToken::findToken($refreshTokenValue);
+        $refreshToken = PersonalAccessTokenFinder::find($refreshTokenValue);
 
         if (! $refreshToken || ! $refreshToken->can(TokenAbility::IssueCustomerAdvisorAccessToken->value)) {
             return null;

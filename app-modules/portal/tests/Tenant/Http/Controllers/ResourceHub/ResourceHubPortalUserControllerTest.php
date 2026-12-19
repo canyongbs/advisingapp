@@ -102,6 +102,16 @@ it('does not authenticate a request without a token', function (): void {
         ->assertUnauthorized();
 });
 
+it('does not authenticate a malformed token', function (string $token): void {
+    getJson(route('portals.user.auth-check'), [
+        'Authorization' => "Bearer {$token}",
+    ])
+        ->assertUnauthorized();
+})->with([
+    'with an ID that is not a number' => ['abc|not-a-real-token'],
+    'with an ID that is out of range' => ['99999999999999999999|not-a-real-token'],
+]);
+
 it('does not authenticate a token belonging to an archived student', function (): void {
     $student = Student::factory()->create();
 
