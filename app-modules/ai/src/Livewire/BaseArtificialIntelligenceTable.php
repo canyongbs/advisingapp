@@ -34,25 +34,25 @@
 </COPYRIGHT>
 */
 
-namespace AdvisingApp\Consent;
+namespace AdvisingApp\Ai\Livewire;
 
-use Filament\Contracts\Plugin;
-use Filament\Panel;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Concerns\InteractsWithForms;
+use Filament\Forms\Contracts\HasForms;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Illuminate\Contracts\View\View;
+use Livewire\Component;
 
-class ConsentPlugin implements Plugin
+abstract class BaseArtificialIntelligenceTable extends Component implements HasActions, HasForms, HasTable
 {
-    public function getId(): string
-    {
-        return 'consent';
-    }
+    use InteractsWithActions;
+    use InteractsWithForms;
+    use InteractsWithTable;
 
-    public function register(Panel $panel): void
+    public function render(): View
     {
-        $panel->discoverResources(
-            in: __DIR__ . '/Filament/Resources',
-            for: 'AdvisingApp\\Consent\\Filament\\Resources'
-        );
+        return view('ai::livewire.artificial-intelligence-table');
     }
-
-    public function boot(Panel $panel): void {}
 }

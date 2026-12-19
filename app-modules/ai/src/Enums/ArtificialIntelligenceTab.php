@@ -34,33 +34,36 @@
 </COPYRIGHT>
 */
 
-namespace AdvisingApp\Consent\Filament\Resources\ConsentAgreements;
+namespace AdvisingApp\Ai\Enums;
 
-use AdvisingApp\Consent\Filament\Resources\ConsentAgreements\Pages\ListConsentAgreements;
+use AdvisingApp\Ai\Filament\Resources\PromptTypes\PromptTypeResource;
 use AdvisingApp\Consent\Models\ConsentAgreement;
-use App\Filament\Clusters\ArtificialIntelligence;
-use Filament\Resources\Resource;
+use App\Models\User;
+use Filament\Support\Contracts\HasLabel;
+use Illuminate\Support\Facades\Auth;
 
-class ConsentAgreementResource extends Resource
+enum ArtificialIntelligenceTab: string implements HasLabel
 {
-    protected static ?string $model = ConsentAgreement::class;
+    case UserAgreement = 'user-agreement';
 
-    protected static ?string $cluster = ArtificialIntelligence::class;
+    case PromptTypes = 'prompt-types';
 
-    protected static ?string $navigationLabel = 'User Agreement';
-
-    protected static ?int $navigationSort = 10;
-
-    public static function getRelations(): array
+    public function canView(): bool
     {
-        return [
-        ];
+        $user = Auth::user();
+        assert($user instanceof User);
+
+        return match ($this) {
+            self::UserAgreement => $user->can('viewAny', ConsentAgreement::class),
+            self::PromptTypes => PromptTypeResource::canViewAny(),
+        };
     }
 
-    public static function getPages(): array
+    public function getLabel(): string
     {
-        return [
-            'index' => ListConsentAgreements::route('/'),
-        ];
+        return match ($this) {
+            self::UserAgreement => 'User Agreement',
+            self::PromptTypes => 'Prompt Types',
+        };
     }
 }

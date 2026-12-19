@@ -36,22 +36,23 @@
 
 namespace AdvisingApp\Ai\Filament\Resources\PromptTypes;
 
+use AdvisingApp\Ai\Enums\ArtificialIntelligenceTab;
+use AdvisingApp\Ai\Filament\Pages\ArtificialIntelligence;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\Pages\CreatePromptType;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\Pages\EditPromptType;
-use AdvisingApp\Ai\Filament\Resources\PromptTypes\Pages\ListPromptTypes;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\Pages\ViewPromptType;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\RelationManagers\PromptsRelationManager;
 use AdvisingApp\Ai\Models\PromptType;
-use App\Filament\Clusters\ArtificialIntelligence;
 use Filament\Resources\Resource;
+use Illuminate\Database\Eloquent\Model;
 
 class PromptTypeResource extends Resource
 {
     protected static ?string $model = PromptType::class;
 
-    protected static ?int $navigationSort = 50;
+    protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?string $cluster = ArtificialIntelligence::class;
+    protected static ?int $navigationSort = 50;
 
     public static function getRelations(): array
     {
@@ -63,10 +64,17 @@ class PromptTypeResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => ListPromptTypes::route('/'),
             'create' => CreatePromptType::route('/create'),
             'view' => ViewPromptType::route('/{record}'),
             'edit' => EditPromptType::route('/{record}/edit'),
         ];
+    }
+
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return ArtificialIntelligence::getUrl([
+            ...$parameters,
+            'tab' => ArtificialIntelligenceTab::PromptTypes->value,
+        ], $isAbsolute, $panel, $tenant, $shouldGuessMissingParameters);
     }
 }

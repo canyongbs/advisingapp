@@ -34,17 +34,27 @@
 </COPYRIGHT>
 */
 
-namespace App\Filament\Clusters;
+namespace AdvisingApp\Ai\Livewire;
 
-use App\Enums\NavigationGroup;
-use Filament\Clusters\Cluster;
-use UnitEnum;
+use AdvisingApp\Consent\Filament\Tables\ConsentAgreementsTable as ConsentAgreementsTableConfiguration;
+use AdvisingApp\Consent\Models\ConsentAgreement;
+use App\Models\User;
+use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 
-class ArtificialIntelligence extends Cluster
+class UserAgreementsTable extends BaseArtificialIntelligenceTable
 {
-    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
+    public function boot(): void
+    {
+        $user = Auth::user();
+        assert($user instanceof User);
 
-    protected static ?int $navigationSort = 20;
+        abort_unless($user->can('viewAny', ConsentAgreement::class), 403);
+    }
 
-    protected static ?string $title = 'Artificial Intelligence';
+    public function table(Table $table): Table
+    {
+        return ConsentAgreementsTableConfiguration::configure($table)
+            ->heading(null);
+    }
 }

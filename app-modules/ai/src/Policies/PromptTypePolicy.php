@@ -41,6 +41,7 @@ use AdvisingApp\Authorization\Enums\LicenseType;
 use App\Concerns\PerformsLicenseChecks;
 use App\Models\Authenticatable;
 use App\Policies\Contracts\PerformsChecksBeforeAuthorization;
+use Filament\Support\Authorization\DenyResponse;
 use Illuminate\Auth\Access\Response;
 
 class PromptTypePolicy implements PerformsChecksBeforeAuthorization
@@ -111,7 +112,9 @@ class PromptTypePolicy implements PerformsChecksBeforeAuthorization
     public function delete(Authenticatable $authenticatable, PromptType $promptType): Response
     {
         if ($promptType->prompts()->exists()) {
-            return Response::deny('The prompt type cannot be deleted because it is associated with a prompt.');
+            return DenyResponse::make('associated_with_prompt', message: fn (int $failureCount, int $totalCount): string => $failureCount === $totalCount
+                ? 'All selected prompt types are associated with prompts, so cannot be deleted.'
+                : "{$failureCount} of the selected prompt types are associated with prompts, so cannot be deleted.");
         }
 
         if ($authenticatable->isAiAdmin()) {
