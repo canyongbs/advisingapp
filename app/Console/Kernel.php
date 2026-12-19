@@ -57,6 +57,7 @@ use App\Jobs\DispatchModelPruningForEachTenant;
 use App\Jobs\DispatchStaleCacheTagPruningForEachTenant;
 use App\Jobs\PruneQueueMonitorJob;
 use App\Models\MonitoredScheduledTaskLogItem;
+use App\Support\QueueMetrics\BaselineRecalculationIsNotDue;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -188,35 +189,39 @@ class Kernel extends ConsoleKernel
             ->onOneServer()
             ->monitorName('Prune Queue Monitor');
 
-        // The queue metrics package schedules these itself without onOneServer(), so its scheduling is turned off.
-        $schedule->command('queue-metrics:cleanup-stale-workers', ['--threshold' => config('queue-metrics.worker_heartbeat.stale_threshold')])
-            ->everyMinute()
-            ->onOneServer()
-            ->withoutOverlapping(5)
-            ->runInBackground()
-            ->monitorName('Queue Metrics Cleanup Stale Workers');
+        // The queue metrics package schedules these itself without onOneServer(), so its scheduling is turned off. Like the
+        // package, they only run while metrics are enabled and persisted.
+        if (config('queue-metrics.enabled') && config('queue-metrics.persistence.enabled')) {
+            $schedule->command('queue-metrics:cleanup-stale-workers', ['--threshold' => config('queue-metrics.worker_heartbeat.stale_threshold')])
+                ->everyMinute()
+                ->onOneServer()
+                ->withoutOverlapping(5)
+                ->runInBackground()
+                ->monitorName('Queue Metrics Cleanup Stale Workers');
 
-        $schedule->command('queue-metrics:calculate')
-            ->everyMinute()
-            ->onOneServer()
-            ->withoutOverlapping(5)
-            ->runInBackground()
-            ->monitorName('Queue Metrics Calculate');
+            $schedule->command('queue-metrics:calculate')
+                ->everyMinute()
+                ->onOneServer()
+                ->withoutOverlapping(5)
+                ->runInBackground()
+                ->monitorName('Queue Metrics Calculate');
 
-        $schedule->command('queue-metrics:record-trends')
-            ->everyMinute()
-            ->onOneServer()
-            ->withoutOverlapping(5)
-            ->runInBackground()
-            ->monitorName('Queue Metrics Record Trends');
+            $schedule->command('queue-metrics:record-trends')
+                ->everyMinute()
+                ->onOneServer()
+                ->withoutOverlapping(5)
+                ->runInBackground()
+                ->monitorName('Queue Metrics Record Trends');
 
-        // The package's shortest baseline interval; it recalculates less often only once a baseline is confident.
-        $schedule->command('queue-metrics:calculate-baselines')
-            ->everyFiveMinutes()
-            ->onOneServer()
-            ->withoutOverlapping(5)
-            ->runInBackground()
-            ->monitorName('Queue Metrics Calculate Baselines');
+            // Checked every minute, but recalculated only once the last baseline is older than its confidence's interval.
+            $schedule->command('queue-metrics:calculate-baselines')
+                ->everyMinute()
+                ->skip(fn (BaselineRecalculationIsNotDue $baselineRecalculationIsNotDue): bool => $baselineRecalculationIsNotDue())
+                ->onOneServer()
+                ->withoutOverlapping(5)
+                ->runInBackground()
+                ->monitorName('Queue Metrics Calculate Baselines');
+        }
 
         // Registered last so it only records once a full schedule run has been dispatched; per-node, so never onOneServer().
         $schedule->call(fn (): bool => touch(storage_path('framework/schedule-heartbeat')))
