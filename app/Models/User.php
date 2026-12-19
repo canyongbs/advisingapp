@@ -102,6 +102,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\HasApiTokens;
 use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -137,6 +138,7 @@ class User extends Authenticatable implements HasLocalePreference, FilamentUser,
     use NotifiableViaSms;
     use MultifactorAuthenticatable;
     use HasBrowserNotificationSubscriptions;
+    use HasApiTokens;
 
     protected $hidden = [
         'remember_token',

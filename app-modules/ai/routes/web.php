@@ -40,7 +40,9 @@ use AdvisingApp\Ai\Http\Controllers\Advisors\RetryMessageController;
 use AdvisingApp\Ai\Http\Controllers\Advisors\SendMessageController;
 use AdvisingApp\Ai\Http\Controllers\Advisors\ShowThreadController;
 use AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\PreviewAdvisorEmbedController;
+use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\AuthorizeEmbedController;
 use AdvisingApp\Ai\Http\Controllers\LlamaParseInboundWebhookController;
+use AdvisingApp\Ai\Http\Middleware\AuthenticateEmployeeAdvisorEmbedSession;
 use AdvisingApp\Ai\Http\Middleware\EnsureEnterpriseAiFeatureIsActive;
 use AdvisingApp\Ai\Http\Middleware\LogLlamaParseRequest;
 use AdvisingApp\Ai\Http\Middleware\VerifyLlamaParseWebhookSignature;
@@ -75,4 +77,12 @@ Route::middleware(['web', 'auth', EnsureEnterpriseAiFeatureIsActive::class])
 
         Route::get('ai/customer-advisors/{advisor}/preview-embed', PreviewAdvisorEmbedController::class)
             ->name('customer-advisors.preview-embed');
+    });
+
+// Guests are sent to the login page by the controller, so that they return here once signed in.
+Route::middleware(['web', AuthenticateEmployeeAdvisorEmbedSession::class, EnsureEnterpriseAiFeatureIsActive::class])
+    ->name('ai.')
+    ->group(function (): void {
+        Route::get('ai/employee-advisors/{advisor}/embed/authorize', AuthorizeEmbedController::class)
+            ->name('employee-advisors.embed.authorize');
     });

@@ -46,11 +46,17 @@ use AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\RetryAdvisorMessageControll
 use AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\SendAdvisorMessageController as SendCustomerAdvisorMessageController;
 use AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\ShowAdvisorController;
 use AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\StartAdvisorThreadController;
+use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\AuthenticationRefreshController as EmployeeAdvisorAuthenticationRefreshController;
+use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\ShowAdvisorController as ShowEmployeeAdvisorController;
 use AdvisingApp\Ai\Http\Middleware\CustomerAdvisorAuthorization;
 use AdvisingApp\Ai\Http\Middleware\CustomerAdvisorWidgetCors;
+use AdvisingApp\Ai\Http\Middleware\EmployeeAdvisorWidgetCors;
 use AdvisingApp\Ai\Http\Middleware\EnsureCustomerAdvisorEmbedIsEnabled;
 use AdvisingApp\Ai\Http\Middleware\EnsureCustomerAdvisorRequestComingFromAuthorizedDomain;
+use AdvisingApp\Ai\Http\Middleware\EnsureEmployeeAdvisorEmbedIsEnabled;
+use AdvisingApp\Ai\Http\Middleware\EnsureEmployeeAdvisorRequestComingFromAuthorizedDomain;
 use AdvisingApp\Ai\Http\Middleware\EnsureEnterpriseAiFeatureIsActive;
+use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Models\CustomerAdvisor;
 use App\Http\Middleware\EncryptCookies;
 use Illuminate\Http\Request;
@@ -159,3 +165,35 @@ Route::middleware([
     ->name('widgets.ai.qna-advisors.')
     ->prefix('widgets/ai/qna-advisors')
     ->group($registerAdvisorRoutes);
+
+Route::middleware([
+    'api',
+    EncryptCookies::class,
+    EmployeeAdvisorWidgetCors::class,
+    EnsureEnterpriseAiFeatureIsActive::class,
+])
+    ->name('widgets.ai.employee-advisors.')
+    ->prefix('widgets/ai/employee-advisors')
+    ->group(function (): void {
+        Route::prefix('api/{advisor}')
+            ->name('api.')
+            ->middleware([
+                EnsureEmployeeAdvisorEmbedIsEnabled::class,
+                EnsureEmployeeAdvisorRequestComingFromAuthorizedDomain::class,
+            ])
+            ->group(function (): void {
+                Route::post('/entry', ShowEmployeeAdvisorController::class)
+                    ->name('entry');
+
+                Route::post('/authenticate/refresh', EmployeeAdvisorAuthenticationRefreshController::class)
+                    ->name('authentication.refresh');
+
+                // Handle preflight CORS requests for all routes in this group
+                // MUST remain the last route in this group
+                Route::options('/{any}', function (Request $request, AiAssistant $advisor) {
+                    return response()->noContent();
+                })
+                    ->where('any', '.*')
+                    ->name('preflight');
+            });
+    });
