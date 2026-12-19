@@ -50,6 +50,13 @@ class ShowAdvisorController
         $data = [
             'authorize_url' => route('ai.employee-advisors.embed.authorize', ['advisor' => $advisor]),
             'refresh_url' => route('widgets.ai.employee-advisors.api.authentication.refresh', ['advisor' => $advisor]),
+            'start_thread_url' => route('widgets.ai.employee-advisors.api.threads.start', ['advisor' => $advisor]),
+            'send_message_url' => route('widgets.ai.employee-advisors.api.messages.send', ['advisor' => $advisor]),
+            'retry_message_url' => route('widgets.ai.employee-advisors.api.messages.retry', ['advisor' => $advisor]),
+            'websockets_config' => [
+                ...config('filament.broadcasting.echo'),
+                'authEndpoint' => route('widgets.ai.employee-advisors.api.broadcasting.auth', ['advisor' => $advisor]),
+            ],
             'advisor' => [
                 'name' => $advisor->name,
                 'description' => $advisor->description,
