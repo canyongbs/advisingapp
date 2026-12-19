@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorSignInCode;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
 use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
@@ -61,7 +62,7 @@ $authorizeUrl = fn (AiAssistant $advisor, ?string $origin = 'https://intranet.ex
     ['advisor' => $advisor, 'origin' => $origin],
 );
 
-it('issues tokens and sends the access token to the embedding page', function () use ($permittedUser, $authorizeUrl): void {
+it('issues a sign-in code and sends it to the embedding page', function () use ($permittedUser, $authorizeUrl): void {
     $user = $permittedUser();
     $advisor = AiAssistant::factory()->embedEnabled()->create();
 
@@ -72,19 +73,17 @@ it('issues tokens and sends the access token to the embedding page', function ()
         ->assertSuccessful()
         ->assertViewHas('targetOrigin', 'https://intranet.example.edu:8443')
         ->assertViewHas('error', null)
-        ->assertCookie(EmployeeAdvisorRefreshTokenCookie::NAME);
+        ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
 
-    $accessToken = PersonalAccessToken::findToken($response->viewData('accessToken'));
-    $refreshTokenCookie = $response->getCookie(EmployeeAdvisorRefreshTokenCookie::NAME);
-    $refreshToken = PersonalAccessToken::findToken($refreshTokenCookie->getValue());
+    $signInCode = PersonalAccessToken::findToken($response->viewData('signInCode'));
 
-    expect($accessToken?->tokenable?->is($user))->toBeTrue()
-        ->and($accessToken->can(TokenAbility::AccessEmployeeAdvisorApi->value))->toBeTrue()
-        ->and($accessToken->can(EmployeeAdvisorTokenAbility::forAdvisor($advisor)))->toBeTrue()
-        ->and($refreshToken?->tokenable?->is($user))->toBeTrue()
-        ->and($refreshToken->can(TokenAbility::IssueEmployeeAdvisorAccessToken->value))->toBeTrue()
-        ->and($refreshToken->can(EmployeeAdvisorTokenAbility::forAdvisor($advisor)))->toBeTrue()
-        ->and($refreshTokenCookie->getPath())->toBe("/widgets/ai/employee-advisors/api/{$advisor->getKey()}");
+    expect($signInCode?->tokenable?->is($user))->toBeTrue()
+        ->and($signInCode->name)->toBe(IssueEmployeeAdvisorSignInCode::NAME)
+        ->and($signInCode->can(TokenAbility::IssueEmployeeAdvisorAccessToken->value))->toBeTrue()
+        ->and($signInCode->can(EmployeeAdvisorTokenAbility::forAdvisor($advisor)))->toBeTrue()
+        ->and($signInCode->can(TokenAbility::AccessEmployeeAdvisorApi->value))->toBeFalse()
+        ->and($signInCode->expires_at->lessThanOrEqualTo(now()->addMinute()))->toBeTrue()
+        ->and($user->tokens()->count())->toBe(1);
 });
 
 it('sends a guest to the login page and returns them here afterwards', function () use ($authorizeUrl): void {
@@ -117,7 +116,7 @@ it('does not issue tokens when it cannot be used from the embedding page', funct
         ->get($authorizeUrl($makeAdvisor(), $origin))
         ->assertForbidden()
         ->assertViewHas('targetOrigin', $expectedTargetOrigin)
-        ->assertViewHas('accessToken', null)
+        ->assertViewHas('signInCode', null)
         ->assertViewHas('error', $expectedError)
         ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
 
@@ -175,7 +174,7 @@ it('does not issue tokens to a user who cannot use the advisor', function () use
         ->get($authorizeUrl($advisor))
         ->assertForbidden()
         ->assertViewHas('targetOrigin', 'https://intranet.example.edu')
-        ->assertViewHas('accessToken', null)
+        ->assertViewHas('signInCode', null)
         ->assertViewHas('error', 'You do not have access to this advisor.');
 
     expect($user->tokens()->count())->toBe(0);

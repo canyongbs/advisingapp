@@ -37,9 +37,8 @@
 namespace AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors;
 
 use AdvisingApp\Ai\Actions\CanAccessEmployeeAdvisor;
-use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorEmbedTokens;
+use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorSignInCode;
 use AdvisingApp\Ai\Models\AiAssistant;
-use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
 use App\Features\EmployeeAdvisorEmbedFeature;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -53,7 +52,7 @@ class AuthorizeEmbedController
         Request $request,
         AiAssistant $advisor,
         CanAccessEmployeeAdvisor $canAccessEmployeeAdvisor,
-        IssueEmployeeAdvisorEmbedTokens $issueEmployeeAdvisorEmbedTokens,
+        IssueEmployeeAdvisorSignInCode $issueEmployeeAdvisorSignInCode,
     ): Response | RedirectResponse {
         abort_unless(EmployeeAdvisorEmbedFeature::active(), 404);
 
@@ -79,10 +78,9 @@ class AuthorizeEmbedController
             return $this->respond($advisor, $targetOrigin, error: 'You do not have access to this advisor.');
         }
 
-        $tokens = $issueEmployeeAdvisorEmbedTokens($user, $advisor);
+        $signInCode = $issueEmployeeAdvisorSignInCode($user, $advisor);
 
-        return $this->respond($advisor, $targetOrigin, accessToken: $tokens['access_token']->plainTextToken)
-            ->withCookie(EmployeeAdvisorRefreshTokenCookie::make($tokens['refresh_token'], $advisor));
+        return $this->respond($advisor, $targetOrigin, signInCode: $signInCode->plainTextToken);
     }
 
     protected function resolveTargetOrigin(Request $request, AiAssistant $advisor): ?string
@@ -99,14 +97,14 @@ class AuthorizeEmbedController
         return "https://{$host}" . ($port ? ":{$port}" : '');
     }
 
-    protected function respond(AiAssistant $advisor, ?string $targetOrigin = null, ?string $accessToken = null, ?string $error = null): Response
+    protected function respond(AiAssistant $advisor, ?string $targetOrigin = null, ?string $signInCode = null, ?string $error = null): Response
     {
         return response()->view(
             'ai::employee-advisor-embed-authorization',
             [
                 'advisor' => $advisor,
                 'targetOrigin' => $targetOrigin,
-                'accessToken' => $accessToken,
+                'signInCode' => $signInCode,
                 'error' => $error,
             ],
             $error ? 403 : 200,

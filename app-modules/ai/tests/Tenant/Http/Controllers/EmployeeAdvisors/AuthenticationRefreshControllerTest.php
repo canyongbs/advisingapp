@@ -72,7 +72,8 @@ it('issues a new access token and rotates the refresh token cookie', function ()
     expect(PersonalAccessToken::findToken($response->json('access_token'))?->tokenable?->is($user))->toBeTrue()
         ->and($newRefreshToken)->not->toBe($tokens['refresh_token']->plainTextToken)
         ->and(PersonalAccessToken::findToken($newRefreshToken)?->tokenable?->is($user))->toBeTrue()
-        ->and($newRefreshTokenCookie?->getPath())->toBe("/widgets/ai/employee-advisors/api/{$advisor->getKey()}");
+        ->and($newRefreshTokenCookie?->getPath())->toBe("/widgets/ai/employee-advisors/api/{$advisor->getKey()}")
+        ->and($newRefreshTokenCookie?->isPartitioned())->toBeTrue();
 });
 
 it('is unauthorized without a refresh token cookie', function () use ($refreshUrl): void {
