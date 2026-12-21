@@ -64,6 +64,7 @@ it('is only offered when the feature is active', function (): void {
     expect(FormFieldBlockRegistry::keyByType())->toHaveKey('password')
         ->and(FormFieldBlockRegistry::keyByTypeForEvents())->toHaveKey('password');
 
+    // TODO: Cleanup Task (password-form-field-feature): remove the inactive-path assertions and deactivation, retaining the active-path checks.
     PasswordFormFieldFeature::deactivate();
 
     expect(FormFieldBlockRegistry::keyByType())->not->toHaveKey('password')
