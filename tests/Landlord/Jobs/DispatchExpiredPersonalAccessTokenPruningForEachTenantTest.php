@@ -38,7 +38,7 @@ use App\Jobs\DispatchExpiredPersonalAccessTokenPruningForEachTenant;
 use App\Jobs\PruneExpiredPersonalAccessTokens;
 use Illuminate\Support\Facades\Queue;
 
-it('dispatches `PruneExpiredPersonalAccessTokens` for each eligible tenant', function () {
+it('dispatches `PruneExpiredPersonalAccessTokens` for each eligible tenant', function (): void {
     Queue::fake();
 
     (new DispatchExpiredPersonalAccessTokenPruningForEachTenant())->handle();

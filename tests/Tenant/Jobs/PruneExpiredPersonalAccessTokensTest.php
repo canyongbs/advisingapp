@@ -38,7 +38,7 @@ use App\Jobs\PruneExpiredPersonalAccessTokens;
 use App\Models\User;
 use Laravel\Sanctum\PersonalAccessToken;
 
-it('deletes tokens that expired more than a day ago and keeps the rest', function () {
+it('deletes tokens that expired more than a day ago and keeps the rest', function (): void {
     $user = User::factory()->create();
 
     $longExpiredToken = $user->createToken('long-expired', [], now()->subDays(2))->accessToken;
