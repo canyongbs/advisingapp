@@ -36,15 +36,49 @@
 
 namespace App\Support\Ecs;
 
+use Carbon\CarbonImmutable;
+
 readonly class EcsServiceState
 {
     /**
      * @param int $runningCount Includes tasks ECS is already stopping.
+     * @param int $primaryDesiredCount How many tasks the primary deployment is starting.
+     * @param int $primaryRunningCount How many of those are running.
+     * @param array<string, CarbonImmutable> $deploymentsCreatedAt Every listed deployment's creation time, by ID.
      */
     public function __construct(
         public string $primaryDeploymentId,
         public int $deploymentCount,
         public int $desiredCount,
         public int $runningCount,
+        public int $primaryDesiredCount,
+        public int $primaryRunningCount,
+        public array $deploymentsCreatedAt,
     ) {}
+
+    /**
+     * Whether a newer deployment has taken over from the given one. The given deployment must be listed and created
+     * before the primary one: an ECS read that has not caught up with a new deployment lists it after the primary one,
+     * or not at all, so it can never make a new task look replaced.
+     */
+    public function hasReplaced(string $deploymentId): bool
+    {
+        if ($deploymentId === $this->primaryDeploymentId) {
+            return false;
+        }
+
+        $createdAt = $this->deploymentsCreatedAt[$deploymentId] ?? null;
+        $primaryCreatedAt = $this->deploymentsCreatedAt[$this->primaryDeploymentId] ?? null;
+
+        return ($createdAt !== null) && ($primaryCreatedAt !== null) && $createdAt->isBefore($primaryCreatedAt);
+    }
+
+    /**
+     * Whether every task the primary deployment is starting is running, so replaced tasks can stop taking jobs without
+     * leaving the service with no workers.
+     */
+    public function areReplacementsRunning(): bool
+    {
+        return $this->primaryRunningCount >= $this->primaryDesiredCount;
+    }
 }

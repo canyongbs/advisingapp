@@ -47,9 +47,10 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * Drains this worker task when ECS wants it gone: its deployment is no longer the service's primary one, or scale-in
- * wants fewer tasks while every task is protected. Once no worker is left, it releases the task's scale-in protection
- * so ECS stops it. A scale-in drain that is no longer needed is cancelled and the task takes jobs again.
+ * Drains this worker task when ECS wants it gone: a newer deployment has replaced its own and every task of that
+ * deployment is running, or scale-in wants fewer tasks while every task is protected. Once no worker is left, it
+ * releases the task's scale-in protection so ECS stops it. A scale-in drain that is no longer needed is cancelled and
+ * the task takes jobs again.
  *
  * Any failure leaves the task as it is: protected, and never cutting off a job.
  */
@@ -58,6 +59,9 @@ class WorkerDrainCoordinator
     private const int EXCESS_CONFIRMATION_SECONDS = 30;
 
     private ?EcsTaskIdentity $task = null;
+
+    // The primary deployment the last check saw replacing this task's deployment.
+    private ?string $replacedBy = null;
 
     private ?CarbonImmutable $excessSince = null;
 
@@ -218,6 +222,20 @@ class WorkerDrainCoordinator
         $service = $this->ecs->describeService($task);
 
         if ($service->primaryDeploymentId !== $task->startedBy) {
+            // A deployment drain cannot be undone, so the task's deployment must really have been replaced, its
+            // replacements must be running, and both must be seen on two checks in a row by the same primary deployment.
+            if ((! $service->hasReplaced($task->startedBy)) || (! $service->areReplacementsRunning())) {
+                $this->replacedBy = null;
+
+                return;
+            }
+
+            if ($this->replacedBy !== $service->primaryDeploymentId) {
+                $this->replacedBy = $service->primaryDeploymentId;
+
+                return;
+            }
+
             // A task that has released protection is already free for the deployment to stop.
             if (! $isReleased) {
                 $this->drainUnlessChanged($reason, $isReleased, WorkerDrainReason::Deployment, [
@@ -228,6 +246,8 @@ class WorkerDrainCoordinator
 
             return;
         }
+
+        $this->replacedBy = null;
 
         if ($service->deploymentCount !== 1) {
             $this->excessSince = null;

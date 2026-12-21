@@ -108,17 +108,34 @@ class EcsWorkerServiceClient
 
         assert(is_array($deployments));
 
-        $primaryDeploymentId = null;
+        $primaryDeployment = null;
+        $deploymentsCreatedAt = [];
 
         foreach ($deployments as $deployment) {
-            if (is_array($deployment) && (($deployment['status'] ?? null) === 'PRIMARY') && is_string($deployment['id'] ?? null)) {
-                $primaryDeploymentId = $deployment['id'];
+            if ((! is_array($deployment)) || (! is_string($deployment['id'] ?? null))) {
+                continue;
+            }
+
+            if (($deployment['createdAt'] ?? null) instanceof DateTimeInterface) {
+                $deploymentsCreatedAt[$deployment['id']] = CarbonImmutable::instance($deployment['createdAt']);
+            }
+
+            if (($deployment['status'] ?? null) === 'PRIMARY') {
+                $primaryDeployment = $deployment;
             }
         }
 
         // Every task would otherwise look older than the primary deployment and drain.
-        if ($primaryDeploymentId === null) {
+        if ($primaryDeployment === null) {
             throw new UnexpectedValueException('ECS described the worker service without a primary deployment.');
+        }
+
+        $primaryDesiredCount = $primaryDeployment['desiredCount'] ?? null;
+        $primaryRunningCount = $primaryDeployment['runningCount'] ?? null;
+
+        // Without the counts, replaced tasks could drain before their replacements are running.
+        if ((! is_int($primaryDesiredCount)) || (! is_int($primaryRunningCount))) {
+            throw new UnexpectedValueException('ECS described the worker service\'s primary deployment without its task counts.');
         }
 
         $desiredCount = $service['desiredCount'] ?? null;
@@ -127,10 +144,13 @@ class EcsWorkerServiceClient
         assert(is_int($desiredCount) && is_int($runningCount));
 
         return new EcsServiceState(
-            primaryDeploymentId: $primaryDeploymentId,
+            primaryDeploymentId: $primaryDeployment['id'],
             deploymentCount: count($deployments),
             desiredCount: $desiredCount,
             runningCount: $runningCount,
+            primaryDesiredCount: $primaryDesiredCount,
+            primaryRunningCount: $primaryRunningCount,
+            deploymentsCreatedAt: $deploymentsCreatedAt,
         );
     }
 
