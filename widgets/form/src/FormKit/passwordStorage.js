@@ -31,12 +31,13 @@
 
 </COPYRIGHT>
 */
-import { submitForm } from '@formkit/core';
+import { createMessage, submitForm } from '@formkit/core';
 
 export const passwordStorageKey = Symbol('passwordStorage');
 
 export function createPasswordStorageCoordinator() {
     const fields = new Map();
+    let isPreparingSubmit = false;
 
     function register(id, field) {
         fields.set(id, field);
@@ -59,20 +60,41 @@ export function createPasswordStorageCoordinator() {
     }
 
     function prepareSubmit(event, node) {
+        if (isPreparingSubmit) {
+            return;
+        }
+
         const flush = startFlush();
 
         if (!flush) {
             return;
         }
 
-        flush.then(async (successful) => {
-            if (!successful) {
-                return;
+        isPreparingSubmit = true;
+        node.store.set(
+            createMessage({
+                blocking: true,
+                key: 'preparing-password-submit',
+                value: 'Saving passwords before submission.',
+                visible: false,
+            }),
+        );
+
+        (async () => {
+            let successful;
+
+            try {
+                successful = await flush;
+                await node.settled;
+            } finally {
+                node.store.remove('preparing-password-submit');
+                isPreparingSubmit = false;
             }
 
-            await node.settled;
-            submitForm(node.props.id, node.props.__root);
-        });
+            if (successful) {
+                submitForm(node.props.id, node.props.__root);
+            }
+        })();
     }
 
     return { flushAll, prepareSubmit, register };
