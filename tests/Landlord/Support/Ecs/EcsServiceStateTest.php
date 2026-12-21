@@ -79,6 +79,7 @@ it('counts a deployment as replaced only when it was created before the primary 
     'a newer deployment that failed, rolled back to an older one' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now()->subHour(), 'ecs-svc/task' => CarbonImmutable::now()], ['ecs-svc/task'], 'ecs-svc/task', true],
     'the primary deployment itself' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now()], [], 'ecs-svc/primary', false],
     'a newer deployment, read before it became primary' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now()->subHour(), 'ecs-svc/task' => CarbonImmutable::now()], [], 'ecs-svc/task', false],
+    'a newer deployment superseded by another before a rollback to an older one' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now()->subDay(), 'ecs-svc/task' => CarbonImmutable::now()->subHour(), 'ecs-svc/later' => CarbonImmutable::now()], ['ecs-svc/later'], 'ecs-svc/task', true],
     'a deployment not listed' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now()], [], 'ecs-svc/task', false],
     'a primary deployment without a creation time' => fn (): array => [['ecs-svc/task' => CarbonImmutable::now()->subHour()], [], 'ecs-svc/task', false],
 ]);
@@ -118,3 +119,27 @@ it('lets a replaced deployment drain once the replacements are running, or when 
     'no room, for a primary deployment the circuit breaker failed' => fn (): array => [$rollout(runningCount: 4, failedDeploymentIds: ['ecs-svc/primary']), 'ecs-svc/oldest', false],
     'the primary deployment itself' => fn (): array => [$rollout(runningCount: 4), 'ecs-svc/primary', false],
 ]);
+
+it('lets the rollback to an older deployment go on after a deployment it rolled back from had superseded another', function (): void {
+    // `ecs-svc/rollback` completed; `ecs-svc/superseded` took over, then `ecs-svc/failed` took over from it before it
+    // completed, failed, and rolled back to `ecs-svc/rollback`. The other two deployments' tasks fill the task limit.
+    $state = new EcsServiceState(
+        primaryDeploymentId: 'ecs-svc/rollback',
+        deploymentCount: 3,
+        desiredCount: 2,
+        runningCount: 4,
+        pendingCount: 0,
+        maximumPercent: 200,
+        primaryDesiredCount: 2,
+        primaryRunningCount: 0,
+        deploymentsCreatedAt: [
+            'ecs-svc/rollback' => CarbonImmutable::now()->subDay(),
+            'ecs-svc/superseded' => CarbonImmutable::now()->subHour(),
+            'ecs-svc/failed' => CarbonImmutable::now(),
+        ],
+        failedDeploymentIds: ['ecs-svc/failed'],
+    );
+
+    expect($state->canDrain('ecs-svc/superseded'))->toBeTrue()
+        ->and($state->canDrain('ecs-svc/failed'))->toBeFalse();
+});

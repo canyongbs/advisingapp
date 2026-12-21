@@ -394,6 +394,47 @@ describe('deployment', function () use ($drainFixture, $serviceState, $wasLogged
         expect($state->reason())->toBe(WorkerDrainReason::Deployment);
     });
 
+    it('leaves a deployment drain as it is while the task cannot be identified', function () use ($drainFixture): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::Deployment);
+        $ecs->allows('identifyCurrentTask')->andReturnNull();
+        $ecs->expects('describeService')->never();
+        $queueAutoscale->expects('isRunning')->never();
+
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
+    it('drains a deployment superseded before a rollback to an older one, so the rollback is not blocked', function () use ($drainFixture): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        // `ecs-svc/later` took over from this task's deployment before it completed, failed, and rolled back to
+        // `ecs-svc/previous`, which has no tasks left and no room to start any.
+        $ecs->allows('describeService')->andReturn(new EcsServiceState(
+            primaryDeploymentId: 'ecs-svc/previous',
+            deploymentCount: 3,
+            desiredCount: 2,
+            runningCount: 4,
+            pendingCount: 0,
+            maximumPercent: 200,
+            primaryDesiredCount: 2,
+            primaryRunningCount: 0,
+            deploymentsCreatedAt: [
+                'ecs-svc/previous' => CarbonImmutable::now()->subDay(),
+                'ecs-svc/current' => CarbonImmutable::now()->subHour(),
+                'ecs-svc/later' => CarbonImmutable::now()->subMinute(),
+            ],
+            failedDeploymentIds: ['ecs-svc/later'],
+        ));
+        $queueAutoscale->expects('stop')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
     it('leaves a deployment drain as it is while ECS cannot be read', function () use ($drainFixture): void {
         [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
         $state->start(WorkerDrainReason::Deployment);
@@ -1068,6 +1109,13 @@ describe('manual drain', function () use ($drainFixture, $directory, $serviceSta
 
         expect($command->wait()->successful())->toBeTrue()
             ->and($state->reason())->toBe(WorkerDrainReason::Manual);
+
+        // As when that drain is cancelled straight away: the next check alone must not start a deployment drain.
+        $state->clear();
+
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse();
     });
 
     it('does not cancel a drain started by hand while it was deciding to cancel a scale-in drain', function () use ($drainFixture, $directory, $serviceState, $holdDrainLock, $writeDrainFile): void {

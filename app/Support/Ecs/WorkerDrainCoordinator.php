@@ -44,6 +44,7 @@ use Carbon\CarbonImmutable;
 use Cbox\LaravelQueueAutoscale\Configuration\AutoscaleConfiguration;
 use Illuminate\Support\Facades\Log;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -359,8 +360,9 @@ class WorkerDrainCoordinator
 
         $task = $this->task ??= $this->ecs->identifyCurrentTask();
 
+        // ECS started this drain, so a task it cannot identify now is a failed check, not one to finish the drain on.
         if ($task === null) {
-            return;
+            throw new RuntimeException('The worker task could not be identified to check for a rollback.');
         }
 
         if ($this->ecs->describeService($task)->primaryDeploymentId !== $task->startedBy) {
@@ -421,7 +423,11 @@ class WorkerDrainCoordinator
     private function drainUnlessChanged(?WorkerDrainReason $readReason, bool $wasReleased, WorkerDrainReason $reason, array $context): void
     {
         $this->state->whileLocked(function () use ($readReason, $wasReleased, $reason, $context): void {
+            // A drain changed by hand since this check began is left as it is, and a deployment drain after it needs
+            // two fresh checks in a row.
             if (($this->state->reason() !== $readReason) || ($this->state->isProtectionReleaseStarted() !== $wasReleased)) {
+                $this->replacedBy = null;
+
                 return;
             }
 

@@ -78,10 +78,11 @@ readonly class EcsServiceState
     }
 
     /**
-     * Whether another deployment has taken over from the given one, which must still be listed: either a newer
-     * deployment, or an older one the circuit breaker rolled back to after the given one failed. An ECS read that has
-     * not caught up with a new deployment lists it after the primary one, or not at all, and never as failed, so it can
-     * never make a new task look replaced.
+     * Whether another deployment has taken over from the given one, which must still be listed: a newer listed
+     * deployment (the primary one, or one that superseded it before a rollback to an older deployment), or an older
+     * one the circuit breaker rolled back to after the given one failed. An ECS read that has not caught up with a new
+     * deployment lists it as the newest, or not at all, and never as failed, so it can never make a new task look
+     * replaced.
      */
     public function hasReplaced(string $deploymentId): bool
     {
@@ -94,9 +95,18 @@ readonly class EcsServiceState
         }
 
         $createdAt = $this->deploymentsCreatedAt[$deploymentId] ?? null;
-        $primaryCreatedAt = $this->deploymentsCreatedAt[$this->primaryDeploymentId] ?? null;
 
-        return ($createdAt !== null) && ($primaryCreatedAt !== null) && $createdAt->isBefore($primaryCreatedAt);
+        if ($createdAt === null) {
+            return false;
+        }
+
+        foreach ($this->deploymentsCreatedAt as $otherCreatedAt) {
+            if ($otherCreatedAt->isAfter($createdAt)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
