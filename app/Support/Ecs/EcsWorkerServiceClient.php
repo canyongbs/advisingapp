@@ -145,14 +145,20 @@ class EcsWorkerServiceClient
 
         $desiredCount = $service['desiredCount'] ?? null;
         $runningCount = $service['runningCount'] ?? null;
+        $pendingCount = $service['pendingCount'] ?? null;
 
-        assert(is_int($desiredCount) && is_int($runningCount));
+        assert(is_int($desiredCount) && is_int($runningCount) && is_int($pendingCount));
+
+        $deploymentConfiguration = $service['deploymentConfiguration'] ?? null;
+        $maximumPercent = is_array($deploymentConfiguration) ? ($deploymentConfiguration['maximumPercent'] ?? null) : null;
 
         return new EcsServiceState(
             primaryDeploymentId: $primaryDeployment['id'],
             deploymentCount: count($deployments),
             desiredCount: $desiredCount,
             runningCount: $runningCount,
+            pendingCount: $pendingCount,
+            maximumPercent: is_int($maximumPercent) ? $maximumPercent : null,
             primaryDesiredCount: $primaryDesiredCount,
             primaryRunningCount: $primaryRunningCount,
             deploymentsCreatedAt: $deploymentsCreatedAt,

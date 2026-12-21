@@ -128,9 +128,11 @@ it('describes the service deployments and its desired and running counts', funct
     $respond($aws, $calls, 'DescribeServices', ['services' => [[
         'desiredCount' => 2,
         'runningCount' => 3,
+        'pendingCount' => 1,
+        'deploymentConfiguration' => ['maximumPercent' => 200, 'minimumHealthyPercent' => 100],
         'deployments' => [
-            ['id' => 'ecs-svc/222', 'status' => 'PRIMARY', 'rolloutState' => 'IN_PROGRESS', 'desiredCount' => 2, 'runningCount' => 1, 'createdAt' => new DateTimeImmutable('2026-12-21 10:05:00')],
-            ['id' => 'ecs-svc/111', 'status' => 'ACTIVE', 'rolloutState' => 'FAILED', 'desiredCount' => 2, 'runningCount' => 2, 'createdAt' => new DateTimeImmutable('2026-12-20 09:00:00')],
+            ['id' => 'ecs-svc/222', 'status' => 'PRIMARY', 'rolloutState' => 'IN_PROGRESS', 'desiredCount' => 2, 'runningCount' => 1, 'pendingCount' => 1, 'createdAt' => new DateTimeImmutable('2026-12-21 10:05:00')],
+            ['id' => 'ecs-svc/111', 'status' => 'ACTIVE', 'rolloutState' => 'FAILED', 'desiredCount' => 2, 'runningCount' => 2, 'pendingCount' => 0, 'createdAt' => new DateTimeImmutable('2026-12-20 09:00:00')],
         ],
     ]]]);
 
@@ -140,6 +142,8 @@ it('describes the service deployments and its desired and running counts', funct
         ->and($state->deploymentCount)->toBe(2)
         ->and($state->desiredCount)->toBe(2)
         ->and($state->runningCount)->toBe(3)
+        ->and($state->pendingCount)->toBe(1)
+        ->and($state->maximumPercent)->toBe(200)
         ->and($state->primaryDesiredCount)->toBe(2)
         ->and($state->primaryRunningCount)->toBe(1)
         ->and($state->failedDeploymentIds)->toBe(['ecs-svc/111'])
@@ -153,12 +157,28 @@ it('describes the service deployments and its desired and running counts', funct
         ]);
 });
 
+it('leaves the task limit unknown when the service is described without one', function () use ($clientFor, $respond): void {
+    $aws = new MockHandler();
+
+    $respond($aws, new ArrayObject(), 'DescribeServices', ['services' => [[
+        'desiredCount' => 2,
+        'runningCount' => 2,
+        'pendingCount' => 0,
+        'deployments' => [
+            ['id' => 'ecs-svc/222', 'status' => 'PRIMARY', 'desiredCount' => 2, 'runningCount' => 2, 'pendingCount' => 0],
+        ],
+    ]]]);
+
+    expect($clientFor($aws)->describeService(new EcsTaskIdentity('task-a', 'cluster-arn', 'advisingapp-worker-dev-service', 'ecs-svc/222'))->maximumPercent)->toBeNull();
+});
+
 it('fails rather than describe a primary deployment without its task counts', function () use ($clientFor, $respond): void {
     $aws = new MockHandler();
 
     $respond($aws, new ArrayObject(), 'DescribeServices', ['services' => [[
         'desiredCount' => 2,
         'runningCount' => 2,
+        'pendingCount' => 0,
         'deployments' => [
             ['id' => 'ecs-svc/222', 'status' => 'PRIMARY'],
         ],

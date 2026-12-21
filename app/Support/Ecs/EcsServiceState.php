@@ -42,6 +42,8 @@ readonly class EcsServiceState
 {
     /**
      * @param int $runningCount Includes tasks ECS is already stopping.
+     * @param int $pendingCount How many of the service's tasks are still starting.
+     * @param ?int $maximumPercent The most tasks ECS runs during a deployment, as a percentage of the desired count.
      * @param int $primaryDesiredCount How many tasks the primary deployment is starting.
      * @param int $primaryRunningCount How many of those are running.
      * @param array<string, CarbonImmutable> $deploymentsCreatedAt Every listed deployment's creation time, by ID.
@@ -52,11 +54,28 @@ readonly class EcsServiceState
         public int $deploymentCount,
         public int $desiredCount,
         public int $runningCount,
+        public int $pendingCount,
+        public ?int $maximumPercent,
         public int $primaryDesiredCount,
         public int $primaryRunningCount,
         public array $deploymentsCreatedAt,
         public array $failedDeploymentIds,
     ) {}
+
+    /**
+     * Whether the tasks of the given deployment, which another deployment has replaced, can stop taking jobs: once the
+     * primary deployment's tasks are running, or, when protected tasks leave ECS no room to start them, once this is
+     * the oldest deployment left, so the rollout can go on. That may leave no task taking jobs until the new tasks
+     * start, as when the service is scaled down during a deployment, but never stalls the rollout.
+     */
+    public function canDrain(string $deploymentId): bool
+    {
+        if (! $this->hasReplaced($deploymentId)) {
+            return false;
+        }
+
+        return $this->areReplacementsRunning() || ($this->isRolloutBlocked() && $this->isOldestReplaced($deploymentId));
+    }
 
     /**
      * Whether another deployment has taken over from the given one, which must still be listed: either a newer
@@ -83,14 +102,58 @@ readonly class EcsServiceState
     /**
      * Whether every task the primary deployment is starting is running, so replaced tasks can stop taking jobs without
      * leaving the service with no workers. A new primary deployment can briefly report no tasks at all, so unless the
-     * service itself wants none, at least one must be running.
+     * service itself wants none, at least one must be running. A primary deployment the circuit breaker failed starts
+     * no more tasks, so its tasks never count.
      */
     public function areReplacementsRunning(): bool
     {
-        if (($this->desiredCount > 0) && ($this->primaryRunningCount === 0)) {
+        if (($this->desiredCount > 0) && ($this->isPrimaryFailed() || ($this->primaryRunningCount === 0))) {
             return false;
         }
 
         return $this->primaryRunningCount >= $this->primaryDesiredCount;
+    }
+
+    /**
+     * Whether the primary deployment still has tasks to start but the service already has as many tasks running as ECS
+     * allows during a deployment, so ECS cannot start them until replaced tasks stop. While ECS is starting any task,
+     * the rollout is still moving, and those tasks may be the only ones that take jobs once replaced tasks stop.
+     */
+    public function isRolloutBlocked(): bool
+    {
+        if (($this->maximumPercent === null) || $this->isPrimaryFailed() || ($this->pendingCount > 0)) {
+            return false;
+        }
+
+        if ($this->primaryRunningCount >= $this->primaryDesiredCount) {
+            return false;
+        }
+
+        return $this->runningCount >= intdiv($this->desiredCount * $this->maximumPercent, 100);
+    }
+
+    /**
+     * Whether the given deployment is the oldest listed deployment other than the primary one.
+     */
+    public function isOldestReplaced(string $deploymentId): bool
+    {
+        $createdAt = $this->deploymentsCreatedAt[$deploymentId] ?? null;
+
+        if (($createdAt === null) || ($deploymentId === $this->primaryDeploymentId)) {
+            return false;
+        }
+
+        foreach ($this->deploymentsCreatedAt as $otherDeploymentId => $otherCreatedAt) {
+            if (($otherDeploymentId !== $this->primaryDeploymentId) && $otherCreatedAt->isBefore($createdAt)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function isPrimaryFailed(): bool
+    {
+        return in_array($this->primaryDeploymentId, $this->failedDeploymentIds, strict: true);
     }
 }

@@ -48,9 +48,10 @@ use Throwable;
 
 /**
  * Drains this worker task when ECS wants it gone: another deployment has replaced its own and every task of that
- * deployment is running, or scale-in wants fewer tasks while every task is protected. Once no worker is left, it
- * releases the task's scale-in protection so ECS stops it. A scale-in drain that is no longer needed is cancelled and
- * the task takes jobs again.
+ * deployment is running (or protected tasks leave ECS no room to start them), or scale-in wants fewer tasks while every
+ * task is protected. Once no worker is left, it releases the task's scale-in protection so ECS stops it. A scale-in
+ * drain that is no longer needed is cancelled and the task takes jobs again, as is a deployment drain if a rollback
+ * makes the task's deployment primary again before protection release starts.
  *
  * Any failure leaves the task as it is: protected, and never cutting off a job.
  */
@@ -62,6 +63,9 @@ class WorkerDrainCoordinator
 
     // The primary deployment the last check saw replacing this task's deployment.
     private ?string $replacedBy = null;
+
+    // Whether the last check saw this task's deployment primary again during its deployment drain, as after a rollback.
+    private bool $isOwnDeploymentPrimaryAgain = false;
 
     private ?CarbonImmutable $excessSince = null;
 
@@ -82,20 +86,22 @@ class WorkerDrainCoordinator
     {
         $exception = $this->attempt($this->evaluate(...));
 
-        // A failed check breaks the run of checks a deployment drain needs, so it must be confirmed afresh.
-        if ($exception !== null) {
-            $this->replacedBy = null;
-        }
-
         if ($this->state->isDraining()) {
             // A release that has already started is retried even when the check above failed, as protection may already
-            // be gone and asking again is harmless. Otherwise a failed check leaves the drain as it is.
-            if (($exception === null) || $this->state->isProtectionReleaseStarted()) {
+            // be gone and asking again is harmless. Otherwise a failed check leaves the drain as it is, and so does a
+            // check that saw the task's deployment primary again, so the next one can still undo the drain.
+            if ($this->state->isProtectionReleaseStarted() || (($exception === null) && (! $this->isOwnDeploymentPrimaryAgain))) {
                 $finishException = $this->attempt($this->finishDrain(...));
                 $exception ??= $finishException;
             }
 
             $this->reportOverdueDrain();
+        }
+
+        // A failed check breaks the run of checks that starting or undoing a deployment drain needs.
+        if ($exception !== null) {
+            $this->replacedBy = null;
+            $this->isOwnDeploymentPrimaryAgain = false;
         }
 
         $this->noteOutcome($exception);
@@ -148,6 +154,16 @@ class WorkerDrainCoordinator
             return false;
         }
 
+        $this->restartWorkers($reason, 'Worker task drain cancelled; taking jobs again');
+
+        return true;
+    }
+
+    /**
+     * Callers must hold the drain lock, and have checked that protection release has not started.
+     */
+    private function restartWorkers(WorkerDrainReason $reason, string $message): void
+    {
         $startedAt = $this->state->startedAt();
 
         // Removed before the workers start, so a drain file that cannot be removed leaves the task drained rather than
@@ -162,9 +178,7 @@ class WorkerDrainCoordinator
             throw $exception;
         }
 
-        $this->log()->info('Worker task drain cancelled; taking jobs again', ['reason' => $reason->value]);
-
-        return true;
+        $this->log()->info($message, ['reason' => $reason->value]);
     }
 
     /**
@@ -210,8 +224,22 @@ class WorkerDrainCoordinator
     {
         $reason = $this->state->reason();
 
-        // Only a scale-in drain can become unnecessary; any other drain runs to the end.
-        if (in_array($reason, [WorkerDrainReason::Deployment, WorkerDrainReason::Manual], strict: true) || $this->state->isAwaitingReplacement()) {
+        if ($reason === WorkerDrainReason::Deployment) {
+            // Starting a deployment drain after this one ends needs two fresh checks in a row.
+            $this->replacedBy = null;
+
+            $this->undoDeploymentDrainIfRolledBack();
+
+            return;
+        }
+
+        $this->isOwnDeploymentPrimaryAgain = false;
+
+        // Only a scale-in drain can become unnecessary; a manual drain runs until it is cancelled.
+        if (($reason === WorkerDrainReason::Manual) || $this->state->isAwaitingReplacement()) {
+            // Starting a deployment drain after this one ends needs two fresh checks in a row.
+            $this->replacedBy = null;
+
             return;
         }
 
@@ -227,9 +255,10 @@ class WorkerDrainCoordinator
         $service = $this->ecs->describeService($task);
 
         if ($service->primaryDeploymentId !== $task->startedBy) {
-            // A deployment drain cannot be undone, so the task's deployment must really have been replaced, its
-            // replacements must be running, and both must be seen on two checks in a row by the same primary deployment.
-            if ((! $service->hasReplaced($task->startedBy)) || (! $service->areReplacementsRunning())) {
+            // A deployment drain can only be undone by a rollback, so the task's deployment must really have been
+            // replaced, it must be safe to stop taking jobs, and both must be seen on two checks in a row by the same
+            // primary deployment.
+            if (! $service->canDrain($task->startedBy)) {
                 $this->replacedBy = null;
 
                 return;
@@ -313,6 +342,49 @@ class WorkerDrainCoordinator
                 $this->resumeUnlessChanged($reason, $isReleased);
             }
         }
+    }
+
+    /**
+     * A deployment drain otherwise runs to the end, but if the circuit breaker rolls back to this task's deployment
+     * before protection release starts, the task takes jobs again rather than leaving the service short of workers.
+     * As with starting the drain, its deployment must be seen as primary on two checks in a row.
+     */
+    private function undoDeploymentDrainIfRolledBack(): void
+    {
+        if ($this->state->isProtectionReleaseStarted()) {
+            $this->isOwnDeploymentPrimaryAgain = false;
+
+            return;
+        }
+
+        $task = $this->task ??= $this->ecs->identifyCurrentTask();
+
+        if ($task === null) {
+            return;
+        }
+
+        if ($this->ecs->describeService($task)->primaryDeploymentId !== $task->startedBy) {
+            $this->isOwnDeploymentPrimaryAgain = false;
+
+            return;
+        }
+
+        if (! $this->isOwnDeploymentPrimaryAgain) {
+            $this->isOwnDeploymentPrimaryAgain = true;
+
+            return;
+        }
+
+        $this->isOwnDeploymentPrimaryAgain = false;
+
+        // Under the drain lock, and checked again, so the workers cannot start once protection release has started.
+        $this->state->whileLocked(function (): void {
+            if (($this->state->reason() !== WorkerDrainReason::Deployment) || $this->state->isProtectionReleaseStarted()) {
+                return;
+            }
+
+            $this->restartWorkers(WorkerDrainReason::Deployment, 'Worker task deployment drain undone after a rollback; taking jobs again');
+        });
     }
 
     /**

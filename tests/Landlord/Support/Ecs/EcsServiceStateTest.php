@@ -37,7 +37,40 @@
 use App\Support\Ecs\EcsServiceState;
 use Carbon\CarbonImmutable;
 
-$stateWithDeployments = fn (array $deploymentsCreatedAt, array $failedDeploymentIds = []): EcsServiceState => new EcsServiceState('ecs-svc/primary', 2, 2, 2, 2, 2, $deploymentsCreatedAt, array_values($failedDeploymentIds));
+$stateWithDeployments = fn (array $deploymentsCreatedAt, array $failedDeploymentIds = []): EcsServiceState => new EcsServiceState(
+    primaryDeploymentId: 'ecs-svc/primary',
+    deploymentCount: 2,
+    desiredCount: 2,
+    runningCount: 2,
+    pendingCount: 0,
+    maximumPercent: 200,
+    primaryDesiredCount: 2,
+    primaryRunningCount: 2,
+    deploymentsCreatedAt: $deploymentsCreatedAt,
+    failedDeploymentIds: array_values($failedDeploymentIds),
+);
+
+/**
+ * A rollout from `ecs-svc/oldest` to `ecs-svc/older`, overtaken by `ecs-svc/primary`, on a service that wants 2 tasks.
+ *
+ * @param list<string> $failedDeploymentIds
+ */
+$rollout = fn (int $runningCount, int $pendingCount = 0, int $primaryRunningCount = 0, ?int $maximumPercent = 200, array $failedDeploymentIds = []): EcsServiceState => new EcsServiceState(
+    primaryDeploymentId: 'ecs-svc/primary',
+    deploymentCount: 3,
+    desiredCount: 2,
+    runningCount: $runningCount,
+    pendingCount: $pendingCount,
+    maximumPercent: $maximumPercent,
+    primaryDesiredCount: 2,
+    primaryRunningCount: $primaryRunningCount,
+    deploymentsCreatedAt: [
+        'ecs-svc/oldest' => CarbonImmutable::now()->subDay(),
+        'ecs-svc/older' => CarbonImmutable::now()->subHour(),
+        'ecs-svc/primary' => CarbonImmutable::now(),
+    ],
+    failedDeploymentIds: array_values($failedDeploymentIds),
+);
 
 it('counts a deployment as replaced only when it was created before the primary one, or failed', function (array $deploymentsCreatedAt, array $failedDeploymentIds, string $deploymentId, bool $hasReplaced) use ($stateWithDeployments): void {
     expect($stateWithDeployments($deploymentsCreatedAt, $failedDeploymentIds)->hasReplaced($deploymentId))->toBe($hasReplaced);
@@ -50,12 +83,38 @@ it('counts a deployment as replaced only when it was created before the primary 
     'a primary deployment without a creation time' => fn (): array => [['ecs-svc/task' => CarbonImmutable::now()->subHour()], [], 'ecs-svc/task', false],
 ]);
 
-it('counts the replacements as running once every task of the primary deployment is', function (int $serviceDesiredCount, int $desiredCount, int $runningCount, bool $areRunning): void {
-    expect((new EcsServiceState('ecs-svc/primary', 2, $serviceDesiredCount, 2, $desiredCount, $runningCount, [], []))->areReplacementsRunning())->toBe($areRunning);
+it('counts the replacements as running once every task of the primary deployment is', function (int $serviceDesiredCount, int $desiredCount, int $runningCount, array $failedDeploymentIds, bool $areRunning): void {
+    expect((new EcsServiceState(
+        primaryDeploymentId: 'ecs-svc/primary',
+        deploymentCount: 2,
+        desiredCount: $serviceDesiredCount,
+        runningCount: 2,
+        pendingCount: 0,
+        maximumPercent: 200,
+        primaryDesiredCount: $desiredCount,
+        primaryRunningCount: $runningCount,
+        deploymentsCreatedAt: [],
+        failedDeploymentIds: array_values($failedDeploymentIds),
+    ))->areReplacementsRunning())->toBe($areRunning);
 })->with([
-    'none running yet' => [2, 2, 0, false],
-    'some running' => [2, 2, 1, false],
-    'all running' => [2, 2, 2, true],
-    'a new deployment reporting no tasks yet while the service wants some' => [2, 0, 0, false],
-    'a service scaled to none' => [0, 0, 0, true],
+    'none running yet' => [2, 2, 0, [], false],
+    'some running' => [2, 2, 1, [], false],
+    'all running' => [2, 2, 2, [], true],
+    'a new deployment reporting no tasks yet while the service wants some' => [2, 0, 0, [], false],
+    'a service scaled to none' => [0, 0, 0, [], true],
+    'all running in a primary deployment the circuit breaker failed' => [2, 2, 2, ['ecs-svc/primary'], false],
+]);
+
+it('lets a replaced deployment drain once the replacements are running, or when it is the oldest and ECS has no room to start them', function (EcsServiceState $state, string $deploymentId, bool $canDrain): void {
+    expect($state->canDrain($deploymentId))->toBe($canDrain);
+})->with([
+    'the replacements running' => fn (): array => [$rollout(runningCount: 4, primaryRunningCount: 2), 'ecs-svc/older', true],
+    'the replacements starting, with room for them' => fn (): array => [$rollout(runningCount: 2, pendingCount: 2), 'ecs-svc/older', false],
+    'no room for the replacements, the oldest deployment' => fn (): array => [$rollout(runningCount: 4), 'ecs-svc/oldest', true],
+    'no room for the replacements, a newer deployment' => fn (): array => [$rollout(runningCount: 4), 'ecs-svc/older', false],
+    'no room, while ECS is still starting the tasks of a newer deployment' => fn (): array => [$rollout(runningCount: 2, pendingCount: 2), 'ecs-svc/oldest', false],
+    'room for the replacements, which ECS has not started yet' => fn (): array => [$rollout(runningCount: 3), 'ecs-svc/oldest', false],
+    'no room, with an unknown task limit' => fn (): array => [$rollout(runningCount: 4, maximumPercent: null), 'ecs-svc/oldest', false],
+    'no room, for a primary deployment the circuit breaker failed' => fn (): array => [$rollout(runningCount: 4, failedDeploymentIds: ['ecs-svc/primary']), 'ecs-svc/oldest', false],
+    'the primary deployment itself' => fn (): array => [$rollout(runningCount: 4), 'ecs-svc/primary', false],
 ]);
