@@ -73,10 +73,19 @@ class AiPlugin implements Plugin
                 Route::prefix('artificial-intelligence/prompt-types')
                     ->group(function (): void {
                         Route::get('/', fn (): RedirectResponse => redirect()->to(
-                            ArtificialIntelligence::getUrl([
-                                ...request()->query(),
-                                'tab' => ArtificialIntelligenceTab::PromptTypes->value,
-                            ]),
+                            ArtificialIntelligence::getUrl((function (): array {
+                                $query = request()->query();
+
+                                if (is_string($query['page'] ?? null)) {
+                                    $query['promptTypesPage'] = $query['page'];
+                                    unset($query['page']);
+                                }
+
+                                return [
+                                    ...$query,
+                                    'tab' => ArtificialIntelligenceTab::PromptTypes->value,
+                                ];
+                            })()),
                         ));
 
                         Route::get('/create', fn (): RedirectResponse => redirect()->to(
@@ -99,10 +108,24 @@ class AiPlugin implements Plugin
                     });
 
                 Route::get('artificial-intelligence/consent-agreements', fn (): RedirectResponse => redirect()->to(
-                    ArtificialIntelligence::getUrl([
-                        ...request()->query(),
-                        'tab' => ArtificialIntelligenceTab::UserAgreement->value,
-                    ]),
+                    ArtificialIntelligence::getUrl((function (): array {
+                        $query = request()->query();
+
+                        if (is_string($query['sort'] ?? null)) {
+                            $query['agreementSort'] = $query['sort'];
+                            unset($query['sort']);
+                        }
+
+                        if (is_string($query['page'] ?? null)) {
+                            $query['agreementPage'] = $query['page'];
+                            unset($query['page']);
+                        }
+
+                        return [
+                            ...$query,
+                            'tab' => ArtificialIntelligenceTab::UserAgreement->value,
+                        ];
+                    })()),
                 ));
             });
     }

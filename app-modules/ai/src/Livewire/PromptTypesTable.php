@@ -57,6 +57,7 @@ class PromptTypesTable extends BaseArtificialIntelligenceTable
     public function table(Table $table): Table
     {
         return PromptTypesTableConfiguration::configure($table)
-            ->heading(null);
+            ->heading(null)
+            ->queryStringIdentifier('promptTypes');
     }
 }

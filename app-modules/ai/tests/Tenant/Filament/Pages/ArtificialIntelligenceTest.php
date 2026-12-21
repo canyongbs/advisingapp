@@ -41,6 +41,7 @@ use AdvisingApp\Ai\Livewire\PromptTypesTable;
 use AdvisingApp\Ai\Livewire\UserAgreementsTable;
 use AdvisingApp\Ai\Models\PromptType;
 use AdvisingApp\Authorization\Enums\LicenseType;
+use AdvisingApp\Consent\Enums\ConsentAgreementType;
 use AdvisingApp\Consent\Models\ConsentAgreement;
 use App\Enums\NavigationGroup;
 use App\Models\User;
@@ -166,7 +167,7 @@ describe('old urls', function (): void {
         'prompt types old segment' => ['prompt-types', ArtificialIntelligenceTab::PromptTypes],
     ]);
 
-    it('preserves table search and sort query parameters on old list url redirects', function () use ($oldUrl): void {
+    it('preserves prompt types search and sort and translates page on old list url redirects', function () use ($oldUrl): void {
         actingAs(user(
             licenses: [LicenseType::ConversationalAi],
             permissions: ['settings.view-any'],
@@ -185,7 +186,7 @@ describe('old urls', function (): void {
             'description' => 'unrelated',
         ]);
 
-        $response = get($oldUrl('prompt-types') . '?search=legacy-filter&sort=title:desc')
+        $response = get($oldUrl('prompt-types') . '?search=legacy-filter&sort=title:desc&page=2')
             ->assertRedirect();
 
         $location = $response->headers->get('Location');
@@ -197,7 +198,8 @@ describe('old urls', function (): void {
             'tab' => ArtificialIntelligenceTab::PromptTypes->value,
             'search' => 'legacy-filter',
             'sort' => 'title:desc',
-        ]);
+            'promptTypesPage' => '2',
+        ])->and($query)->not->toHaveKey('page');
 
         Livewire::withQueryParams([
             'search' => 'legacy-filter',
@@ -208,6 +210,42 @@ describe('old urls', function (): void {
             ->assertSet('tableSort', 'title:desc')
             ->assertCanSeeTableRecords([$highestTitlePromptType, $lowestTitlePromptType], inOrder: true)
             ->assertCanNotSeeTableRecords([$hiddenPromptType]);
+    });
+
+    it('translates legacy sort and page query parameters for consent agreements redirects', function () use ($oldUrl): void {
+        actingAs(user(
+            licenses: [LicenseType::ConversationalAi],
+            permissions: ['settings.view-any'],
+        ));
+
+        $highestIdAgreement = ConsentAgreement::factory()->create([
+            'type' => ConsentAgreementType::AzureOpenAI,
+        ]);
+        $lowestIdAgreement = ConsentAgreement::factory()->create([
+            'type' => ConsentAgreementType::AzureOpenAI,
+        ]);
+
+        $response = get($oldUrl('consent-agreements') . '?sort=id:desc&page=2')
+            ->assertRedirect();
+
+        $location = $response->headers->get('Location');
+        expect($location)->not->toBeNull();
+
+        parse_str(parse_url((string) $location, PHP_URL_QUERY) ?? '', $query);
+
+        expect($query)->toMatchArray([
+            'tab' => ArtificialIntelligenceTab::UserAgreement->value,
+            'agreementSort' => 'id:desc',
+            'agreementPage' => '2',
+        ])->and($query)->not->toHaveKey('sort')
+            ->and($query)->not->toHaveKey('page');
+
+        Livewire::withQueryParams([
+            'agreementSort' => 'id:desc',
+        ])
+            ->test(UserAgreementsTable::class)
+            ->assertSet('tableSort', 'id:desc')
+            ->assertCanSeeTableRecords([$lowestIdAgreement, $highestIdAgreement], inOrder: true);
     });
 
     it('redirects old prompt type create, view, and edit urls to the resource pages', function () use ($oldUrl): void {

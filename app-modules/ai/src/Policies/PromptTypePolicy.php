@@ -111,7 +111,11 @@ class PromptTypePolicy implements PerformsChecksBeforeAuthorization
 
     public function delete(Authenticatable $authenticatable, PromptType $promptType): Response
     {
-        if ($promptType->prompts()->exists()) {
+        $hasAssociatedPrompts = array_key_exists('prompts_count', $promptType->getAttributes())
+            ? ((int) $promptType->getAttribute('prompts_count') > 0)
+            : $promptType->prompts()->exists();
+
+        if ($hasAssociatedPrompts) {
             return DenyResponse::make('associated_with_prompt', message: fn (int $failureCount, int $totalCount): string => $failureCount === $totalCount
                 ? 'All selected prompt types are associated with prompts, so cannot be deleted.'
                 : "{$failureCount} of the selected prompt types are associated with prompts, so cannot be deleted.");

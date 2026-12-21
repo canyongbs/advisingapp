@@ -61,6 +61,7 @@ class ConsentAgreementsTable
                     ->formatStateUsing(fn (ConsentAgreementType $state): ?string => $state->getLabel()),
                 TextColumn::make('title'),
             ])
+            ->recordAction(fn (ConsentAgreement $record): ?string => auth()->user()?->can('update', $record) ? 'edit' : null)
             ->recordActions([
                 EditAction::make('edit')
                     ->authorize('update')

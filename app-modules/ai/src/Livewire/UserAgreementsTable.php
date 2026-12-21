@@ -41,9 +41,13 @@ use AdvisingApp\Consent\Models\ConsentAgreement;
 use App\Models\User;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Url;
 
 class UserAgreementsTable extends BaseArtificialIntelligenceTable
 {
+    #[Url(as: 'agreementSort')]
+    public ?string $tableSort = null;
+
     public function boot(): void
     {
         $user = Auth::user();
@@ -55,6 +59,7 @@ class UserAgreementsTable extends BaseArtificialIntelligenceTable
     public function table(Table $table): Table
     {
         return ConsentAgreementsTableConfiguration::configure($table)
-            ->heading(null);
+            ->heading(null)
+            ->queryStringIdentifier('agreement');
     }
 }
