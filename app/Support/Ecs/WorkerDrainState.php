@@ -137,9 +137,7 @@ class WorkerDrainState
             'protection_released' => $this->isProtectionReleased(),
             'protection_release_started' => $this->isProtectionReleaseStarted(),
             'awaiting_replacement' => true,
-        ]);
-
-        @touch($this->path(), CarbonImmutable::now()->subMinutes(self::MAX_DRAIN_MINUTES + 1)->getTimestamp());
+        ], CarbonImmutable::now()->subMinutes(self::MAX_DRAIN_MINUTES + 1));
     }
 
     public function clear(): void
@@ -217,34 +215,44 @@ class WorkerDrainState
             return;
         }
 
-        $startedAt = $this->startedAt();
-
         $this->write([
             'reason' => $reason->value,
             'protection_released' => $protectionReleased,
             'protection_release_started' => $protectionReleaseStarted,
             'awaiting_replacement' => $this->isAwaitingReplacement(),
-        ]);
-
-        if ($startedAt !== null) {
-            @touch($this->path(), $startedAt->getTimestamp());
-        }
+        ], $this->startedAt());
     }
 
     /**
-     * Throws when the file cannot be written, so a caller never goes on as if the drain had been recorded.
+     * Writes the whole state to a temporary file and renames it over the drain file, so a failed or interrupted write
+     * leaves the previous state in place rather than a truncated file. Throws when the state could not be written, so a
+     * caller never goes on as if the drain had been recorded.
      *
      * @param array{reason: string, protection_released: bool, protection_release_started?: bool, awaiting_replacement?: bool} $state
      */
-    private function write(array $state): void
+    private function write(array $state, ?CarbonImmutable $modifiedAt = null): void
     {
         $path = $this->path();
+        $temporaryPath = $path . '.' . getmypid() . '.tmp';
+        $contents = json_encode($state, JSON_THROW_ON_ERROR);
 
-        if (@file_put_contents($path, json_encode($state, JSON_THROW_ON_ERROR), LOCK_EX) === false) {
-            throw new RuntimeException("The worker drain file [{$path}] could not be written.");
+        try {
+            if (@file_put_contents($temporaryPath, $contents) !== strlen($contents)) {
+                throw new RuntimeException("The worker drain file [{$path}] could not be written.");
+            }
+
+            $this->giveToAppUser($temporaryPath);
+
+            if ($modifiedAt !== null) {
+                @touch($temporaryPath, $modifiedAt->getTimestamp());
+            }
+
+            if (! @rename($temporaryPath, $path)) {
+                throw new RuntimeException("The worker drain file [{$path}] could not be replaced.");
+            }
+        } finally {
+            @unlink($temporaryPath);
         }
-
-        $this->giveToAppUser($path);
     }
 
     /**

@@ -516,34 +516,40 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
         expect($state->isProtectionReleased())->toBeTrue();
     });
 
-    it('cannot be cancelled once ECS was asked to release protection, even when the release was never recorded', function () use ($drainFixture, $directory): void {
+    it('cannot be cancelled once ECS was asked to release protection, and keeps asking while the release cannot be recorded', function () use ($drainFixture, $directory): void {
         [$coordinator, $state, , $queueAutoscale, $protector] = $drainFixture();
         $state->start(WorkerDrainReason::Manual);
         $queueAutoscale->allows('isRunning')->andReturnFalse();
         $queueAutoscale->allows('workerProcessIds')->andReturn([]);
         $queueAutoscale->expects('start')->never();
 
-        // ECS releases protection, then the drain file stops being writable before the release is recorded.
-        $protector->expects('release')->twice()->andReturnUsing(function () use ($directory): bool {
-            chmod($directory . '/' . WorkerDrainState::FILENAME, 0444);
+        // ECS releases protection, then the drain file can no longer be replaced, so the release cannot be recorded.
+        $protector->expects('release')->once()->andReturnUsing(function () use ($directory): bool {
+            chmod($directory, 0555);
 
             return true;
         });
+        $protector->expects('release')->twice()->andReturnTrue();
+
+        try {
+            $coordinator->check();
+
+            expect($state->isProtectionReleaseStarted())->toBeTrue()
+                ->and($state->isProtectionReleased())->toBeFalse()
+                ->and($coordinator->resume())->toBeFalse();
+
+            // The release-started mark is already there, so the unwritable file does not stop ECS being asked again.
+            $coordinator->check();
+
+            expect($state->isProtectionReleased())->toBeFalse();
+        } finally {
+            chmod($directory, 0755);
+        }
 
         $coordinator->check();
 
-        expect($state->isProtectionReleaseStarted())->toBeTrue()
-            ->and($state->isProtectionReleased())->toBeFalse()
-            ->and($coordinator->resume())->toBeFalse();
-
-        // The next check asks ECS again rather than leaving the release unrecorded.
-        chmod($directory . '/' . WorkerDrainState::FILENAME, 0644);
-
-        $coordinator->check();
-
-        expect($state->isProtectionReleased())->toBeFalse()
-            ->and($state->isDraining())->toBeTrue();
-    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only file.');
+        expect($state->isProtectionReleased())->toBeTrue();
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only directory.');
 
     it('does not ask ECS to release protection when it cannot record that it is about to', function () use ($drainFixture, $directory): void {
         [$coordinator, $state, , $queueAutoscale, $protector] = $drainFixture();
@@ -552,12 +558,18 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
         $queueAutoscale->allows('workerProcessIds')->andReturn([]);
         $protector->expects('release')->never();
 
-        chmod($directory . '/' . WorkerDrainState::FILENAME, 0444);
+        // The drain lock file must already exist, as it does once any drain has started.
+        touch($directory . '/' . WorkerDrainState::LOCK_FILENAME);
+        chmod($directory, 0555);
 
-        $coordinator->check();
+        try {
+            $coordinator->check();
+        } finally {
+            chmod($directory, 0755);
+        }
 
         expect($state->isProtectionReleaseStarted())->toBeFalse();
-    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only file.');
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only directory.');
 
     it('logs a failure to finish the drain once instead of crashing, and still reports the drain overdue', function () use ($drainFixture, $directory): void {
         Exceptions::fake();

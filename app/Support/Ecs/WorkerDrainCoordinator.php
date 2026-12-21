@@ -360,8 +360,11 @@ class WorkerDrainCoordinator
             }
 
             // Recorded before ECS is asked, so the drain can no longer be cancelled once protection may be gone, even if
-            // the release itself is never recorded. Until it is, each check asks ECS again, which is harmless.
-            $this->state->markProtectionReleaseStarted();
+            // the release itself is never recorded. Until it is, each check asks ECS again, which is harmless. Only
+            // written once, so a drain file that can no longer be written does not stop the release being retried.
+            if (! $this->state->isProtectionReleaseStarted()) {
+                $this->state->markProtectionReleaseStarted();
+            }
 
             if (! $this->protector->release()) {
                 return;

@@ -101,15 +101,29 @@ it('records that the release has started without counting it as released', funct
         ->and($state->isProtectionReleased())->toBeTrue();
 });
 
-it('throws when the drain file cannot be written', function () use ($directory): void {
+it('keeps the previous state and throws when a new one cannot be written', function () use ($directory): void {
     $state = new WorkerDrainState($directory);
     $state->start(WorkerDrainReason::Manual);
 
-    chmod($directory . '/' . WorkerDrainState::FILENAME, 0444);
+    // The state is written to a temporary file beside the drain file first, which a read-only directory prevents.
+    chmod($directory, 0555);
 
-    expect(fn () => $state->markProtectionReleaseStarted())->toThrow(RuntimeException::class)
-        ->and($state->isProtectionReleaseStarted())->toBeFalse();
-})->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only file.');
+    try {
+        expect(fn () => $state->markProtectionReleaseStarted())->toThrow(RuntimeException::class)
+            ->and($state->reason())->toBe(WorkerDrainReason::Manual)
+            ->and($state->isProtectionReleaseStarted())->toBeFalse();
+    } finally {
+        chmod($directory, 0755);
+    }
+})->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only directory.');
+
+it('leaves no temporary file behind', function () use ($directory): void {
+    $state = new WorkerDrainState($directory);
+    $state->start(WorkerDrainReason::Manual);
+    $state->markProtectionReleased();
+
+    expect(glob($directory . '/*.tmp'))->toBe([]);
+});
 
 it('stops draining when cleared', function () use ($directory): void {
     $state = new WorkerDrainState($directory);
