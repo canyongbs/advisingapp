@@ -47,9 +47,14 @@ use AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\SendAdvisorMessageControlle
 use AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\ShowAdvisorController;
 use AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\StartAdvisorThreadController;
 use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\AuthenticationRefreshController as EmployeeAdvisorAuthenticationRefreshController;
+use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\BroadcastController as EmployeeAdvisorBroadcastController;
+use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\RetryMessageController as RetryEmployeeAdvisorMessageController;
+use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\SendMessageController as SendEmployeeAdvisorMessageController;
 use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\ShowAdvisorController as ShowEmployeeAdvisorController;
+use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\StartThreadController as StartEmployeeAdvisorThreadController;
 use AdvisingApp\Ai\Http\Middleware\CustomerAdvisorAuthorization;
 use AdvisingApp\Ai\Http\Middleware\CustomerAdvisorWidgetCors;
+use AdvisingApp\Ai\Http\Middleware\EmployeeAdvisorAuthorization;
 use AdvisingApp\Ai\Http\Middleware\EmployeeAdvisorWidgetCors;
 use AdvisingApp\Ai\Http\Middleware\EnsureCustomerAdvisorEmbedIsEnabled;
 use AdvisingApp\Ai\Http\Middleware\EnsureCustomerAdvisorRequestComingFromAuthorizedDomain;
@@ -187,6 +192,21 @@ Route::middleware([
 
                 Route::post('/authenticate/refresh', EmployeeAdvisorAuthenticationRefreshController::class)
                     ->name('authentication.refresh');
+
+                Route::middleware(EmployeeAdvisorAuthorization::class)
+                    ->group(function (): void {
+                        Route::post('/threads/start', StartEmployeeAdvisorThreadController::class)
+                            ->name('threads.start');
+
+                        Route::post('/messages', SendEmployeeAdvisorMessageController::class)
+                            ->name('messages.send');
+
+                        Route::post('/messages/retry', RetryEmployeeAdvisorMessageController::class)
+                            ->name('messages.retry');
+
+                        Route::match(['GET', 'POST', 'HEAD'], '/broadcasting/auth', [EmployeeAdvisorBroadcastController::class, 'auth'])
+                            ->name('broadcasting.auth');
+                    });
 
                 // Handle preflight CORS requests for all routes in this group
                 // MUST remain the last route in this group
