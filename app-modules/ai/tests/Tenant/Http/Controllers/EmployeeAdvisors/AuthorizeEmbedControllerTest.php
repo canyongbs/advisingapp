@@ -71,7 +71,7 @@ it('issues tokens and sends the access token to the embedding page', function ()
         ->get($authorizeUrl($advisor, 'https://intranet.example.edu:8443/staff/home?tab=1'))
         ->assertSuccessful()
         ->assertViewHas('targetOrigin', 'https://intranet.example.edu:8443')
-        ->assertViewHas('error', null)
+        ->assertViewHas('error')
         ->assertCookie(EmployeeAdvisorRefreshTokenCookie::NAME);
 
     $accessToken = PersonalAccessToken::findToken($response->viewData('accessToken'));
@@ -117,7 +117,7 @@ it('does not issue tokens when it cannot be used from the embedding page', funct
         ->get($authorizeUrl($makeAdvisor(), $origin))
         ->assertForbidden()
         ->assertViewHas('targetOrigin', $expectedTargetOrigin)
-        ->assertViewHas('accessToken', null)
+        ->assertViewHas('accessToken')
         ->assertViewHas('error', $expectedError)
         ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
 
@@ -175,7 +175,7 @@ it('does not issue tokens to a user who cannot use the advisor', function () use
         ->get($authorizeUrl($advisor))
         ->assertForbidden()
         ->assertViewHas('targetOrigin', 'https://intranet.example.edu')
-        ->assertViewHas('accessToken', null)
+        ->assertViewHas('accessToken')
         ->assertViewHas('error', 'You do not have access to this advisor.');
 
     expect($user->tokens()->count())->toBe(0);
