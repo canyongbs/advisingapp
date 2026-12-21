@@ -589,6 +589,34 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
 
         Exceptions::assertReported(WorkerDrainOverdueException::class);
     });
+
+    it('keeps retrying a release that has started while scale-in checks fail', function () use ($drainFixture, $wasLogged): void {
+        [$coordinator, $state, $ecs, $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::ScaleIn);
+        $state->markProtectionReleaseStarted();
+        $ecs->allows('describeService')->andThrow(new AwsException('Throttling', new Command('DescribeServices')));
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $protector->expects('release')->once()->andReturnTrue();
+
+        $coordinator->check();
+
+        expect($state->isProtectionReleased())->toBeTrue()
+            ->and($wasLogged('Worker drain check failed; leaving the task as it is'))->toBeTrue();
+    });
+
+    it('does not start releasing protection while scale-in checks fail', function () use ($drainFixture): void {
+        [$coordinator, $state, $ecs, $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::ScaleIn);
+        $ecs->allows('describeService')->andThrow(new AwsException('Throttling', new Command('DescribeServices')));
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $protector->expects('release')->never();
+
+        $coordinator->check();
+
+        expect($state->isProtectionReleaseStarted())->toBeFalse();
+    });
 });
 
 describe('stuck drains', function () use ($drainFixture, $directory, $wasLogged): void {

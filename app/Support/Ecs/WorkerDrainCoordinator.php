@@ -78,7 +78,13 @@ class WorkerDrainCoordinator
         $exception = $this->attempt($this->evaluate(...));
 
         if ($this->state->isDraining()) {
-            $exception ??= $this->attempt($this->finishDrain(...));
+            // A release that has already started is retried even when the check above failed, as protection may already
+            // be gone and asking again is harmless. Otherwise a failed check leaves the drain as it is.
+            if (($exception === null) || $this->state->isProtectionReleaseStarted()) {
+                $finishException = $this->attempt($this->finishDrain(...));
+                $exception ??= $finishException;
+            }
+
             $this->reportOverdueDrain();
         }
 
