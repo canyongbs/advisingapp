@@ -61,6 +61,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Config;
 use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -204,6 +205,30 @@ class AiAssistant extends Model implements HasMedia, Auditable
     public function isDefault(): bool
     {
         return $this->is_default ?? false;
+    }
+
+    public function canBeEmbedded(): bool
+    {
+        return $this->is_embed_enabled
+            && (! $this->isDefault())
+            && blank($this->archived_at);
+    }
+
+    /**
+     * Whether a page at the given URL may embed this advisor. Only `https` pages on the app's own
+     * host or an authorized domain qualify, so that tokens are never sent to a page that could
+     * be read or altered in transit.
+     */
+    public function isAuthorizedEmbedOrigin(string $url): bool
+    {
+        if (parse_url($url, PHP_URL_SCHEME) !== 'https') {
+            return false;
+        }
+
+        return in_array(parse_url($url, PHP_URL_HOST), [
+            parse_url(Config::string('app.url'), PHP_URL_HOST),
+            ...($this->authorized_domains ?? []),
+        ], strict: true);
     }
 
     /**

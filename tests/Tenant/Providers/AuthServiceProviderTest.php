@@ -34,12 +34,15 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorEmbedTokens;
+use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Authorization\Models\Role;
 use App\Models\Authenticatable;
+use App\Models\SystemUser;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 
-use function Pest\Laravel\{actingAs, get};
+use function Pest\Laravel\{actingAs, get, withToken};
 
 describe('API documentation authorization', function (): void {
     it('allows super admins to access the API documentation', function (): void {
@@ -97,5 +100,25 @@ describe('API documentation authorization', function (): void {
             ->assertForbidden();
 
         get('/docs/api/v1.json')->assertForbidden();
+    });
+});
+
+describe('Sanctum token authentication', function (): void {
+    it('does not authenticate staff tokens', function (Closure $makeToken): void {
+        withToken($makeToken(User::factory()->create()))
+            ->getJson(route('api.v1.students.index'))
+            ->assertUnauthorized();
+    })->with([
+        'an Employee Advisor widget access token' => fn (User $user): string => app(IssueEmployeeAdvisorEmbedTokens::class)($user, AiAssistant::factory()->create())['access_token']->plainTextToken,
+        'a token with every ability' => fn (User $user): string => $user->createToken('test', ['*'])->plainTextToken,
+    ]);
+
+    it('still authenticates system user API tokens', function (): void {
+        $systemUser = SystemUser::factory()->create();
+
+        $response = withToken($systemUser->createToken('api', ['api'])->plainTextToken)
+            ->getJson(route('api.v1.students.index'));
+
+        expect($response->status())->not->toBe(401);
     });
 });
