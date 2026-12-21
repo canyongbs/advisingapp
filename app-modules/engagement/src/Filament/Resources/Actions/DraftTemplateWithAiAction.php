@@ -42,6 +42,7 @@ use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Settings\AiIntegratedAssistantSettings;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Notification\Enums\NotificationChannel;
+use App\Features\EmailTemplateSubjectFeature;
 use App\Settings\LicenseSettings;
 use Closure;
 use Exception;
@@ -132,22 +133,41 @@ class DraftTemplateWithAiAction extends Action
                     return;
                 }
 
+                $hasSubject = EmailTemplateSubjectFeature::active();
+
                 try {
                     $content = app(CompletePrompt::class)->execute(
                         aiModel: $model,
-                        prompt: <<<EOL
-                            The user's name is {$userName} and they are a {$userJobTitle} at {$clientName}.
-                            Please draft an email template for a student at their college.
-                            The user will send a message to you containing instructions for the content.
+                        prompt: $hasSubject
+                            ? <<<EOL
+                                The user's name is {$userName} and they are a {$userJobTitle} at {$clientName}.
+                                Please draft an email template for a student at their college.
+                                The user will send a message to you containing instructions for the content.
 
-                            You should only respond with the email content, you should never greet them.
+                                You should only respond with the email content, you should never greet them.
+                                The first line should contain the raw subject of the email, with no "Subject: " label at the start.
+                                All following lines after the subject are the email body.
 
-                            When you answer, it is crucial that you format the email body using rich text in Markdown format.
-                            Do not ever mention in your response that the answer is being formatted/rendered in Markdown.
+                                When you answer, it is crucial that you format the email body using rich text in Markdown format.
+                                The subject line can not use Markdown formatting, it is plain text.
+                                Do not ever mention in your response that the answer is being formatted/rendered in Markdown.
 
-                            You may use merge tags to insert dynamic data about the student in the body of the email:
-                            {$mergeTagsList}
-                        EOL,
+                                You may use merge tags to insert dynamic data about the student in the body of the email, but these do not work in the subject line:
+                                {$mergeTagsList}
+                            EOL
+                            : <<<EOL
+                                The user's name is {$userName} and they are a {$userJobTitle} at {$clientName}.
+                                Please draft an email template for a student at their college.
+                                The user will send a message to you containing instructions for the content.
+
+                                You should only respond with the email content, you should never greet them.
+
+                                When you answer, it is crucial that you format the email body using rich text in Markdown format.
+                                Do not ever mention in your response that the answer is being formatted/rendered in Markdown.
+
+                                You may use merge tags to insert dynamic data about the student in the body of the email:
+                                {$mergeTagsList}
+                            EOL,
                         content: $data['instructions'],
                     );
                 } catch (MessageResponseException $exception) {
@@ -164,6 +184,13 @@ class DraftTemplateWithAiAction extends Action
                     return;
                 }
 
+                if (! $hasSubject) {
+                    $set('content', RichContentRenderer::make((string) str($content)->markdown())->toArray());
+
+                    return;
+                }
+
+                $set('subject', RichContentRenderer::make((string) str($content)->before("\n")->trim())->toArray());
                 $set('content', RichContentRenderer::make((string) str($content)->after("\n")->markdown())->toArray());
             })
             ->visible(
