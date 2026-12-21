@@ -52,6 +52,7 @@ use AdvisingApp\MeetingCenter\Jobs\DispatchSyncCalendarsForEachTenant;
 use AdvisingApp\Organization\Jobs\DispatchMatchUnaffiliatedProspectsForEachTenant;
 use AdvisingApp\Workflow\Jobs\DispatchExecuteWorkflowActionStepsForEachTenant;
 use App\Console\Commands\PublishQueueScaleSignalCommand;
+use App\Jobs\DispatchExpiredPersonalAccessTokenPruningForEachTenant;
 use App\Jobs\DispatchHealthChecksForEachTenant;
 use App\Jobs\DispatchModelPruningForEachTenant;
 use App\Jobs\DispatchStaleCacheTagPruningForEachTenant;
@@ -144,6 +145,11 @@ class Kernel extends ConsoleKernel
             ->daily()
             ->onOneServer()
             ->monitorName('Dispatch Model Pruning For Each Tenant');
+
+        $schedule->job(new DispatchExpiredPersonalAccessTokenPruningForEachTenant())
+            ->daily()
+            ->onOneServer()
+            ->monitorName('Dispatch Expired Personal Access Token Pruning For Each Tenant');
 
         $schedule->job(new DispatchRefreshCalendarRefreshTokensForEachTenant())
             ->daily()
