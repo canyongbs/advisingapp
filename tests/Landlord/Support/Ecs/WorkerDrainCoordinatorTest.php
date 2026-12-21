@@ -383,20 +383,50 @@ describe('deployment', function () use ($drainFixture, $serviceState, $wasLogged
         expect($state->isDraining())->toBeFalse();
     });
 
-    it('does not undo a deployment drain once protection release has started', function () use ($drainFixture, $serviceState): void {
+    it('fails the healthcheck of a drained task once a rollback makes its deployment primary again on two checks in a row', function (bool $isReleaseRecorded) use ($drainFixture, $serviceState, $wasLogged): void {
+        Exceptions::fake();
+
         [$coordinator, $state, $ecs, $queueAutoscale, $protector] = $drainFixture();
         $state->start(WorkerDrainReason::Deployment);
-        $state->markProtectionReleaseStarted();
+        $isReleaseRecorded ? $state->markProtectionReleased() : $state->markProtectionReleaseStarted();
         $ecs->allows('describeService')->andReturn($serviceState(deploymentCount: 2));
         $queueAutoscale->expects('start')->never();
         $queueAutoscale->allows('isRunning')->andReturnFalse();
         $queueAutoscale->allows('workerProcessIds')->andReturn([]);
-        $protector->allows('release')->andThrow(new RuntimeException('Throttled'));
+        // An unrecorded release is retried, and recorded once it succeeds.
+        $protector->allows('release');
+
+        $coordinator->check();
+
+        expect($state->isAwaitingReplacement())->toBeFalse();
+
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment)
+            ->and($state->isAwaitingReplacement())->toBeTrue()
+            ->and($state->isOverdue())->toBeTrue()
+            ->and($wasLogged('Drained worker task\'s deployment is primary again after a rollback; failing its healthcheck so ECS replaces it'))->toBeTrue();
+
+        $coordinator->check();
+
+        // The healthcheck limit was passed on purpose, so the drain is not reported as stuck.
+        Exceptions::assertNothingReported();
+    })->with([
+        'a release that was recorded' => true,
+        'a release that was not recorded' => false,
+    ]);
+
+    it('does not replace a drained task while its deployment is still replaced', function () use ($drainFixture, $serviceState): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::Deployment);
+        $state->markProtectionReleased();
+        $ecs->allows('describeService')->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2));
+        $queueAutoscale->expects('start')->never();
 
         $coordinator->check();
         $coordinator->check();
 
-        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+        expect($state->isAwaitingReplacement())->toBeFalse();
     });
 
     it('leaves a deployment drain as it is while the task cannot be identified', function () use ($drainFixture): void {

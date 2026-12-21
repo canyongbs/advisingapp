@@ -360,13 +360,14 @@ class WorkerDrainCoordinator
     }
 
     /**
-     * A deployment drain otherwise runs to the end, but if the circuit breaker rolls back to this task's deployment
-     * before protection release starts, the task takes jobs again rather than leaving the service short of workers.
+     * A deployment drain otherwise runs to the end, but if the circuit breaker rolls back to this task's deployment, the
+     * task must not leave the service short of workers. Before protection release starts, it takes jobs again. After,
+     * ECS may already be stopping it, so instead its healthcheck fails and ECS replaces it with a task that takes jobs.
      * As with starting the drain, its deployment must be seen as primary on two checks in a row.
      */
     private function undoDeploymentDrainIfRolledBack(): void
     {
-        if ($this->state->isProtectionReleaseStarted()) {
+        if ($this->state->isAwaitingReplacement()) {
             $this->isOwnDeploymentPrimaryAgain = false;
 
             return;
@@ -399,7 +400,15 @@ class WorkerDrainCoordinator
 
         // Under the drain lock, and checked again, so the workers cannot start once protection release has started.
         $this->state->whileLocked(function (): void {
-            if (($this->state->reason() !== WorkerDrainReason::Deployment) || $this->state->isProtectionReleaseStarted()) {
+            if (($this->state->reason() !== WorkerDrainReason::Deployment) || $this->state->isAwaitingReplacement()) {
+                return;
+            }
+
+            if ($this->state->isProtectionReleaseStarted()) {
+                $this->state->markForReplacement();
+
+                $this->log()->info('Drained worker task\'s deployment is primary again after a rollback; failing its healthcheck so ECS replaces it');
+
                 return;
             }
 
