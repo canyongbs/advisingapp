@@ -75,6 +75,16 @@ class WorkerDrainState
         return ($this->read()['protection_released'] ?? false) === true;
     }
 
+    /**
+     * True from just before protection is released, so a release whose outcome was never recorded still counts.
+     */
+    public function isProtectionReleaseStarted(): bool
+    {
+        $state = $this->read();
+
+        return (($state['protection_release_started'] ?? false) === true) || (($state['protection_released'] ?? false) === true);
+    }
+
     public function isAwaitingReplacement(): bool
     {
         return ($this->read()['awaiting_replacement'] ?? false) === true;
@@ -101,22 +111,14 @@ class WorkerDrainState
         $this->write(['reason' => $reason->value, 'protection_released' => false]);
     }
 
+    public function markProtectionReleaseStarted(): void
+    {
+        $this->update(protectionReleaseStarted: true, protectionReleased: $this->isProtectionReleased());
+    }
+
     public function markProtectionReleased(): void
     {
-        $reason = $this->reason();
-
-        if ($reason === null) {
-            return;
-        }
-
-        $startedAt = $this->startedAt();
-
-        $this->write(['reason' => $reason->value, 'protection_released' => true]);
-
-        // The healthcheck times the drain from the file's modification time.
-        if ($startedAt !== null) {
-            @touch($this->path(), $startedAt->getTimestamp());
-        }
+        $this->update(protectionReleaseStarted: true, protectionReleased: true);
     }
 
     /**
@@ -133,6 +135,7 @@ class WorkerDrainState
         $this->write([
             'reason' => $reason->value,
             'protection_released' => $this->isProtectionReleased(),
+            'protection_release_started' => $this->isProtectionReleaseStarted(),
             'awaiting_replacement' => true,
         ]);
 
@@ -203,13 +206,43 @@ class WorkerDrainState
     }
 
     /**
-     * @param array{reason: string, protection_released: bool, awaiting_replacement?: bool} $state
+     * Rewrites a drain under way, keeping its start time: the healthcheck times the drain from the file's modification
+     * time.
+     */
+    private function update(bool $protectionReleaseStarted, bool $protectionReleased): void
+    {
+        $reason = $this->reason();
+
+        if ($reason === null) {
+            return;
+        }
+
+        $startedAt = $this->startedAt();
+
+        $this->write([
+            'reason' => $reason->value,
+            'protection_released' => $protectionReleased,
+            'protection_release_started' => $protectionReleaseStarted,
+            'awaiting_replacement' => $this->isAwaitingReplacement(),
+        ]);
+
+        if ($startedAt !== null) {
+            @touch($this->path(), $startedAt->getTimestamp());
+        }
+    }
+
+    /**
+     * Throws when the file cannot be written, so a caller never goes on as if the drain had been recorded.
+     *
+     * @param array{reason: string, protection_released: bool, protection_release_started?: bool, awaiting_replacement?: bool} $state
      */
     private function write(array $state): void
     {
         $path = $this->path();
 
-        file_put_contents($path, json_encode($state, JSON_THROW_ON_ERROR), LOCK_EX);
+        if (@file_put_contents($path, json_encode($state, JSON_THROW_ON_ERROR), LOCK_EX) === false) {
+            throw new RuntimeException("The worker drain file [{$path}] could not be written.");
+        }
 
         $this->giveToAppUser($path);
     }

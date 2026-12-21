@@ -83,6 +83,34 @@ it('does not record a release when not draining', function () use ($directory): 
         ->and($state->isProtectionReleased())->toBeFalse();
 });
 
+it('records that the release has started without counting it as released', function () use ($directory): void {
+    $state = new WorkerDrainState($directory);
+    $state->start(WorkerDrainReason::Manual);
+
+    expect($state->isProtectionReleaseStarted())->toBeFalse();
+
+    $state->markProtectionReleaseStarted();
+
+    expect($state->isProtectionReleaseStarted())->toBeTrue()
+        ->and($state->isProtectionReleased())->toBeFalse()
+        ->and($state->reason())->toBe(WorkerDrainReason::Manual);
+
+    $state->markProtectionReleased();
+
+    expect($state->isProtectionReleaseStarted())->toBeTrue()
+        ->and($state->isProtectionReleased())->toBeTrue();
+});
+
+it('throws when the drain file cannot be written', function () use ($directory): void {
+    $state = new WorkerDrainState($directory);
+    $state->start(WorkerDrainReason::Manual);
+
+    chmod($directory . '/' . WorkerDrainState::FILENAME, 0444);
+
+    expect(fn () => $state->markProtectionReleaseStarted())->toThrow(RuntimeException::class)
+        ->and($state->isProtectionReleaseStarted())->toBeFalse();
+})->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only file.');
+
 it('stops draining when cleared', function () use ($directory): void {
     $state = new WorkerDrainState($directory);
     $state->start(WorkerDrainReason::Manual);
@@ -133,7 +161,8 @@ describe('drain age', function () use ($directory): void {
         expect($state->isAwaitingReplacement())->toBeTrue()
             ->and($state->isOverdue())->toBeTrue()
             ->and($state->reason())->toBe(WorkerDrainReason::ScaleIn)
-            ->and($state->isProtectionReleased())->toBeTrue();
+            ->and($state->isProtectionReleased())->toBeTrue()
+            ->and($state->isProtectionReleaseStarted())->toBeTrue();
     });
 
     it('does not mark a task for replacement when not draining', function () use ($directory): void {

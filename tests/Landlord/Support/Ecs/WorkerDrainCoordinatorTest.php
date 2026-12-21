@@ -330,6 +330,25 @@ describe('scale-in', function () use ($drainFixture, $serviceState, $wasLogged, 
         Exceptions::assertNothingReported();
     });
 
+    it('has ECS replace the task when it is no longer needed after asking ECS to release protection, even though the release was never recorded', function () use ($drainFixture, $serviceState): void {
+        [$coordinator, $state, $ecs, $queueAutoscale, $protector, $claims] = $drainFixture();
+        $state->start(WorkerDrainReason::ScaleIn);
+        $state->markProtectionReleaseStarted();
+        $ecs->allows('describeService')->andReturn($serviceState());
+        $ecs->allows('runningTaskArns')->andReturn(['task-a', 'task-b']);
+        $claims->allows('reconcile')->andReturnFalse();
+        $queueAutoscale->expects('start')->never();
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $protector->allows('release')->andReturnTrue();
+
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeTrue()
+            ->and($state->isAwaitingReplacement())->toBeTrue()
+            ->and($state->isOverdue())->toBeTrue();
+    });
+
     it('leaves a task that released protection for a deployment to stop', function () use ($drainFixture, $serviceState): void {
         [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
         $state->start(WorkerDrainReason::ScaleIn);
@@ -496,6 +515,49 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
 
         expect($state->isProtectionReleased())->toBeTrue();
     });
+
+    it('cannot be cancelled once ECS was asked to release protection, even when the release was never recorded', function () use ($drainFixture, $directory): void {
+        [$coordinator, $state, , $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::Manual);
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $queueAutoscale->expects('start')->never();
+
+        // ECS releases protection, then the drain file stops being writable before the release is recorded.
+        $protector->expects('release')->twice()->andReturnUsing(function () use ($directory): bool {
+            chmod($directory . '/' . WorkerDrainState::FILENAME, 0444);
+
+            return true;
+        });
+
+        $coordinator->check();
+
+        expect($state->isProtectionReleaseStarted())->toBeTrue()
+            ->and($state->isProtectionReleased())->toBeFalse()
+            ->and($coordinator->resume())->toBeFalse();
+
+        // The next check asks ECS again rather than leaving the release unrecorded.
+        chmod($directory . '/' . WorkerDrainState::FILENAME, 0644);
+
+        $coordinator->check();
+
+        expect($state->isProtectionReleased())->toBeFalse()
+            ->and($state->isDraining())->toBeTrue();
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only file.');
+
+    it('does not ask ECS to release protection when it cannot record that it is about to', function () use ($drainFixture, $directory): void {
+        [$coordinator, $state, , $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::Manual);
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $protector->expects('release')->never();
+
+        chmod($directory . '/' . WorkerDrainState::FILENAME, 0444);
+
+        $coordinator->check();
+
+        expect($state->isProtectionReleaseStarted())->toBeFalse();
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only file.');
 
     it('logs a failure to finish the drain once instead of crashing, and still reports the drain overdue', function () use ($drainFixture, $directory): void {
         Exceptions::fake();
