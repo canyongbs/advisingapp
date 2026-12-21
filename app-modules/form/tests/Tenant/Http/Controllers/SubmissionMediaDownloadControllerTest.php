@@ -35,12 +35,14 @@
 */
 
 use AdvisingApp\Form\Filament\Blocks\EducatableUploadFormFieldBlock;
+use AdvisingApp\Form\Filament\Blocks\PasswordFormFieldBlock;
 use AdvisingApp\Form\Filament\Blocks\UploadFormFieldBlock;
 use AdvisingApp\Form\Models\Form;
 use AdvisingApp\Form\Models\FormField;
 use AdvisingApp\Form\Models\FormSubmission;
 use App\Models\Media;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -225,5 +227,44 @@ describe('upload block submission state', function () use ($createSubmissionFiel
         // This is the second defect the signed route fixes, and the reason an ASCII-safe
         // content disposition alone is not enough: the sanitizer deletes the link outright.
         expect($sanitized)->not->toContain('href');
+    });
+
+    it('preserves the password reveal button and its required attributes in submission content', function (): void {
+        $form = Form::factory()->create();
+        $field = FormField::factory()->create([
+            'form_id' => $form->getKey(),
+            'type' => PasswordFormFieldBlock::type(),
+            'label' => 'Password',
+        ]);
+        $content = [
+            'type' => 'doc',
+            'content' => [[
+                'type' => 'customBlock',
+                'attrs' => [
+                    'config' => [
+                        'fieldId' => $field->getKey(),
+                        'label' => $field->label,
+                        'isRequired' => false,
+                    ],
+                    'id' => PasswordFormFieldBlock::type(),
+                ],
+            ]],
+        ];
+        $submission = FormSubmission::factory()->create([
+            'form_id' => $form->getKey(),
+            'submitted_at' => now(),
+        ]);
+        $secretId = (string) Str::uuid();
+        $submission->fields()->attach($field->getKey(), [
+            'id' => (string) Str::orderedUuid(),
+            'response' => $secretId,
+        ]);
+
+        $html = Blade::render(
+            '<x-form::submissions.content :content="$content" :submission="$submission" />',
+            ['content' => $content, 'submission' => $submission],
+        );
+
+        expect($html)->toMatch('/<button(?=[^>]*type="button")(?=[^>]*data-secret-reveal)(?=[^>]*data-secret-id="' . preg_quote($secretId, '/') . '")[^>]*>.*?Reveal.*?<\/button>/s');
     });
 });

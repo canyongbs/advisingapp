@@ -52,12 +52,11 @@
         $config = app(HtmlSanitizerConfig::class)
             ->allowElement('svg', ['xmlns', 'fill', 'viewBox', 'stroke-width', 'stroke', 'aria-hidden', 'class', 'data-slot'])
             ->allowElement('path', ['fill-rule', 'clip-rule', 'd', 'stroke-linecap', 'stroke-linejoin'])
+            ->allowElement('button', ['type', 'class', 'data-secret-reveal', 'data-secret-id'])
             ->allowAttribute('data-secret-row', 'div')
             ->allowAttribute('data-secret-mask', 'span')
             ->allowAttribute('data-secret-value', 'code')
-            ->allowAttribute('data-secret-error', 'span')
-            ->allowAttribute('data-secret-reveal', 'button')
-            ->allowAttribute('data-secret-id', 'button');
+            ->allowAttribute('data-secret-error', 'span');
 
         return (new HtmlSanitizer($config))->sanitize($html);
     };
