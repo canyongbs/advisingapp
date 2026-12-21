@@ -232,6 +232,23 @@ describe('release', function () use ($directory): void {
         Exceptions::assertNothingReported();
     });
 
+    it('throws when the window cannot be forgotten, so a later job does not trust it', function () use ($directory): void {
+        config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
+        Http::fake(['*' => Http::response([], 200)]);
+
+        $protector = new EcsTaskProtector($directory);
+        $protector->protectForJobTimeout(600);
+
+        chmod($directory, 0555);
+
+        try {
+            expect(fn () => $protector->release())->toThrow(RuntimeException::class)
+                ->and($protector->protectedUntil())->not->toBeNull();
+        } finally {
+            chmod($directory, 0755);
+        }
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only directory.');
+
     it('has nothing to release when not on ECS', function () use ($directory): void {
         Http::fake();
 

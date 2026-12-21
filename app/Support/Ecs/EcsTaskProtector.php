@@ -43,6 +43,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -105,10 +106,12 @@ class EcsTaskProtector
     }
 
     /**
-     * Only call once no worker on this task is running a job. Throws when ECS does not release it, leaving the caller to
+     * Only call once no worker on this task is running a job. Throws when ECS does not release it, or the remembered
+     * window cannot be forgotten (a later job would otherwise trust it and run unprotected), leaving the caller to
      * decide how to report a failure it retries.
      *
      * @throws EcsTaskProtectionException
+     * @throws RuntimeException
      */
     public function release(): void
     {
@@ -119,7 +122,11 @@ class EcsTaskProtector
                 $this->request($agentUri, ['ProtectionEnabled' => false]);
             }
 
-            @unlink($this->path(self::STATE_FILENAME));
+            $path = $this->path(self::STATE_FILENAME);
+
+            if ((! @unlink($path)) && is_file($path)) {
+                throw new RuntimeException("The task protection state file [{$path}] could not be removed.");
+            }
         });
     }
 
