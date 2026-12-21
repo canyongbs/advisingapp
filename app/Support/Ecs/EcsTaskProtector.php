@@ -188,7 +188,11 @@ class EcsTaskProtector
      */
     private function whileLocked(callable $callback): mixed
     {
-        $handle = @fopen($this->path(self::LOCK_FILENAME), 'c');
+        $lockPath = $this->path(self::LOCK_FILENAME);
+
+        // A lock file another user created (for example root under ECS Exec) may not be writable, and `flock` works on a
+        // read-only handle too. Only when neither opens does the callback run unlocked, as protection matters more.
+        $handle = @fopen($lockPath, 'c') ?: @fopen($lockPath, 'r');
 
         if ($handle === false) {
             return $callback();

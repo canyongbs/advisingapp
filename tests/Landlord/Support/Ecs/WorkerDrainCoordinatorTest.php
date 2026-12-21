@@ -685,6 +685,28 @@ describe('stuck drains', function () use ($drainFixture, $directory, $wasLogged)
 
         expect($wasLogged(WorkerDrainOverdueException::make(WorkerDrainReason::ScaleIn, 30, false)->getMessage()))->toBeTrue();
     });
+
+    it('reports a later drain that becomes overdue too, when the drains were started and cancelled by another process', function () use ($drainFixture, $directory): void {
+        Exceptions::fake();
+
+        [$coordinator, $state, , $queueAutoscale] = $drainFixture();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        // As `ecs:worker-drain` would, in its own process: drain, cancel, then drain again.
+        $state->start(WorkerDrainReason::Manual);
+        touch($directory . '/' . WorkerDrainState::FILENAME, now()->subMinutes(40)->getTimestamp());
+
+        $coordinator->check();
+
+        $state->clear();
+        $state->start(WorkerDrainReason::Manual);
+        touch($directory . '/' . WorkerDrainState::FILENAME, now()->subMinutes(31)->getTimestamp());
+
+        $coordinator->check();
+        $coordinator->check();
+
+        Exceptions::assertReportedCount(2);
+    });
 });
 
 describe('manual drain', function () use ($drainFixture, $directory, $serviceState, $holdDrainLock, $writeDrainFile): void {
@@ -745,6 +767,38 @@ describe('manual drain', function () use ($drainFixture, $directory, $serviceSta
         $queueAutoscale->expects('start')->never();
 
         expect($coordinator->resume())->toBeTrue();
+    });
+
+    it('does not start the workers again when the drain file cannot be removed', function () use ($drainFixture, $directory): void {
+        [$coordinator, $state, , $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::Manual);
+        $queueAutoscale->expects('start')->never();
+
+        // The drain lock file must already exist, as it does once any drain has started.
+        touch($directory . '/' . WorkerDrainState::LOCK_FILENAME);
+        chmod($directory, 0555);
+
+        try {
+            expect(fn (): bool => $coordinator->resume())->toThrow(RuntimeException::class);
+        } finally {
+            chmod($directory, 0755);
+        }
+
+        expect($state->reason())->toBe(WorkerDrainReason::Manual);
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only directory.');
+
+    it('keeps the drain, with its start time, when the workers cannot be started again', function () use ($drainFixture, $directory): void {
+        [$coordinator, $state, , $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::Manual);
+
+        $startedAt = now()->subMinutes(10)->getTimestamp();
+        touch($directory . '/' . WorkerDrainState::FILENAME, $startedAt);
+
+        $queueAutoscale->expects('start')->andThrow(new RuntimeException('s6-svc failed'));
+
+        expect(fn (): bool => $coordinator->resume())->toThrow(RuntimeException::class, 's6-svc failed')
+            ->and($state->reason())->toBe(WorkerDrainReason::Manual)
+            ->and($state->startedAt()?->getTimestamp())->toBe($startedAt);
     });
 
     it('does not start an automatic drain over a drain started by hand while it was deciding', function () use ($drainFixture, $directory, $holdDrainLock, $writeDrainFile): void {

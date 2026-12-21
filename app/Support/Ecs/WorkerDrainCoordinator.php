@@ -63,7 +63,8 @@ class WorkerDrainCoordinator
 
     private ?string $lastFailure = null;
 
-    private bool $hasReportedOverdueDrain = false;
+    // The start time of the drain last reported overdue, so each drain is reported once.
+    private ?int $reportedOverdueDrainStartedAt = null;
 
     public function __construct(
         private EcsWorkerServiceClient $ecs,
@@ -138,8 +139,19 @@ class WorkerDrainCoordinator
             return false;
         }
 
-        $this->queueAutoscale->start();
+        $startedAt = $this->state->startedAt();
+
+        // Removed before the workers start, so a drain file that cannot be removed leaves the task drained rather than
+        // running workers under a drain that later `ecs:worker-drain` calls would take as already under way.
         $this->state->clear();
+
+        try {
+            $this->queueAutoscale->start();
+        } catch (Throwable $exception) {
+            $this->state->start($reason, $startedAt);
+
+            throw $exception;
+        }
 
         $this->log()->info('Worker task drain cancelled; taking jobs again', ['reason' => $reason->value]);
 
@@ -328,12 +340,12 @@ class WorkerDrainCoordinator
     private function drain(WorkerDrainReason $reason, array $context = []): void
     {
         $this->state->start($reason);
-        $this->hasReportedOverdueDrain = false;
 
         try {
             $this->queueAutoscale->stop();
         } catch (Throwable $exception) {
-            $this->state->clear();
+            // The stop failure is the one to surface; a drain file left behind is reported as overdue later.
+            rescue(fn () => $this->state->clear(), report: false);
 
             throw $exception;
         }
@@ -385,11 +397,14 @@ class WorkerDrainCoordinator
 
     private function reportOverdueDrain(): void
     {
-        if ($this->hasReportedOverdueDrain || $this->state->isAwaitingReplacement() || (! $this->state->isOverdue())) {
+        $startedAt = $this->state->startedAt()?->getTimestamp();
+
+        // Remembered by start time, as drains started and cancelled by `ecs:worker-drain` happen in another process.
+        if (($startedAt === null) || ($startedAt === $this->reportedOverdueDrainStartedAt) || $this->state->isAwaitingReplacement() || (! $this->state->isOverdue())) {
             return;
         }
 
-        $this->hasReportedOverdueDrain = true;
+        $this->reportedOverdueDrainStartedAt = $startedAt;
 
         $exception = WorkerDrainOverdueException::make(
             $this->state->reason(),

@@ -106,9 +106,9 @@ class WorkerDrainState
         return $this->startedAt()?->addMinutes(self::MAX_DRAIN_MINUTES)->isPast() ?? false;
     }
 
-    public function start(WorkerDrainReason $reason): void
+    public function start(WorkerDrainReason $reason, ?CarbonImmutable $startedAt = null): void
     {
-        $this->write(['reason' => $reason->value, 'protection_released' => false]);
+        $this->write(['reason' => $reason->value, 'protection_released' => false], $startedAt);
     }
 
     public function markProtectionReleaseStarted(): void
@@ -140,9 +140,16 @@ class WorkerDrainState
         ], CarbonImmutable::now()->subMinutes(self::MAX_DRAIN_MINUTES + 1));
     }
 
+    /**
+     * Throws when the drain file is still there afterwards, so a caller never goes on as if the drain had ended.
+     */
     public function clear(): void
     {
-        @unlink($this->path());
+        $path = $this->path();
+
+        if ((! @unlink($path)) && is_file($path)) {
+            throw new RuntimeException("The worker drain file [{$path}] could not be removed.");
+        }
     }
 
     /**
