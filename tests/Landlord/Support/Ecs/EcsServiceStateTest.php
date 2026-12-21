@@ -115,6 +115,22 @@ it('lets a replaced deployment drain once the replacements are running, or when 
     'no room for the replacements, a newer deployment' => fn (): array => [$rollout(runningCount: 4), 'ecs-svc/older', false],
     'no room, while ECS is still starting the tasks of a newer deployment' => fn (): array => [$rollout(runningCount: 2, pendingCount: 2), 'ecs-svc/oldest', false],
     'room for the replacements, which ECS has not started yet' => fn (): array => [$rollout(runningCount: 3), 'ecs-svc/oldest', false],
+    'no room, with a primary deployment ECS has not given any tasks' => fn (): array => [new EcsServiceState(
+        primaryDeploymentId: 'ecs-svc/primary',
+        deploymentCount: 3,
+        desiredCount: 2,
+        runningCount: 4,
+        pendingCount: 0,
+        maximumPercent: 200,
+        primaryDesiredCount: 0,
+        primaryRunningCount: 0,
+        deploymentsCreatedAt: [
+            'ecs-svc/oldest' => CarbonImmutable::now()->subDay(),
+            'ecs-svc/older' => CarbonImmutable::now()->subHour(),
+            'ecs-svc/primary' => CarbonImmutable::now(),
+        ],
+        failedDeploymentIds: [],
+    ), 'ecs-svc/oldest', true],
     'no room, with an unknown task limit' => fn (): array => [$rollout(runningCount: 4, maximumPercent: null), 'ecs-svc/oldest', false],
     'no room, for a primary deployment the circuit breaker failed' => fn (): array => [$rollout(runningCount: 4, failedDeploymentIds: ['ecs-svc/primary']), 'ecs-svc/oldest', false],
     'the primary deployment itself' => fn (): array => [$rollout(runningCount: 4), 'ecs-svc/primary', false],
@@ -142,4 +158,29 @@ it('lets the rollback to an older deployment go on after a deployment it rolled 
 
     expect($state->canDrain('ecs-svc/superseded'))->toBeTrue()
         ->and($state->canDrain('ecs-svc/failed'))->toBeFalse();
+});
+
+it('counts a deployment as replaced once a newer one was seen, even after ECS stops listing it', function (): void {
+    // `ecs-svc/failed` superseded `ecs-svc/superseded`, failed, rolled back to `ecs-svc/rollback`, and is no longer
+    // listed. Read on its own, this looks like `ecs-svc/superseded` is the newest deployment.
+    $state = new EcsServiceState(
+        primaryDeploymentId: 'ecs-svc/rollback',
+        deploymentCount: 2,
+        desiredCount: 2,
+        runningCount: 4,
+        pendingCount: 0,
+        maximumPercent: 200,
+        primaryDesiredCount: 2,
+        primaryRunningCount: 2,
+        deploymentsCreatedAt: [
+            'ecs-svc/rollback' => CarbonImmutable::now()->subDay(),
+            'ecs-svc/superseded' => CarbonImmutable::now()->subHour(),
+        ],
+        failedDeploymentIds: [],
+    );
+
+    expect($state->canDrain('ecs-svc/superseded'))->toBeFalse()
+        ->and($state->canDrain('ecs-svc/superseded', isKnownSuperseded: true))->toBeTrue()
+        ->and($state->canDrain('ecs-svc/rollback', isKnownSuperseded: true))->toBeFalse()
+        ->and($state->canDrain('ecs-svc/unlisted', isKnownSuperseded: true))->toBeFalse();
 });

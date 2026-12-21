@@ -99,7 +99,12 @@ $drainFixture = function () use ($directory, $task): array {
     assert($protector instanceof EcsTaskProtector);
     assert($claims instanceof ScaleInDrainClaims);
 
-    return [new WorkerDrainCoordinator($ecs, $state, $queueAutoscale, $protector, $claims), $state, $ecs, $queueAutoscale, $protector, $claims];
+    $coordinator = new WorkerDrainCoordinator($ecs, $state, $queueAutoscale, $protector, $claims);
+
+    // Past the watcher's startup wait, which only the tests about it need.
+    travel(WorkerDrainCoordinator::STARTUP_SECONDS + 1)->seconds();
+
+    return [$coordinator, $state, $ecs, $queueAutoscale, $protector, $claims];
 };
 
 /**
@@ -441,6 +446,76 @@ describe('deployment', function () use ($drainFixture, $serviceState, $wasLogged
         $ecs->allows('describeService')->andThrow(new AwsException('Throttling', new Command('DescribeServices')));
         $queueAutoscale->expects('isRunning')->never();
         $queueAutoscale->expects('start')->never();
+
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
+    it('still drains a superseded deployment once ECS stops listing the failed deployment that superseded it', function () use ($drainFixture): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        // `ecs-svc/later` superseded this task's deployment, then failed, was rolled back to `ecs-svc/previous`, and is
+        // no longer listed.
+        $ecs->expects('describeService')->once()->andReturn(new EcsServiceState(
+            primaryDeploymentId: 'ecs-svc/later',
+            deploymentCount: 3,
+            desiredCount: 2,
+            runningCount: 4,
+            pendingCount: 0,
+            maximumPercent: 200,
+            primaryDesiredCount: 2,
+            primaryRunningCount: 0,
+            deploymentsCreatedAt: [
+                'ecs-svc/previous' => CarbonImmutable::now()->subDay(),
+                'ecs-svc/current' => CarbonImmutable::now()->subHour(),
+                'ecs-svc/later' => CarbonImmutable::now()->subMinute(),
+            ],
+            failedDeploymentIds: [],
+        ));
+        $ecs->expects('describeService')->twice()->andReturn(new EcsServiceState(
+            primaryDeploymentId: 'ecs-svc/previous',
+            deploymentCount: 2,
+            desiredCount: 2,
+            runningCount: 4,
+            pendingCount: 0,
+            maximumPercent: 200,
+            primaryDesiredCount: 2,
+            primaryRunningCount: 2,
+            deploymentsCreatedAt: [
+                'ecs-svc/previous' => CarbonImmutable::now()->subDay(),
+                'ecs-svc/current' => CarbonImmutable::now()->subHour(),
+            ],
+            failedDeploymentIds: [],
+        ));
+        $queueAutoscale->expects('stop')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
+    it('does not drain until the watcher has been running long enough for ECS reads to have caught up', function () use ($drainFixture, $serviceState): void {
+        [, $state, $ecs, $queueAutoscale, $protector, $claims] = $drainFixture();
+        $ecs->allows('describeService')->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2));
+        $queueAutoscale->expects('stop')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        // As for a task a rollback has just started, whose first reads may still be from before the rollback.
+        $coordinator = new WorkerDrainCoordinator($ecs, $state, $queueAutoscale, $protector, $claims);
+
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse();
+
+        travel(WorkerDrainCoordinator::STARTUP_SECONDS)->seconds();
+
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse();
 
         $coordinator->check();
 

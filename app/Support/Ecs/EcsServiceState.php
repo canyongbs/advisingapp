@@ -68,9 +68,9 @@ readonly class EcsServiceState
      * the oldest deployment left, so the rollout can go on. That may leave no task taking jobs until the new tasks
      * start, as when the service is scaled down during a deployment, but never stalls the rollout.
      */
-    public function canDrain(string $deploymentId): bool
+    public function canDrain(string $deploymentId, bool $isKnownSuperseded = false): bool
     {
-        if (! $this->hasReplaced($deploymentId)) {
+        if (! $this->hasReplaced($deploymentId, $isKnownSuperseded)) {
             return false;
         }
 
@@ -78,22 +78,28 @@ readonly class EcsServiceState
     }
 
     /**
-     * Whether another deployment has taken over from the given one, which must still be listed: a newer listed
-     * deployment (the primary one, or one that superseded it before a rollback to an older deployment), or an older
-     * one the circuit breaker rolled back to after the given one failed. An ECS read that has not caught up with a new
-     * deployment lists it as the newest, or not at all, and never as failed, so it can never make a new task look
-     * replaced.
+     * Whether another deployment has taken over from the given one, which must still be listed: a newer deployment
+     * (listed now, or seen in an earlier read when `$isKnownSuperseded`, as ECS stops listing a failed deployment once
+     * it has no tasks), or an older one the circuit breaker rolled back to after the given one failed. An ECS read that
+     * has not caught up with a new deployment lists it as the newest, or not at all, and never as failed, so it can
+     * never make a new task look replaced.
      */
-    public function hasReplaced(string $deploymentId): bool
+    public function hasReplaced(string $deploymentId, bool $isKnownSuperseded = false): bool
     {
-        if ($deploymentId === $this->primaryDeploymentId) {
+        if (($deploymentId === $this->primaryDeploymentId) || (! array_key_exists($deploymentId, $this->deploymentsCreatedAt))) {
             return false;
         }
 
-        if (in_array($deploymentId, $this->failedDeploymentIds, strict: true)) {
-            return true;
-        }
+        return $isKnownSuperseded
+            || in_array($deploymentId, $this->failedDeploymentIds, strict: true)
+            || $this->hasNewerDeploymentThan($deploymentId);
+    }
 
+    /**
+     * Whether a deployment created after the given one is listed.
+     */
+    public function hasNewerDeploymentThan(string $deploymentId): bool
+    {
         $createdAt = $this->deploymentsCreatedAt[$deploymentId] ?? null;
 
         if ($createdAt === null) {
@@ -125,9 +131,10 @@ readonly class EcsServiceState
     }
 
     /**
-     * Whether the primary deployment still has tasks to start but the service already has as many tasks running as ECS
-     * allows during a deployment, so ECS cannot start them until replaced tasks stop. While ECS is starting any task,
-     * the rollout is still moving, and those tasks may be the only ones that take jobs once replaced tasks stop.
+     * Whether the replacements are not running but the service already has as many tasks running as ECS allows during
+     * a deployment, so ECS cannot start them until replaced tasks stop. A primary deployment ECS has no room for can
+     * report that it wants no tasks at all. While ECS is starting any task, the rollout is still moving, and those
+     * tasks may be the only ones that take jobs once replaced tasks stop.
      */
     public function isRolloutBlocked(): bool
     {
@@ -135,7 +142,7 @@ readonly class EcsServiceState
             return false;
         }
 
-        if ($this->primaryRunningCount >= $this->primaryDesiredCount) {
+        if ($this->areReplacementsRunning()) {
             return false;
         }
 

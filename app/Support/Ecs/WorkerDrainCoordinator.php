@@ -60,10 +60,17 @@ class WorkerDrainCoordinator
 {
     private const int EXCESS_CONFIRMATION_SECONDS = 30;
 
+    // ECS reads catch up within seconds, so after this long a read can no longer predate a rollback that started the task.
+    public const int STARTUP_SECONDS = 60;
+
     private ?EcsTaskIdentity $task = null;
 
     // The primary deployment the last check saw replacing this task's deployment.
     private ?string $replacedBy = null;
+
+    // Whether any check has listed a deployment newer than this task's own, so it really was superseded, even if ECS
+    // has since stopped listing that deployment (as after it failed and was rolled back).
+    private bool $hasSeenNewerDeployment = false;
 
     // Whether the last check saw this task's deployment primary again during its deployment drain, as after a rollback.
     private bool $isOwnDeploymentPrimaryAgain = false;
@@ -75,13 +82,17 @@ class WorkerDrainCoordinator
     // The start time of the drain last reported overdue, so each drain is reported once.
     private ?int $reportedOverdueDrainStartedAt = null;
 
+    private CarbonImmutable $startedAt;
+
     public function __construct(
         private EcsWorkerServiceClient $ecs,
         private WorkerDrainState $state,
         private QueueAutoscaleService $queueAutoscale,
         private EcsTaskProtector $protector,
         private ScaleInDrainClaims $claims,
-    ) {}
+    ) {
+        $this->startedAt = CarbonImmutable::now();
+    }
 
     public function check(): void
     {
@@ -255,11 +266,14 @@ class WorkerDrainCoordinator
 
         $service = $this->ecs->describeService($task);
 
+        $this->hasSeenNewerDeployment = $this->hasSeenNewerDeployment || $service->hasNewerDeploymentThan($task->startedBy);
+
         if ($service->primaryDeploymentId !== $task->startedBy) {
             // A deployment drain can only be undone by a rollback, so the task's deployment must really have been
             // replaced, it must be safe to stop taking jobs, and both must be seen on two checks in a row by the same
-            // primary deployment.
-            if (! $service->canDrain($task->startedBy)) {
+            // primary deployment. A task started moments ago by a rollback could otherwise drain on reads from before
+            // the rollback.
+            if ((! $service->canDrain($task->startedBy, $this->hasSeenNewerDeployment)) || $this->startedAt->addSeconds(self::STARTUP_SECONDS)->isFuture()) {
                 $this->replacedBy = null;
 
                 return;
@@ -365,7 +379,11 @@ class WorkerDrainCoordinator
             throw new RuntimeException('The worker task could not be identified to check for a rollback.');
         }
 
-        if ($this->ecs->describeService($task)->primaryDeploymentId !== $task->startedBy) {
+        $service = $this->ecs->describeService($task);
+
+        $this->hasSeenNewerDeployment = $this->hasSeenNewerDeployment || $service->hasNewerDeploymentThan($task->startedBy);
+
+        if ($service->primaryDeploymentId !== $task->startedBy) {
             $this->isOwnDeploymentPrimaryAgain = false;
 
             return;
