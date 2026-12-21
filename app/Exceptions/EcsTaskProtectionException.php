@@ -41,6 +41,11 @@ use Throwable;
 
 class EcsTaskProtectionException extends Exception
 {
+    /**
+     * ECS refuses new protection while it is waiting to stop a task and every task is protected.
+     */
+    public bool $isDeploymentBlocked = false;
+
     public static function requestFailed(Throwable $previous): self
     {
         return new self('Failed to update ECS task scale-in protection.', previous: $previous);
@@ -49,5 +54,13 @@ class EcsTaskProtectionException extends Exception
     public static function requestRejected(int $status, string $reason = ''): self
     {
         return new self("ECS rejected the task scale-in protection update with status {$status}" . (filled($reason) ? ": {$reason}." : '.'));
+    }
+
+    public static function deploymentBlocked(): self
+    {
+        $exception = new self('ECS refused the task scale-in protection update while it waits to stop a protected task (DEPLOYMENT_BLOCKED).');
+        $exception->isDeploymentBlocked = true;
+
+        return $exception;
     }
 }

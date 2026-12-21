@@ -190,9 +190,11 @@ describe('release', function () use ($directory): void {
         $protector = new EcsTaskProtector($directory);
         $protector->protectForJobTimeout(600);
 
-        expect($protector->protectedUntil())->not->toBeNull()
-            ->and($protector->release())->toBeTrue()
-            ->and($protector->protectedUntil())->toBeNull();
+        expect($protector->protectedUntil())->not->toBeNull();
+
+        $protector->release();
+
+        expect($protector->protectedUntil())->toBeNull();
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT'
             && $request['ProtectionEnabled'] === false
@@ -203,7 +205,7 @@ describe('release', function () use ($directory): void {
         Http::assertSentCount(3);
     });
 
-    it('keeps the window when ECS rejects the release', function () use ($directory): void {
+    it('keeps the window and throws, without reporting, when ECS rejects the release', function () use ($directory): void {
         Exceptions::fake();
         config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
         Http::fakeSequence()
@@ -213,16 +215,16 @@ describe('release', function () use ($directory): void {
         $protector = new EcsTaskProtector($directory);
         $protector->protectForJobTimeout(600);
 
-        expect($protector->release())->toBeFalse()
+        expect(fn () => $protector->release())->toThrow(EcsTaskProtectionException::class, 'status 500')
             ->and($protector->protectedUntil())->not->toBeNull();
 
-        Exceptions::assertReported(EcsTaskProtectionException::class);
+        Exceptions::assertNothingReported();
     });
 
     it('has nothing to release when not on ECS', function () use ($directory): void {
         Http::fake();
 
-        expect((new EcsTaskProtector($directory))->release())->toBeTrue();
+        (new EcsTaskProtector($directory))->release();
 
         Http::assertNothingSent();
     });

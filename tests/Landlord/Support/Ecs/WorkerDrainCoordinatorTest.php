@@ -35,6 +35,7 @@
 */
 
 use App\Enums\WorkerDrainReason;
+use App\Exceptions\EcsTaskProtectionException;
 use App\Exceptions\WorkerDrainOverdueException;
 use App\Support\Ecs\EcsServiceState;
 use App\Support\Ecs\EcsTaskIdentity;
@@ -53,6 +54,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Sleep;
 use Mockery\MockInterface;
@@ -340,7 +342,7 @@ describe('scale-in', function () use ($drainFixture, $serviceState, $wasLogged, 
         $queueAutoscale->expects('start')->never();
         $queueAutoscale->allows('isRunning')->andReturnFalse();
         $queueAutoscale->allows('workerProcessIds')->andReturn([]);
-        $protector->allows('release')->andReturnTrue();
+        $protector->allows('release');
 
         $coordinator->check();
 
@@ -491,7 +493,7 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
         $state->start(WorkerDrainReason::Manual);
         $queueAutoscale->allows('isRunning')->andReturnFalse();
         $queueAutoscale->allows('workerProcessIds')->andReturn([]);
-        $protector->expects('release')->once()->andReturnTrue();
+        $protector->expects('release')->once();
 
         $coordinator->check();
         $coordinator->check();
@@ -505,7 +507,8 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
         $state->start(WorkerDrainReason::Manual);
         $queueAutoscale->allows('isRunning')->andReturnFalse();
         $queueAutoscale->allows('workerProcessIds')->andReturn([]);
-        $protector->expects('release')->twice()->andReturn(false, true);
+        $protector->expects('release')->once()->andThrow(EcsTaskProtectionException::requestRejected(500));
+        $protector->expects('release')->once();
 
         $coordinator->check();
 
@@ -516,6 +519,49 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
         expect($state->isProtectionReleased())->toBeTrue();
     });
 
+    it('reports a release that keeps failing once, without reporting each retry, and logs when it works again', function () use ($directory, $wasLogged): void {
+        Exceptions::fake();
+        config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
+        Http::fakeSequence()
+            ->push([], 500)
+            ->push([], 500)
+            ->push([], 500)
+            ->push([], 200);
+
+        $ecs = Mockery::mock(EcsWorkerServiceClient::class);
+        $queueAutoscale = Mockery::mock(QueueAutoscaleService::class);
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $claims = Mockery::mock(ScaleInDrainClaims::class);
+
+        assert($ecs instanceof EcsWorkerServiceClient);
+        assert($queueAutoscale instanceof QueueAutoscaleService);
+        assert($claims instanceof ScaleInDrainClaims);
+
+        $state = new WorkerDrainState($directory);
+        $state->start(WorkerDrainReason::Manual);
+
+        $coordinator = new WorkerDrainCoordinator($ecs, $state, $queueAutoscale, new EcsTaskProtector($directory), $claims);
+
+        $coordinator->check();
+        $coordinator->check();
+        $coordinator->check();
+
+        $failureLogs = Event::dispatched(MessageLogged::class)
+            ->filter(fn (array $arguments): bool => $arguments[0]->message === 'Worker drain check failed; leaving the task as it is');
+
+        expect($failureLogs)->toHaveCount(1)
+            ->and($state->isProtectionReleased())->toBeFalse();
+
+        $coordinator->check();
+
+        expect($state->isProtectionReleased())->toBeTrue()
+            ->and($wasLogged('Worker drain checks are working again'))->toBeTrue();
+
+        Http::assertSentCount(4);
+        Exceptions::assertNothingReported();
+    });
+
     it('cannot be cancelled once ECS was asked to release protection, and keeps asking while the release cannot be recorded', function () use ($drainFixture, $directory): void {
         [$coordinator, $state, , $queueAutoscale, $protector] = $drainFixture();
         $state->start(WorkerDrainReason::Manual);
@@ -524,12 +570,10 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
         $queueAutoscale->expects('start')->never();
 
         // ECS releases protection, then the drain file can no longer be replaced, so the release cannot be recorded.
-        $protector->expects('release')->once()->andReturnUsing(function () use ($directory): bool {
+        $protector->expects('release')->once()->andReturnUsing(function () use ($directory): void {
             chmod($directory, 0555);
-
-            return true;
         });
-        $protector->expects('release')->twice()->andReturnTrue();
+        $protector->expects('release')->twice();
 
         try {
             $coordinator->check();

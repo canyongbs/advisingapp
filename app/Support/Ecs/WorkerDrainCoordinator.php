@@ -372,9 +372,8 @@ class WorkerDrainCoordinator
                 $this->state->markProtectionReleaseStarted();
             }
 
-            if (! $this->protector->release()) {
-                return;
-            }
+            // A refusal or failure is thrown and handled as a failed check: logged once, then again when it recovers.
+            $this->protector->release();
 
             $this->state->markProtectionReleased();
 
