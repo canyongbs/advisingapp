@@ -64,7 +64,8 @@ it('issues a new access token and rotates the refresh token cookie', function ()
     $response = withCookie(EmployeeAdvisorRefreshTokenCookie::NAME, $tokens['refresh_token']->plainTextToken)
         ->withCredentials()
         ->postJson($refreshUrl($advisor))
-        ->assertSuccessful();
+        ->assertSuccessful()
+        ->assertJsonPath('user_id', $user->getKey());
 
     $newRefreshTokenCookie = $response->getCookie(EmployeeAdvisorRefreshTokenCookie::NAME);
     $newRefreshToken = $newRefreshTokenCookie?->getValue();
