@@ -41,9 +41,8 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
-$handleCustomerAdvisorRequest = function (Student $student): Response {
+$handleCustomerAdvisorRequest = function (string $token): Response {
     $advisor = CustomerAdvisor::factory()->create(['is_requires_authentication_enabled' => true]);
-    $token = $student->createToken('customer-advisor-access-token')->plainTextToken;
     $request = Request::create('/', 'GET');
     $request->headers->set('Authorization', "Bearer {$token}");
     $route = new Route(['GET'], '/{advisor}', fn (): null => null);
@@ -60,16 +59,27 @@ $handleCustomerAdvisorRequest = function (Student $student): Response {
 it('allows a student with a valid token through', function () use ($handleCustomerAdvisorRequest): void {
     $student = Student::factory()->create();
 
-    expect($handleCustomerAdvisorRequest($student)->getStatusCode())->toBe(200);
+    expect($handleCustomerAdvisorRequest($student->createToken('customer-advisor-access-token')->plainTextToken)->getStatusCode())->toBe(200);
 });
 
 it('rejects a token belonging to an archived student', function () use ($handleCustomerAdvisorRequest): void {
     $student = Student::factory()->create();
     $student->archive();
 
-    $response = $handleCustomerAdvisorRequest($student);
+    $response = $handleCustomerAdvisorRequest($student->createToken('customer-advisor-access-token')->plainTextToken);
 
     expect($response->getStatusCode())->toBe(401)
         ->and(json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR))
         ->toBe(['error' => 'Invalid bearer token']);
 });
+
+it('rejects a malformed token', function (string $token) use ($handleCustomerAdvisorRequest): void {
+    $response = $handleCustomerAdvisorRequest($token);
+
+    expect($response->getStatusCode())->toBe(401)
+        ->and(json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR))
+        ->toBe(['error' => 'Invalid bearer token']);
+})->with([
+    'with an ID that is not a number' => ['abc|not-a-real-token'],
+    'with an ID that is out of range' => ['99999999999999999999|not-a-real-token'],
+]);

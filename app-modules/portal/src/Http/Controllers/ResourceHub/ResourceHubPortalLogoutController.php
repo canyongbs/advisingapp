@@ -39,6 +39,7 @@ namespace AdvisingApp\Portal\Http\Controllers\ResourceHub;
 use AdvisingApp\StudentDataModel\Models\Contracts\Educatable;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Http\Controllers\Controller;
+use App\Support\PersonalAccessTokenFinder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -49,7 +50,7 @@ class ResourceHubPortalLogoutController extends Controller
     {
         // Resolve the portal token directly rather than through the Sanctum guard, which would
         // otherwise return an ambient first-party session user (e.g. a logged-in admin) instead.
-        $accessToken = PersonalAccessToken::findToken((string) $request->bearerToken());
+        $accessToken = PersonalAccessTokenFinder::find((string) $request->bearerToken());
 
         $user = $accessToken?->tokenable;
 

@@ -43,12 +43,7 @@ use Laravel\Sanctum\NewAccessToken;
 /**
  * @return array{access_token: NewAccessToken, refresh_token: NewAccessToken}|null
  */
-$refreshCustomerAdvisorTokensFor = function (Student $student): ?array {
-    $refreshToken = $student->createToken(
-        'customer_advisor_refresh_token',
-        [TokenAbility::IssueCustomerAdvisorAccessToken],
-        now()->addDays(3),
-    )->plainTextToken;
+$refreshCustomerAdvisorTokens = function (string $refreshToken): ?array {
     $request = Request::create('/', 'POST');
     $request->cookies->set('advising_app_customer_advisor_refresh_token', $refreshToken);
     $refresher = new class () {
@@ -66,17 +61,30 @@ $refreshCustomerAdvisorTokensFor = function (Student $student): ?array {
     return $refresher->refresh($request);
 };
 
-it('issues new tokens for an active student', function () use ($refreshCustomerAdvisorTokensFor): void {
+$makeRefreshToken = fn (Student $student): string => $student->createToken(
+    'customer_advisor_refresh_token',
+    [TokenAbility::IssueCustomerAdvisorAccessToken],
+    now()->addDays(3),
+)->plainTextToken;
+
+it('issues new tokens for an active student', function () use ($refreshCustomerAdvisorTokens, $makeRefreshToken): void {
     $student = Student::factory()->create();
 
-    expect($refreshCustomerAdvisorTokensFor($student))->toBeArray();
+    expect($refreshCustomerAdvisorTokens($makeRefreshToken($student)))->toBeArray();
 });
 
 // The refresh endpoint is not behind the authorization middleware, so without this check an
 // archived student could keep minting access tokens for as long as the cookie lives.
-it('does not refresh tokens for an archived student', function () use ($refreshCustomerAdvisorTokensFor): void {
+it('does not refresh tokens for an archived student', function () use ($refreshCustomerAdvisorTokens, $makeRefreshToken): void {
     $student = Student::factory()->create();
     $student->archive();
 
-    expect($refreshCustomerAdvisorTokensFor($student))->toBeNull();
+    expect($refreshCustomerAdvisorTokens($makeRefreshToken($student)))->toBeNull();
 });
+
+it('does not refresh a malformed token', function (string $refreshToken) use ($refreshCustomerAdvisorTokens): void {
+    expect($refreshCustomerAdvisorTokens($refreshToken))->toBeNull();
+})->with([
+    'with an ID that is not a number' => ['abc|not-a-real-token'],
+    'with an ID that is out of range' => ['99999999999999999999|not-a-real-token'],
+]);
