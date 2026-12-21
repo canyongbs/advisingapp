@@ -39,6 +39,7 @@ namespace AdvisingApp\Ai\Filament\Resources\AiAssistants;
 use AdvisingApp\Ai\Filament\Resources\AiAssistants\Pages\CreateAiAssistant;
 use AdvisingApp\Ai\Filament\Resources\AiAssistants\Pages\EditAiAssistant;
 use AdvisingApp\Ai\Filament\Resources\AiAssistants\Pages\EditAiAssistantLinks;
+use AdvisingApp\Ai\Filament\Resources\AiAssistants\Pages\EmployeeAdvisorEmbed;
 use AdvisingApp\Ai\Filament\Resources\AiAssistants\Pages\ListAiAssistants;
 use AdvisingApp\Ai\Filament\Resources\AiAssistants\Pages\ManageAiAssistantAdditionalKnowledge;
 use AdvisingApp\Ai\Filament\Resources\AiAssistants\Pages\ManageEmployeeAdvisorCategories;
@@ -75,6 +76,7 @@ class AiAssistantResource extends Resource
             'manage-categories' => ManageEmployeeAdvisorCategories::route('/{record}/categories'),
             'manage-questions' => ManageEmployeeAdvisorQuestions::route('/{record}/questions'),
             'preview' => PreviewEmployeeAdvisor::route('/{record}/preview'),
+            'embed' => EmployeeAdvisorEmbed::route('/{record}/embed'),
         ];
     }
 
@@ -87,6 +89,7 @@ class AiAssistantResource extends Resource
             ManageAiAssistantAdditionalKnowledge::class,
             EditAiAssistantLinks::class,
             PreviewEmployeeAdvisor::class,
+            EmployeeAdvisorEmbed::class,
         ]);
     }
 }
