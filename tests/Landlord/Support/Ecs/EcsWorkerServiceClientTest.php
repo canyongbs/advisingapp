@@ -129,8 +129,8 @@ it('describes the service deployments and its desired and running counts', funct
         'desiredCount' => 2,
         'runningCount' => 3,
         'deployments' => [
-            ['id' => 'ecs-svc/222', 'status' => 'PRIMARY', 'desiredCount' => 2, 'runningCount' => 1, 'createdAt' => new DateTimeImmutable('2026-12-21 10:05:00')],
-            ['id' => 'ecs-svc/111', 'status' => 'ACTIVE', 'desiredCount' => 2, 'runningCount' => 2, 'createdAt' => new DateTimeImmutable('2026-12-20 09:00:00')],
+            ['id' => 'ecs-svc/222', 'status' => 'PRIMARY', 'rolloutState' => 'IN_PROGRESS', 'desiredCount' => 2, 'runningCount' => 1, 'createdAt' => new DateTimeImmutable('2026-12-21 10:05:00')],
+            ['id' => 'ecs-svc/111', 'status' => 'ACTIVE', 'rolloutState' => 'FAILED', 'desiredCount' => 2, 'runningCount' => 2, 'createdAt' => new DateTimeImmutable('2026-12-20 09:00:00')],
         ],
     ]]]);
 
@@ -142,6 +142,7 @@ it('describes the service deployments and its desired and running counts', funct
         ->and($state->runningCount)->toBe(3)
         ->and($state->primaryDesiredCount)->toBe(2)
         ->and($state->primaryRunningCount)->toBe(1)
+        ->and($state->failedDeploymentIds)->toBe(['ecs-svc/111'])
         ->and(array_map(fn (CarbonImmutable $createdAt): string => $createdAt->toDateTimeString(), $state->deploymentsCreatedAt))->toBe([
             'ecs-svc/222' => '2026-12-21 10:05:00',
             'ecs-svc/111' => '2026-12-20 09:00:00',

@@ -110,6 +110,7 @@ class EcsWorkerServiceClient
 
         $primaryDeployment = null;
         $deploymentsCreatedAt = [];
+        $failedDeploymentIds = [];
 
         foreach ($deployments as $deployment) {
             if ((! is_array($deployment)) || (! is_string($deployment['id'] ?? null))) {
@@ -118,6 +119,10 @@ class EcsWorkerServiceClient
 
             if (($deployment['createdAt'] ?? null) instanceof DateTimeInterface) {
                 $deploymentsCreatedAt[$deployment['id']] = CarbonImmutable::instance($deployment['createdAt']);
+            }
+
+            if (($deployment['rolloutState'] ?? null) === 'FAILED') {
+                $failedDeploymentIds[] = $deployment['id'];
             }
 
             if (($deployment['status'] ?? null) === 'PRIMARY') {
@@ -151,6 +156,7 @@ class EcsWorkerServiceClient
             primaryDesiredCount: $primaryDesiredCount,
             primaryRunningCount: $primaryRunningCount,
             deploymentsCreatedAt: $deploymentsCreatedAt,
+            failedDeploymentIds: $failedDeploymentIds,
         );
     }
 

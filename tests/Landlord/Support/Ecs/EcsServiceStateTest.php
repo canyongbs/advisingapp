@@ -37,22 +37,25 @@
 use App\Support\Ecs\EcsServiceState;
 use Carbon\CarbonImmutable;
 
-$stateWithDeployments = fn (array $deploymentsCreatedAt): EcsServiceState => new EcsServiceState('ecs-svc/primary', 2, 2, 2, 2, 2, $deploymentsCreatedAt);
+$stateWithDeployments = fn (array $deploymentsCreatedAt, array $failedDeploymentIds = []): EcsServiceState => new EcsServiceState('ecs-svc/primary', 2, 2, 2, 2, 2, $deploymentsCreatedAt, array_values($failedDeploymentIds));
 
-it('counts a deployment as replaced only when it was created before the primary one', function (array $deploymentsCreatedAt, string $deploymentId, bool $hasReplaced) use ($stateWithDeployments): void {
-    expect($stateWithDeployments($deploymentsCreatedAt)->hasReplaced($deploymentId))->toBe($hasReplaced);
+it('counts a deployment as replaced only when it was created before the primary one, or failed', function (array $deploymentsCreatedAt, array $failedDeploymentIds, string $deploymentId, bool $hasReplaced) use ($stateWithDeployments): void {
+    expect($stateWithDeployments($deploymentsCreatedAt, $failedDeploymentIds)->hasReplaced($deploymentId))->toBe($hasReplaced);
 })->with([
-    'an older deployment' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now(), 'ecs-svc/task' => CarbonImmutable::now()->subHour()], 'ecs-svc/task', true],
-    'the primary deployment itself' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now()], 'ecs-svc/primary', false],
-    'a newer deployment, read before it became primary' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now()->subHour(), 'ecs-svc/task' => CarbonImmutable::now()], 'ecs-svc/task', false],
-    'a deployment not listed' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now()], 'ecs-svc/task', false],
-    'a primary deployment without a creation time' => fn (): array => [['ecs-svc/task' => CarbonImmutable::now()->subHour()], 'ecs-svc/task', false],
+    'an older deployment' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now(), 'ecs-svc/task' => CarbonImmutable::now()->subHour()], [], 'ecs-svc/task', true],
+    'a newer deployment that failed, rolled back to an older one' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now()->subHour(), 'ecs-svc/task' => CarbonImmutable::now()], ['ecs-svc/task'], 'ecs-svc/task', true],
+    'the primary deployment itself' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now()], [], 'ecs-svc/primary', false],
+    'a newer deployment, read before it became primary' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now()->subHour(), 'ecs-svc/task' => CarbonImmutable::now()], [], 'ecs-svc/task', false],
+    'a deployment not listed' => fn (): array => [['ecs-svc/primary' => CarbonImmutable::now()], [], 'ecs-svc/task', false],
+    'a primary deployment without a creation time' => fn (): array => [['ecs-svc/task' => CarbonImmutable::now()->subHour()], [], 'ecs-svc/task', false],
 ]);
 
-it('counts the replacements as running once every task of the primary deployment is', function (int $desiredCount, int $runningCount, bool $areRunning): void {
-    expect((new EcsServiceState('ecs-svc/primary', 2, 2, 2, $desiredCount, $runningCount, []))->areReplacementsRunning())->toBe($areRunning);
+it('counts the replacements as running once every task of the primary deployment is', function (int $serviceDesiredCount, int $desiredCount, int $runningCount, bool $areRunning): void {
+    expect((new EcsServiceState('ecs-svc/primary', 2, $serviceDesiredCount, 2, $desiredCount, $runningCount, [], []))->areReplacementsRunning())->toBe($areRunning);
 })->with([
-    'none running yet' => [2, 0, false],
-    'some running' => [2, 1, false],
-    'all running' => [2, 2, true],
+    'none running yet' => [2, 2, 0, false],
+    'some running' => [2, 2, 1, false],
+    'all running' => [2, 2, 2, true],
+    'a new deployment reporting no tasks yet while the service wants some' => [2, 0, 0, false],
+    'a service scaled to none' => [0, 0, 0, true],
 ]);

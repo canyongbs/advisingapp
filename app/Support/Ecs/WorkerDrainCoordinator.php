@@ -47,7 +47,7 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * Drains this worker task when ECS wants it gone: a newer deployment has replaced its own and every task of that
+ * Drains this worker task when ECS wants it gone: another deployment has replaced its own and every task of that
  * deployment is running, or scale-in wants fewer tasks while every task is protected. Once no worker is left, it
  * releases the task's scale-in protection so ECS stops it. A scale-in drain that is no longer needed is cancelled and
  * the task takes jobs again.
@@ -81,6 +81,11 @@ class WorkerDrainCoordinator
     public function check(): void
     {
         $exception = $this->attempt($this->evaluate(...));
+
+        // A failed check breaks the run of checks a deployment drain needs, so it must be confirmed afresh.
+        if ($exception !== null) {
+            $this->replacedBy = null;
+        }
 
         if ($this->state->isDraining()) {
             // A release that has already started is retried even when the check above failed, as protection may already

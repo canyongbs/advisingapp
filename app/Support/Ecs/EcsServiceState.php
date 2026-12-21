@@ -45,6 +45,7 @@ readonly class EcsServiceState
      * @param int $primaryDesiredCount How many tasks the primary deployment is starting.
      * @param int $primaryRunningCount How many of those are running.
      * @param array<string, CarbonImmutable> $deploymentsCreatedAt Every listed deployment's creation time, by ID.
+     * @param list<string> $failedDeploymentIds Listed deployments the circuit breaker marked as failed.
      */
     public function __construct(
         public string $primaryDeploymentId,
@@ -54,17 +55,23 @@ readonly class EcsServiceState
         public int $primaryDesiredCount,
         public int $primaryRunningCount,
         public array $deploymentsCreatedAt,
+        public array $failedDeploymentIds,
     ) {}
 
     /**
-     * Whether a newer deployment has taken over from the given one. The given deployment must be listed and created
-     * before the primary one: an ECS read that has not caught up with a new deployment lists it after the primary one,
-     * or not at all, so it can never make a new task look replaced.
+     * Whether another deployment has taken over from the given one, which must still be listed: either a newer
+     * deployment, or an older one the circuit breaker rolled back to after the given one failed. An ECS read that has
+     * not caught up with a new deployment lists it after the primary one, or not at all, and never as failed, so it can
+     * never make a new task look replaced.
      */
     public function hasReplaced(string $deploymentId): bool
     {
         if ($deploymentId === $this->primaryDeploymentId) {
             return false;
+        }
+
+        if (in_array($deploymentId, $this->failedDeploymentIds, strict: true)) {
+            return true;
         }
 
         $createdAt = $this->deploymentsCreatedAt[$deploymentId] ?? null;
@@ -75,10 +82,15 @@ readonly class EcsServiceState
 
     /**
      * Whether every task the primary deployment is starting is running, so replaced tasks can stop taking jobs without
-     * leaving the service with no workers.
+     * leaving the service with no workers. A new primary deployment can briefly report no tasks at all, so unless the
+     * service itself wants none, at least one must be running.
      */
     public function areReplacementsRunning(): bool
     {
+        if (($this->desiredCount > 0) && ($this->primaryRunningCount === 0)) {
+            return false;
+        }
+
         return $this->primaryRunningCount >= $this->primaryDesiredCount;
     }
 }
