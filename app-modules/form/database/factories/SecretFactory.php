@@ -37,8 +37,8 @@
 namespace AdvisingApp\Form\Database\Factories;
 
 use AdvisingApp\Form\Models\Secret;
+use AdvisingApp\Form\Support\EncryptedSecretValue;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Facades\Crypt;
 
 /**
  * @extends Factory<Secret>
@@ -51,7 +51,7 @@ class SecretFactory extends Factory
     public function definition(): array
     {
         return [
-            'value' => Crypt::encryptString($this->faker->password()),
+            'value' => EncryptedSecretValue::encrypt($this->faker->password()),
         ];
     }
 }

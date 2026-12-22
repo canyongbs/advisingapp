@@ -37,8 +37,10 @@
 namespace AdvisingApp\Form\Models;
 
 use AdvisingApp\Form\Database\Factories\SecretFactory;
+use AdvisingApp\Form\Support\EncryptedSecretValue;
 use App\Models\Attributes\NoPermissions;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\MassPrunable;
@@ -83,5 +85,13 @@ class Secret extends Model
     public function related(): MorphTo
     {
         return $this->morphTo('related');
+    }
+
+    /**
+     * @return Attribute<string, EncryptedSecretValue>
+     */
+    protected function value(): Attribute
+    {
+        return Attribute::make(set: fn (EncryptedSecretValue $value): string => $value->ciphertext);
     }
 }
