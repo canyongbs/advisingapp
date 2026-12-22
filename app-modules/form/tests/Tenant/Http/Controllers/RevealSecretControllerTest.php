@@ -45,6 +45,7 @@ use AdvisingApp\Form\Models\FormField;
 use AdvisingApp\Form\Models\FormFieldSubmission;
 use AdvisingApp\Form\Models\FormSubmission;
 use AdvisingApp\Form\Models\Secret;
+use AdvisingApp\Form\Support\EncryptedSecretValue;
 use AdvisingApp\Prospect\Models\Prospect;
 use App\Features\PasswordFormFieldFeature;
 use App\Settings\LicenseSettings;
@@ -60,7 +61,7 @@ $attachedPasswordSecret = function (string $password = 'hunter2'): Secret {
     $form = Form::factory()->create();
     $field = FormField::factory()->create(['form_id' => $form->getKey(), 'type' => PasswordFormFieldBlock::type()]);
     $submission = FormSubmission::factory()->create(['form_id' => $form->getKey()]);
-    $secret = Secret::factory()->create(['value' => Crypt::encryptString($password)]);
+    $secret = Secret::factory()->create(['value' => EncryptedSecretValue::encrypt($password)]);
     $submission->fields()->attach($field, ['id' => (string) Str::orderedUuid(), 'response' => $secret->getKey()]);
     app(AttachSubmissionSecret::class)($submission, $submission->fields()->firstOrFail()->pivot, $secret->getKey());
 
@@ -79,7 +80,7 @@ $attachedApplicationPasswordSecret = function (string $password = 'hunter2'): Se
         'application_id' => $application->getKey(),
         'author_type' => (new Prospect())->getMorphClass(),
     ]);
-    $secret = Secret::factory()->create(['value' => Crypt::encryptString($password)]);
+    $secret = Secret::factory()->create(['value' => EncryptedSecretValue::encrypt($password)]);
     $submission->fields()->attach($field, ['id' => (string) Str::orderedUuid(), 'response' => $secret->getKey()]);
     app(AttachSubmissionSecret::class)($submission, $submission->fields()->firstOrFail()->pivot, $secret->getKey());
 
@@ -120,7 +121,7 @@ it('reveals both passwords when the second attachment uses a stale submission', 
             'is_required' => true,
             'config' => [],
         ]);
-        $secret = Secret::factory()->create(['value' => Crypt::encryptString($password)]);
+        $secret = Secret::factory()->create(['value' => EncryptedSecretValue::encrypt($password)]);
         $instance->fields()->attach($field, ['id' => (string) Str::orderedUuid(), 'response' => $secret->getKey()]);
         app(AttachSubmissionSecret::class)($instance, $instance->fields()->findOrFail($field->getKey())->pivot, $secret->getKey());
         $secrets[$password] = $secret->getKey();

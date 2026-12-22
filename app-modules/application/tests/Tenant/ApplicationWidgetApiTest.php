@@ -48,6 +48,7 @@ use AdvisingApp\Form\Filament\Blocks\TextInputFormFieldBlock;
 use AdvisingApp\Form\Http\Middleware\EnsureSubmissibleIsEmbeddableAndAuthorized;
 use AdvisingApp\Form\Models\Secret;
 use AdvisingApp\Form\Models\Submission;
+use AdvisingApp\Form\Support\EncryptedSecretValue;
 use AdvisingApp\Prospect\Database\Seeders\ProspectSourceSeeder;
 use AdvisingApp\Prospect\Database\Seeders\ProspectStatusSeeder;
 use AdvisingApp\Prospect\Models\Prospect;
@@ -264,7 +265,7 @@ test('submit rolls back the authentication and secret attachment when processing
         'application_id' => $application->getKey(),
     ]);
     $secret = Secret::factory()->create([
-        'value' => Crypt::encryptString('secret value'),
+        'value' => EncryptedSecretValue::encrypt('secret value'),
     ]);
     $initialSubmissionCount = ApplicationSubmission::query()
         ->where('application_id', $application->getKey())

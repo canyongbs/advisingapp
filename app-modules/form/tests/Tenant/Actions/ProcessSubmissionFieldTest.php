@@ -50,6 +50,7 @@ use AdvisingApp\Form\Models\FormSubmission;
 use AdvisingApp\Form\Models\Secret;
 use AdvisingApp\Form\Models\SubmissibleField;
 use AdvisingApp\Form\Models\Submission;
+use AdvisingApp\Form\Support\EncryptedSecretValue;
 use AdvisingApp\MeetingCenter\Models\Event;
 use AdvisingApp\MeetingCenter\Models\EventAttendee;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationFormField;
@@ -130,7 +131,7 @@ it('attaches and re-encrypts a password secret when the feature is active', func
 
     [$submission, $field] = $createSubmissionWithField('form', PasswordFormFieldBlock::type());
     $password = 'secret-password';
-    $secret = Secret::factory()->create(['value' => Crypt::encryptString($password)]);
+    $secret = Secret::factory()->create(['value' => EncryptedSecretValue::encrypt($password)]);
 
     expect($secret->related_id)->toBeNull()
         ->and(Crypt::decryptString($secret->value))->toBe($password);
@@ -163,7 +164,7 @@ it('does not consume a password secret when the feature is inactive', function (
 
     [$submission, $field] = $createSubmissionWithField('form', PasswordFormFieldBlock::type());
     $password = 'secret-password';
-    $secret = Secret::factory()->create(['value' => Crypt::encryptString($password)]);
+    $secret = Secret::factory()->create(['value' => EncryptedSecretValue::encrypt($password)]);
     $originalEncryptedValue = $secret->value;
 
     app(ProcessSubmissionField::class)(
@@ -253,7 +254,7 @@ it('preserves temporary uploads after a failed submission so they can be retried
         ->and(Storage::disk('s3')->allFiles())->toBe([$temporaryPath]);
 
     $secret = Secret::factory()->create([
-        'value' => Crypt::encryptString('secret-password'),
+        'value' => EncryptedSecretValue::encrypt('secret-password'),
     ]);
 
     DB::transaction(function () use ($submission, $uploadField, $passwordField, $fields, $temporaryPath, $processSubmissionField, $secret): void {

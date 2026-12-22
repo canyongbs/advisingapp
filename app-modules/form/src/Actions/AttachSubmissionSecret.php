@@ -38,6 +38,7 @@ namespace AdvisingApp\Form\Actions;
 
 use AdvisingApp\Form\Models\Secret;
 use AdvisingApp\Form\Models\Submission;
+use AdvisingApp\Form\Support\EncryptedSecretValue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\Crypt;
@@ -71,8 +72,10 @@ class AttachSubmissionSecret
             $submission->save();
         }
 
-        $secret->value = app(ResolveSubmissionSecretEncrypter::class)($submission)
-            ->encryptString(Crypt::decryptString($secret->value));
+        $secret->value = EncryptedSecretValue::encrypt(
+            Crypt::decryptString($secret->value),
+            app(ResolveSubmissionSecretEncrypter::class)($submission),
+        );
         $secret->related()->associate($fieldSubmission);
         $secret->save();
     }

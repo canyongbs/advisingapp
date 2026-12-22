@@ -37,7 +37,7 @@
 namespace AdvisingApp\Form\Actions;
 
 use AdvisingApp\Form\Models\Secret;
-use Illuminate\Support\Facades\Crypt;
+use AdvisingApp\Form\Support\EncryptedSecretValue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
@@ -66,7 +66,7 @@ class StoreSecret
                     return null;
                 }
 
-                $previousSecret->value = Crypt::encryptString($value);
+                $previousSecret->value = EncryptedSecretValue::encrypt($value);
                 $previousSecret->save();
 
                 return $previousSecret;
@@ -77,7 +77,7 @@ class StoreSecret
             }
 
             $secret = new Secret();
-            $secret->value = Crypt::encryptString($value);
+            $secret->value = EncryptedSecretValue::encrypt($value);
             $secret->save();
 
             return $secret;
