@@ -36,11 +36,16 @@
 
 use AdvisingApp\Application\Database\Seeders\ApplicationSubmissionStateSeeder;
 use AdvisingApp\Application\Models\Application;
+use AdvisingApp\Form\Filament\Blocks\PasswordFormFieldBlock;
+use AdvisingApp\Form\Models\Form;
+use AdvisingApp\Form\Models\FormField;
+use AdvisingApp\Form\Models\FormSubmission;
 use AdvisingApp\Form\Models\Secret;
 use AdvisingApp\MeetingCenter\Models\Event;
 use App\Features\PasswordFormFieldFeature;
 use App\Settings\LicenseSettings;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
 
 use function Pest\Laravel\options;
 use function Pest\Laravel\postJson;
@@ -116,12 +121,21 @@ it('removes a previous secret when no value is given', function (): void {
 });
 
 it('does not allow an attached secret to be replaced', function (): void {
-    $secret = Secret::factory()->for(Secret::factory()->create(), 'related')->create();
+    $form = Form::factory()->create();
+    $field = FormField::factory()->create(['form_id' => $form->getKey(), 'type' => PasswordFormFieldBlock::type()]);
+    $submission = FormSubmission::factory()->create(['form_id' => $form->getKey()]);
+    $secret = Secret::factory()->create();
+    $submission->fields()->attach($field, ['id' => (string) Str::orderedUuid(), 'response' => $secret->getKey()]);
+    $secret->related()->associate($submission->fields()->firstOrFail()->pivot);
+    $secret->save();
+    $originalValue = $secret->value;
 
     postJson(route('widgets.forms.store-secret'), [
         'value' => 'new-password',
         'previous_secret_id' => $secret->getKey(),
-    ])->assertUnprocessable();
+    ])->assertUnprocessable()->assertJsonValidationErrors('previous_secret_id');
+
+    expect($secret->refresh()->value)->toBe($originalValue);
 });
 
 // TODO: Cleanup Task (password-form-field-feature): remove this inactive endpoint test after rollout.
