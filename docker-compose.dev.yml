@@ -138,7 +138,7 @@ services:
     # A 3-master Redis Cluster so local development exercises the same cluster client, slot routing,
     # and CROSSSLOT rules as ElastiCache Serverless. Node 1 also initializes the cluster.
     advisingapp-redis-1:
-        image: 'redis:7.4.9-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99'
+        image: 'redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe'
         entrypoint: ['sh', '/usr/local/bin/cluster-entrypoint.sh']
         command: ['advisingapp-redis-1:6379', 'advisingapp-redis-2:6379', 'advisingapp-redis-3:6379']
         ports:
@@ -158,7 +158,7 @@ services:
             timeout: 5s
 
     advisingapp-redis-2:
-        image: 'redis:7.4.9-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99'
+        image: 'redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe'
         entrypoint: ['sh', '/usr/local/bin/cluster-entrypoint.sh']
         command: []
         volumes:
@@ -174,7 +174,7 @@ services:
             timeout: 5s
 
     advisingapp-redis-3:
-        image: 'redis:7.4.9-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99'
+        image: 'redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe'
         entrypoint: ['sh', '/usr/local/bin/cluster-entrypoint.sh']
         command: []
         volumes:
