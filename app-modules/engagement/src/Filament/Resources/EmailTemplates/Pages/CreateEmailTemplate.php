@@ -41,9 +41,7 @@ use AdvisingApp\Engagement\Filament\Resources\EmailTemplates\EmailTemplateResour
 use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
-use AdvisingApp\StockMedia\Enums\StockMediaProvider;
-use AdvisingApp\StockMedia\Settings\StockMediaSettings;
-use CanyonGBS\Common\Filament\Forms\RichContentPlugins\StockImageRichContentPlugin;
+use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Filament\Forms\Components\Textarea;
@@ -52,7 +50,6 @@ use Filament\Resources\Pages\CreateRecord;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rules\Unique;
 
 class CreateEmailTemplate extends CreateRecord
@@ -77,13 +74,13 @@ class CreateEmailTemplate extends CreateRecord
                         ['bold', 'italic', 'link'],
                         [ToolbarButtonGroup::make('Heading', ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])->textualButtons(), 'bulletList', 'orderedList', 'horizontalRule'],
                         ['textColor', 'small'],
-                        ['attachFiles', ...($this->getStockImagePlugin() ? ['stockImage'] : []), 'mergeTags'],
+                        ['attachFiles', 'mergeTags'],
                         ['clearFormatting'],
                         ['undo', 'redo'],
                     ])
-                    ->plugins(array_filter([
-                        $this->getStockImagePlugin(),
-                    ]))
+                    ->plugins([
+                        InsertImagePlugin::make(),
+                    ])
                     ->activePanel('mergeTags')
                     ->resizableImages()
                     ->columnSpanFull()
@@ -97,17 +94,6 @@ class CreateEmailTemplate extends CreateRecord
                 ]),
                 EngagementAttachmentsInput::make(),
             ]);
-    }
-
-    protected function getStockImagePlugin(): ?StockImageRichContentPlugin
-    {
-        $settings = app(StockMediaSettings::class);
-
-        if (! $settings->is_active || $settings->provider !== StockMediaProvider::Pexels || blank($settings->pexels_api_key)) {
-            return null;
-        }
-
-        return StockImageRichContentPlugin::make(URL::temporarySignedRoute('api.stock-images', now()->addHour()));
     }
 
     protected function getRedirectUrl(): string

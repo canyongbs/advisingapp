@@ -52,6 +52,13 @@ class StockMediaSettings extends Settings
         return 'stock_media';
     }
 
+    public function isConfigured(): bool
+    {
+        return $this->is_active
+            && ($this->provider === StockMediaProvider::Pexels)
+            && filled($this->pexels_api_key);
+    }
+
     /**
      * @return array<string>
      */
