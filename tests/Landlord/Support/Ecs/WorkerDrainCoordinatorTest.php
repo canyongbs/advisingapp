@@ -330,6 +330,25 @@ describe('scale-in', function () use ($drainFixture, $serviceState, $wasLogged, 
         Exceptions::assertNothingReported();
     });
 
+    it('has ECS replace the task when it is no longer needed after asking ECS to release protection, even though the release was never recorded', function () use ($drainFixture, $serviceState): void {
+        [$coordinator, $state, $ecs, $queueAutoscale, $protector, $claims] = $drainFixture();
+        $state->start(WorkerDrainReason::ScaleIn);
+        $state->markProtectionReleaseStarted();
+        $ecs->allows('describeService')->andReturn($serviceState());
+        $ecs->allows('runningTaskArns')->andReturn(['task-a', 'task-b']);
+        $claims->allows('reconcile')->andReturnFalse();
+        $queueAutoscale->expects('start')->never();
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $protector->allows('release')->andReturnTrue();
+
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeTrue()
+            ->and($state->isAwaitingReplacement())->toBeTrue()
+            ->and($state->isOverdue())->toBeTrue();
+    });
+
     it('leaves a task that released protection for a deployment to stop', function () use ($drainFixture, $serviceState): void {
         [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
         $state->start(WorkerDrainReason::ScaleIn);
@@ -497,6 +516,61 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
         expect($state->isProtectionReleased())->toBeTrue();
     });
 
+    it('cannot be cancelled once ECS was asked to release protection, and keeps asking while the release cannot be recorded', function () use ($drainFixture, $directory): void {
+        [$coordinator, $state, , $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::Manual);
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $queueAutoscale->expects('start')->never();
+
+        // ECS releases protection, then the drain file can no longer be replaced, so the release cannot be recorded.
+        $protector->expects('release')->once()->andReturnUsing(function () use ($directory): bool {
+            chmod($directory, 0555);
+
+            return true;
+        });
+        $protector->expects('release')->twice()->andReturnTrue();
+
+        try {
+            $coordinator->check();
+
+            expect($state->isProtectionReleaseStarted())->toBeTrue()
+                ->and($state->isProtectionReleased())->toBeFalse()
+                ->and($coordinator->resume())->toBeFalse();
+
+            // The release-started mark is already there, so the unwritable file does not stop ECS being asked again.
+            $coordinator->check();
+
+            expect($state->isProtectionReleased())->toBeFalse();
+        } finally {
+            chmod($directory, 0755);
+        }
+
+        $coordinator->check();
+
+        expect($state->isProtectionReleased())->toBeTrue();
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only directory.');
+
+    it('does not ask ECS to release protection when it cannot record that it is about to', function () use ($drainFixture, $directory): void {
+        [$coordinator, $state, , $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::Manual);
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $protector->expects('release')->never();
+
+        // The drain lock file must already exist, as it does once any drain has started.
+        touch($directory . '/' . WorkerDrainState::LOCK_FILENAME);
+        chmod($directory, 0555);
+
+        try {
+            $coordinator->check();
+        } finally {
+            chmod($directory, 0755);
+        }
+
+        expect($state->isProtectionReleaseStarted())->toBeFalse();
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only directory.');
+
     it('logs a failure to finish the drain once instead of crashing, and still reports the drain overdue', function () use ($drainFixture, $directory): void {
         Exceptions::fake();
 
@@ -514,6 +588,34 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
         expect($failureLogs)->toHaveCount(1);
 
         Exceptions::assertReported(WorkerDrainOverdueException::class);
+    });
+
+    it('keeps retrying a release that has started while scale-in checks fail', function () use ($drainFixture, $wasLogged): void {
+        [$coordinator, $state, $ecs, $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::ScaleIn);
+        $state->markProtectionReleaseStarted();
+        $ecs->allows('describeService')->andThrow(new AwsException('Throttling', new Command('DescribeServices')));
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $protector->expects('release')->once()->andReturnTrue();
+
+        $coordinator->check();
+
+        expect($state->isProtectionReleased())->toBeTrue()
+            ->and($wasLogged('Worker drain check failed; leaving the task as it is'))->toBeTrue();
+    });
+
+    it('does not start releasing protection while scale-in checks fail', function () use ($drainFixture): void {
+        [$coordinator, $state, $ecs, $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::ScaleIn);
+        $ecs->allows('describeService')->andThrow(new AwsException('Throttling', new Command('DescribeServices')));
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $protector->expects('release')->never();
+
+        $coordinator->check();
+
+        expect($state->isProtectionReleaseStarted())->toBeFalse();
     });
 });
 

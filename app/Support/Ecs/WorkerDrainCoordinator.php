@@ -78,7 +78,13 @@ class WorkerDrainCoordinator
         $exception = $this->attempt($this->evaluate(...));
 
         if ($this->state->isDraining()) {
-            $exception ??= $this->attempt($this->finishDrain(...));
+            // A release that has already started is retried even when the check above failed, as protection may already
+            // be gone and asking again is harmless. Otherwise a failed check leaves the drain as it is.
+            if (($exception === null) || $this->state->isProtectionReleaseStarted()) {
+                $finishException = $this->attempt($this->finishDrain(...));
+                $exception ??= $finishException;
+            }
+
             $this->reportOverdueDrain();
         }
 
@@ -108,8 +114,8 @@ class WorkerDrainCoordinator
     }
 
     /**
-     * Returns false for a drain that cannot be cancelled: a deployment drain, or one that has released protection, so
-     * ECS may already be stopping the task.
+     * Returns false for a drain that cannot be cancelled: a deployment drain, or one that has started releasing
+     * protection, so ECS may already be stopping the task.
      */
     public function resume(): bool
     {
@@ -128,7 +134,7 @@ class WorkerDrainCoordinator
             return true;
         }
 
-        if (($reason === WorkerDrainReason::Deployment) || $this->state->isProtectionReleased()) {
+        if (($reason === WorkerDrainReason::Deployment) || $this->state->isProtectionReleaseStarted()) {
             return false;
         }
 
@@ -188,7 +194,8 @@ class WorkerDrainCoordinator
             return;
         }
 
-        $isReleased = $this->state->isProtectionReleased();
+        // A release whose outcome was never recorded counts, as ECS may already be stopping the task.
+        $isReleased = $this->state->isProtectionReleaseStarted();
 
         $task = $this->task ??= $this->ecs->identifyCurrentTask();
 
@@ -278,7 +285,7 @@ class WorkerDrainCoordinator
     private function resumeUnlessChanged(?WorkerDrainReason $readReason, bool $wasReleased): void
     {
         $this->state->whileLocked(function () use ($readReason, $wasReleased): void {
-            if (($this->state->reason() !== $readReason) || ($this->state->isProtectionReleased() !== $wasReleased)) {
+            if (($this->state->reason() !== $readReason) || ($this->state->isProtectionReleaseStarted() !== $wasReleased)) {
                 return;
             }
 
@@ -305,7 +312,7 @@ class WorkerDrainCoordinator
     private function drainUnlessChanged(?WorkerDrainReason $readReason, bool $wasReleased, WorkerDrainReason $reason, array $context): void
     {
         $this->state->whileLocked(function () use ($readReason, $wasReleased, $reason, $context): void {
-            if (($this->state->reason() !== $readReason) || ($this->state->isProtectionReleased() !== $wasReleased)) {
+            if (($this->state->reason() !== $readReason) || ($this->state->isProtectionReleaseStarted() !== $wasReleased)) {
                 return;
             }
 
@@ -356,6 +363,13 @@ class WorkerDrainCoordinator
                 $this->queueAutoscale->terminateWorkers();
 
                 return;
+            }
+
+            // Recorded before ECS is asked, so the drain can no longer be cancelled once protection may be gone, even if
+            // the release itself is never recorded. Until it is, each check asks ECS again, which is harmless. Only
+            // written once, so a drain file that can no longer be written does not stop the release being retried.
+            if (! $this->state->isProtectionReleaseStarted()) {
+                $this->state->markProtectionReleaseStarted();
             }
 
             if (! $this->protector->release()) {
