@@ -41,9 +41,9 @@ use AdvisingApp\Application\Notifications\AuthorLinkedApplicationSubmissionCreat
 use AdvisingApp\Notification\Models\Subscription;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 
-class NotifySubscribersOfApplicationSubmission implements ShouldQueue
+class NotifySubscribersOfApplicationSubmission implements ShouldQueueAfterCommit
 {
     public function handle(ApplicationSubmissionCreated $event): void
     {
