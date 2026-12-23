@@ -524,4 +524,3 @@ describe('2026_12_14_153235_tmp_backfill_student_management_addon', function ():
         });
     });
 });
-
