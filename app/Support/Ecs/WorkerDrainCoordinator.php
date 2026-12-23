@@ -110,10 +110,12 @@ class WorkerDrainCoordinator
             $this->reportOverdueDrain();
         }
 
-        // A failed check breaks the run of checks that starting or undoing a deployment drain needs.
+        // A failed check breaks the run of checks that starting or undoing a deployment drain, or confirming excess
+        // tasks for scale-in, needs.
         if ($exception !== null) {
             $this->replacedBy = null;
             $this->isOwnDeploymentPrimaryAgain = false;
+            $this->excessSince = null;
         }
 
         $this->noteOutcome($exception);
@@ -234,6 +236,11 @@ class WorkerDrainCoordinator
 
     private function evaluate(): void
     {
+        // Excess only counts as lasting when consecutive checks reach the scale-in decision and see it, so any other
+        // outcome (a drain, a replaced deployment, or a failure part-way) starts timing it again.
+        $excessSince = $this->excessSince;
+        $this->excessSince = null;
+
         $reason = $this->state->reason();
 
         if ($reason === WorkerDrainReason::Deployment) {
@@ -299,8 +306,6 @@ class WorkerDrainCoordinator
         $this->replacedBy = null;
 
         if ($service->deploymentCount !== 1) {
-            $this->excessSince = null;
-
             return;
         }
 
@@ -327,9 +332,7 @@ class WorkerDrainCoordinator
         }
 
         if ($excess > 0) {
-            $this->excessSince ??= CarbonImmutable::now();
-        } else {
-            $this->excessSince = null;
+            $this->excessSince = $excessSince ?? CarbonImmutable::now();
         }
 
         // ECS needs a moment to pick an unprotected task to stop, so only excess that persists means every task is protected.
@@ -469,13 +472,26 @@ class WorkerDrainCoordinator
      */
     private function drain(WorkerDrainReason $reason, array $context = []): void
     {
-        $this->state->start($reason);
+        // A deployment can take over a scale-in drain. It keeps the drain's start time, so the healthcheck still
+        // replaces a task stuck draining 30 minutes after it first stopped taking jobs.
+        $previousReason = $this->state->reason();
+        $startedAt = ($previousReason === null) ? null : $this->state->startedAt();
+
+        $this->state->start($reason, $startedAt);
 
         try {
             $this->queueAutoscale->stop();
         } catch (Throwable $exception) {
-            // The stop failure is the one to surface; a drain file left behind is reported as overdue later.
-            rescue(fn () => $this->state->clear(), report: false);
+            // The stop failure is the one to surface; a drain file left behind is reported as overdue later. A drain
+            // that was already under way is put back, as its workers may still be finishing jobs, and without a drain
+            // file the healthcheck would fail and ECS could replace the task under them.
+            rescue(function () use ($previousReason, $startedAt): void {
+                if ($previousReason === null) {
+                    $this->state->clear();
+                } else {
+                    $this->state->start($previousReason, $startedAt);
+                }
+            }, report: false);
 
             throw $exception;
         }
