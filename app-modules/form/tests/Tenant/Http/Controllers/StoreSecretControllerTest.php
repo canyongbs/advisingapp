@@ -51,10 +51,6 @@ use function Pest\Laravel\options;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\seed;
 
-beforeEach(function (): void {
-    PasswordFormFieldFeature::activate();
-});
-
 it('stores the password encrypted without relating it to anything', function (): void {
     $response = postJson(route('widgets.forms.store-secret'), ['value' => 'hunter2'])
         ->assertOk()

@@ -87,10 +87,6 @@ $attachedApplicationPasswordSecret = function (string $password = 'hunter2'): Se
     return $secret->refresh();
 };
 
-beforeEach(function (): void {
-    PasswordFormFieldFeature::activate();
-});
-
 // TODO: Cleanup Task (password-form-field-feature): remove this inactive endpoint test after rollout.
 it('returns 404 before validating reveal requests before release', function (): void {
     PasswordFormFieldFeature::deactivate();
