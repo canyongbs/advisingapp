@@ -75,8 +75,7 @@ class SyncTenantRequest extends FormRequest
             'addons.organizationSupport' => ['required', 'boolean'],
             // TODO: Cleanup Task (student-management): change `sometimes` to `required` once every license source sends the key.
             'addons.studentManagement' => ['sometimes', 'boolean'],
-            // TODO: Cleanup Task (prospect-management): change `sometimes` to `required` once every license source sends the key.
-            'addons.prospectManagement' => ['sometimes', 'boolean'],
+            'addons.prospectManagement' => ['required', 'boolean'],
             'smartPrompts' => ['nullable', 'array'],
             'smartPrompts.*' => ['array'],
             'smartPrompts.*.title' => ['required', 'string', 'distinct:ignore_case'],

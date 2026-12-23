@@ -44,9 +44,10 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * @param array<string, mixed> $addons
+ * @param list<string> $omittedAddons
  * @param array<string, mixed> $limits
  */
-$createTenantControllerRequest = function (array $addons = [], array $limits = []): CreateTenantRequest {
+$createTenantControllerRequest = function (array $addons = [], array $omittedAddons = [], array $limits = []): CreateTenantRequest {
     $request = CreateTenantRequest::create('/', 'POST', [
         'domain' => 'create-tenant-controller-test.example.com',
         'database' => 'create_tenant_controller_test',
@@ -60,7 +61,7 @@ $createTenantControllerRequest = function (array $addons = [], array $limits = [
             'employeeAdvisorsCount' => 1,
             'customerAdvisorsCount' => 1,
         ], $limits),
-        'addons' => array_merge([
+        'addons' => array_diff_key(array_merge([
             'employeeAdvisors' => false,
             'customerAdvisors' => false,
             'onlineForms' => false,
@@ -75,7 +76,8 @@ $createTenantControllerRequest = function (array $addons = [], array $limits = [
             'enterpriseAi' => false,
             'unifiedInbox' => false,
             'organizationSupport' => false,
-        ], $addons),
+            'prospectManagement' => false,
+        ], $addons), array_flip($omittedAddons)),
         'subscription' => [
             'clientName' => 'Client',
             'partnerName' => 'Partner',
@@ -105,7 +107,7 @@ it('resolves the `studentManagement` addon from retention seats when it is omitt
     app()->instance(CreateTenant::class, $createTenant);
 
     $response = app(CreateTenantController::class)(
-        $createTenantControllerRequest($addons, ['retentionCrmSeats' => $retentionCrmSeats]),
+        $createTenantControllerRequest($addons, limits: ['retentionCrmSeats' => $retentionCrmSeats]),
     );
 
     expect($response->getStatusCode())->toBe(200)
@@ -131,7 +133,7 @@ it('rejects a non-boolean `studentManagement` addon', function () use ($createTe
         ->and($thrownException?->errors())->toHaveKey('addons.studentManagement');
 });
 
-it('resolves the `prospectManagement` addon from recruitment seats when it is omitted, and keeps a provided value', function (array $addons, int $recruitmentCrmSeats, bool $expected) use ($createTenantControllerRequest): void {
+it('passes the `prospectManagement` addon through as provided', function (array $addons, bool $expected) use ($createTenantControllerRequest): void {
     $capturedLicenseData = null;
 
     $createTenant = Mockery::mock(CreateTenant::class);
@@ -146,18 +148,29 @@ it('resolves the `prospectManagement` addon from recruitment seats when it is om
     app()->instance(CreateTenant::class, $createTenant);
 
     $response = app(CreateTenantController::class)(
-        $createTenantControllerRequest($addons, ['recruitmentCrmSeats' => $recruitmentCrmSeats]),
+        $createTenantControllerRequest($addons),
     );
 
     expect($response->getStatusCode())->toBe(200)
         ->and($capturedLicenseData)->toBeInstanceOf(LicenseData::class)
         ->and($capturedLicenseData?->addons->prospectManagement)->toBe($expected);
 })->with([
-    'omitted with seats' => [[], 5, true],
-    'omitted without seats' => [[], 0, false],
-    'provided false with seats' => [['prospectManagement' => false], 5, false],
-    'provided true without seats' => [['prospectManagement' => true], 0, true],
+    'explicitly disabled' => [['prospectManagement' => false], false],
+    'explicitly enabled' => [['prospectManagement' => true], true],
 ]);
+
+it('rejects a missing `prospectManagement` addon', function () use ($createTenantControllerRequest): void {
+    $thrownException = null;
+
+    try {
+        $createTenantControllerRequest(omittedAddons: ['prospectManagement']);
+    } catch (ValidationException $exception) {
+        $thrownException = $exception;
+    }
+
+    expect($thrownException)->toBeInstanceOf(ValidationException::class)
+        ->and($thrownException?->errors())->toHaveKey('addons.prospectManagement');
+});
 
 it('rejects a non-boolean `prospectManagement` addon', function () use ($createTenantControllerRequest): void {
     $thrownException = null;

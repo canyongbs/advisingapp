@@ -75,11 +75,6 @@ class LicenseData extends Data
             $properties['addons']['studentManagement'] = (int) ($limits['retentionCrmSeats'] ?? $limits['retention_crm_seats'] ?? 0) > 0;
         }
 
-        // TODO: Cleanup Task (prospect-management): remove the prospectManagement branch of this method, and delete the method once the student branch is gone, once every license source sends the prospectManagement addon.
-        if (! array_key_exists('prospectManagement', $addons) && ! array_key_exists('prospect_management', $addons)) {
-            $properties['addons']['prospectManagement'] = (int) ($limits['recruitmentCrmSeats'] ?? $limits['recruitment_crm_seats'] ?? 0) > 0;
-        }
-
         return $properties;
     }
 }
