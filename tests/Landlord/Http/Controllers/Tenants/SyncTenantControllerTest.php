@@ -76,6 +76,7 @@ $syncTenantControllerRequest = function (array $addons = [], array $omittedAddon
             'enterpriseAi' => false,
             'unifiedInbox' => false,
             'organizationSupport' => false,
+            'studentManagement' => false,
             'prospectManagement' => false,
         ], $addons), array_flip($omittedAddons)),
         'subscription' => [
@@ -182,7 +183,7 @@ describe('enterprise ai', function () use ($syncTenantControllerRequest): void {
 });
 
 describe('student management', function () use ($syncTenantControllerRequest): void {
-    it('resolves the `studentManagement` addon from retention seats when it is omitted, and keeps a provided value', function (array $addons, int $retentionCrmSeats, bool $expected) use ($syncTenantControllerRequest): void {
+    it('passes the `studentManagement` addon through to the tenant license data', function (array $addons, bool $expected) use ($syncTenantControllerRequest): void {
         Bus::fake();
 
         $tenant = Tenant::query()->firstOrFail();
@@ -195,7 +196,7 @@ describe('student management', function () use ($syncTenantControllerRequest): v
         assert($syncTenantSmartPrompts instanceof SyncTenantSmartPrompts);
 
         $response = app(SyncTenantController::class)(
-            $syncTenantControllerRequest($addons, limits: ['retentionCrmSeats' => $retentionCrmSeats]),
+            $syncTenantControllerRequest($addons),
             $tenant,
             $syncTenantSmartPrompts,
         );
@@ -207,14 +208,21 @@ describe('student management', function () use ($syncTenantControllerRequest): v
             fn (UpdateTenantLicenseData $job): bool => $job->data->addons->studentManagement === $expected,
         );
     })->with([
-        'omitted with seats' => [[], 1, true],
-        'omitted without seats' => [[], 0, false],
-        'provided false with seats' => [['studentManagement' => false], 1, false],
-        'provided true without seats' => [['studentManagement' => true], 0, true],
+        'explicitly disabled' => [['studentManagement' => false], false],
+        'explicitly enabled' => [['studentManagement' => true], true],
     ]);
 
-    it('accepts an omitted `studentManagement` addon', function () use ($syncTenantControllerRequest): void {
-        expect($syncTenantControllerRequest())->toBeInstanceOf(SyncTenantRequest::class);
+    it('rejects a missing `studentManagement` addon', function () use ($syncTenantControllerRequest): void {
+        $thrownException = null;
+
+        try {
+            $syncTenantControllerRequest(omittedAddons: ['studentManagement']);
+        } catch (ValidationException $exception) {
+            $thrownException = $exception;
+        }
+
+        expect($thrownException)->toBeInstanceOf(ValidationException::class)
+            ->and($thrownException?->errors())->toHaveKey('addons.studentManagement');
     });
 
     it('rejects an invalid `studentManagement` addon', function (mixed $value) use ($syncTenantControllerRequest): void {

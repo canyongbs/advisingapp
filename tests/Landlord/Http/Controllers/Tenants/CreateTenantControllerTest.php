@@ -76,6 +76,7 @@ $createTenantControllerRequest = function (array $addons = [], array $omittedAdd
             'enterpriseAi' => false,
             'unifiedInbox' => false,
             'organizationSupport' => false,
+            'studentManagement' => false,
             'prospectManagement' => false,
         ], $addons), array_flip($omittedAddons)),
         'subscription' => [
@@ -92,7 +93,7 @@ $createTenantControllerRequest = function (array $addons = [], array $omittedAdd
     return $request;
 };
 
-it('resolves the `studentManagement` addon from retention seats when it is omitted, and keeps a provided value', function (array $addons, int $retentionCrmSeats, bool $expected) use ($createTenantControllerRequest): void {
+it('passes the `studentManagement` addon through as provided', function (array $addons, bool $expected) use ($createTenantControllerRequest): void {
     $capturedLicenseData = null;
 
     $createTenant = Mockery::mock(CreateTenant::class);
@@ -107,18 +108,29 @@ it('resolves the `studentManagement` addon from retention seats when it is omitt
     app()->instance(CreateTenant::class, $createTenant);
 
     $response = app(CreateTenantController::class)(
-        $createTenantControllerRequest($addons, limits: ['retentionCrmSeats' => $retentionCrmSeats]),
+        $createTenantControllerRequest($addons),
     );
 
     expect($response->getStatusCode())->toBe(200)
         ->and($capturedLicenseData)->toBeInstanceOf(LicenseData::class)
         ->and($capturedLicenseData?->addons->studentManagement)->toBe($expected);
 })->with([
-    'omitted with seats' => [[], 5, true],
-    'omitted without seats' => [[], 0, false],
-    'provided false with seats' => [['studentManagement' => false], 5, false],
-    'provided true without seats' => [['studentManagement' => true], 0, true],
+    'explicitly disabled' => [['studentManagement' => false], false],
+    'explicitly enabled' => [['studentManagement' => true], true],
 ]);
+
+it('rejects a missing `studentManagement` addon', function () use ($createTenantControllerRequest): void {
+    $thrownException = null;
+
+    try {
+        $createTenantControllerRequest(omittedAddons: ['studentManagement']);
+    } catch (ValidationException $exception) {
+        $thrownException = $exception;
+    }
+
+    expect($thrownException)->toBeInstanceOf(ValidationException::class)
+        ->and($thrownException?->errors())->toHaveKey('addons.studentManagement');
+});
 
 it('rejects a non-boolean `studentManagement` addon', function () use ($createTenantControllerRequest): void {
     $thrownException = null;
