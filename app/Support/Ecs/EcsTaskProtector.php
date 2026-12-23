@@ -43,6 +43,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -87,27 +88,45 @@ class EcsTaskProtector
 
             $expiresInMinutes = (int) ceil($jobTimeoutSeconds / 60) + self::EXPIRY_HEADROOM_MINUTES;
 
-            if ($this->request($agentUri, ['ProtectionEnabled' => true, 'ExpiresInMinutes' => $expiresInMinutes])) {
-                $this->rememberProtectedUntil(CarbonImmutable::now()->addMinutes($expiresInMinutes));
+            try {
+                $this->request($agentUri, ['ProtectionEnabled' => true, 'ExpiresInMinutes' => $expiresInMinutes]);
+            } catch (EcsTaskProtectionException $exception) {
+                // ECS refuses new protection while it is waiting to stop a task and every task is protected; the drain watcher resolves that.
+                if ($exception->isDeploymentBlocked) {
+                    Log::channel(AutoscaleConfiguration::logChannel())->info('Task protection not extended: ECS is waiting to stop a protected task');
+                } else {
+                    report($exception);
+                }
+
+                return;
             }
+
+            $this->rememberProtectedUntil(CarbonImmutable::now()->addMinutes($expiresInMinutes));
         });
     }
 
     /**
-     * Only call once no worker on this task is running a job.
+     * Only call once no worker on this task is running a job. Throws when ECS does not release it, or the remembered
+     * window cannot be forgotten (a later job would otherwise trust it and run unprotected), leaving the caller to
+     * decide how to report a failure it retries.
+     *
+     * @throws EcsTaskProtectionException
+     * @throws RuntimeException
      */
-    public function release(): bool
+    public function release(): void
     {
         $agentUri = $this->agentUri();
 
-        return $this->whileLocked(function () use ($agentUri): bool {
-            if (($agentUri !== null) && (! $this->request($agentUri, ['ProtectionEnabled' => false]))) {
-                return false;
+        $this->whileLocked(function () use ($agentUri): void {
+            if ($agentUri !== null) {
+                $this->request($agentUri, ['ProtectionEnabled' => false]);
             }
 
-            @unlink($this->path(self::STATE_FILENAME));
+            $path = $this->path(self::STATE_FILENAME);
 
-            return true;
+            if ((! @unlink($path)) && is_file($path)) {
+                throw new RuntimeException("The task protection state file [{$path}] could not be removed.");
+            }
         });
     }
 
@@ -133,41 +152,38 @@ class EcsTaskProtector
 
     /**
      * @param array<string, bool|int> $state
+     *
+     * @throws EcsTaskProtectionException
      */
-    private function request(string $agentUri, array $state): bool
+    private function request(string $agentUri, array $state): void
     {
         try {
             $response = Http::timeout(self::HTTP_TIMEOUT_SECONDS)
                 ->acceptJson()
                 ->put("{$agentUri}/task-protection/v1/state", $state);
-
-            // The agent can answer 200 with a `failure` (ECS refused the change) or `error` (calling ECS failed) body.
-            if ($response->successful() && ($response->json('failure') === null) && ($response->json('error') === null)) {
-                return true;
-            }
-
-            // ECS refuses new protection while it is waiting to stop a task and every task is protected; the drain watcher resolves that.
-            if ($response->json('failure.Reason') === self::DEPLOYMENT_BLOCKED) {
-                Log::channel(AutoscaleConfiguration::logChannel())->info('Task protection not extended: ECS is waiting to stop a protected task');
-
-                return false;
-            }
-
-            $reason = collect([
-                $response->json('failure.Reason'),
-                $response->json('failure.Detail'),
-                $response->json('error.Code'),
-                $response->json('error.Message'),
-            ])
-                ->filter(fn (mixed $value): bool => is_string($value) && filled($value))
-                ->implode(' ');
-
-            report(EcsTaskProtectionException::requestRejected($response->status(), $reason));
         } catch (Throwable $exception) {
-            report(EcsTaskProtectionException::requestFailed($exception));
+            throw EcsTaskProtectionException::requestFailed($exception);
         }
 
-        return false;
+        // The agent can answer 200 with a `failure` (ECS refused the change) or `error` (calling ECS failed) body.
+        if ($response->successful() && ($response->json('failure') === null) && ($response->json('error') === null)) {
+            return;
+        }
+
+        if ($response->json('failure.Reason') === self::DEPLOYMENT_BLOCKED) {
+            throw EcsTaskProtectionException::deploymentBlocked();
+        }
+
+        $reason = collect([
+            $response->json('failure.Reason'),
+            $response->json('failure.Detail'),
+            $response->json('error.Code'),
+            $response->json('error.Message'),
+        ])
+            ->filter(fn (mixed $value): bool => is_string($value) && filled($value))
+            ->implode(' ');
+
+        throw EcsTaskProtectionException::requestRejected($response->status(), $reason);
     }
 
     /**
@@ -179,7 +195,11 @@ class EcsTaskProtector
      */
     private function whileLocked(callable $callback): mixed
     {
-        $handle = @fopen($this->path(self::LOCK_FILENAME), 'c');
+        $lockPath = $this->path(self::LOCK_FILENAME);
+
+        // A lock file another user created (for example root under ECS Exec) may not be writable, and `flock` works on a
+        // read-only handle too. Only when neither opens does the callback run unlocked, as protection matters more.
+        $handle = @fopen($lockPath, 'c') ?: @fopen($lockPath, 'r');
 
         if ($handle === false) {
             return $callback();

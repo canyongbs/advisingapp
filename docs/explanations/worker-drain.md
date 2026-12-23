@@ -21,7 +21,7 @@ Each worker task runs a drain watcher (`php artisan ecs:worker-drain-watch`, its
 
 A scale-in drain that is no longer needed (ECS stopped another task, or the desired count went back up) is cancelled: the watcher starts `queue-autoscale` again and the task takes jobs. A deployment drain is never cancelled, and neither is a drain that has started releasing protection. The drain records that the release has started before it asks ECS, so this holds even if recording the release itself fails; the watcher then asks ECS again on each check until the release is recorded. Cancelling, releasing protection and starting a drain all share a task-local lock, so a cancellation can never restart the workers while protection is being released, and an automatic drain never interleaves with `ecs:worker-drain`.
 
-Any failed check (AWS, task metadata, cache) changes nothing, so the task stays protected and never cuts off a job. A check that keeps failing the same way is logged once, then `Worker drain checks are working again` is logged when it recovers.
+Any failed check (AWS, task metadata, cache, a protection release ECS refuses, or an s6 status that cannot be read) changes nothing, so the task stays protected and never cuts off a job. A check that keeps failing the same way is logged once, then `Worker drain checks are working again` is logged when it recovers.
 
 ## Timings
 

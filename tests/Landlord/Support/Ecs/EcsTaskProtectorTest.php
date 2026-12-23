@@ -102,16 +102,24 @@ it('extends protection when a job could outlast the existing window', function (
     Http::assertSent(fn (Request $request): bool => $request['ExpiresInMinutes'] === 24);
 });
 
-it('does not shorten a longer window that another worker is setting at the same time', function () use ($directory): void {
+it('does not shorten a longer window that another worker is setting at the same time', function (bool $isLockFileReadOnly) use ($directory): void {
     config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
     Http::fake(['*' => Http::response([], 200)]);
 
     $lockedMarker = "{$directory}/locked";
+    $lockPath = $directory . '/' . EcsTaskProtector::LOCK_FILENAME;
+
+    // As when the lock file was created by another user and has not been handed over.
+    if ($isLockFileReadOnly) {
+        touch($lockPath);
+        chmod($lockPath, 0444);
+    }
 
     // Stands in for a worker part-way through requesting 24 minutes for a 1140s job: it holds the lock, then records it.
     $otherWorker = Process::start([PHP_BINARY, '-r', sprintf(
-        '$lock = fopen(%s, "c"); flock($lock, LOCK_EX); touch(%s); usleep(500000); file_put_contents(%s, (string) (time() + 24 * 60)); flock($lock, LOCK_UN);',
-        var_export($directory . '/' . EcsTaskProtector::LOCK_FILENAME, true),
+        '$lock = fopen(%s, %s); flock($lock, LOCK_EX); touch(%s); usleep(500000); file_put_contents(%s, (string) (time() + 24 * 60)); flock($lock, LOCK_UN);',
+        var_export($lockPath, true),
+        var_export($isLockFileReadOnly ? 'r' : 'c', true),
         var_export($lockedMarker, true),
         var_export($directory . '/' . EcsTaskProtector::STATE_FILENAME, true),
     )]);
@@ -132,7 +140,10 @@ it('does not shorten a longer window that another worker is setting at the same 
     Http::assertNothingSent();
 
     expect(CarbonImmutable::now()->diffInMinutes($protector->protectedUntil()))->toBeGreaterThan(23);
-});
+})->with([
+    'a lock file it can write to' => false,
+    'a lock file it cannot write to' => true,
+]);
 
 it('reports rejected protection requests with the reason, without throwing', function (int $status, array $body, string $message) use ($directory): void {
     Exceptions::fake();
@@ -190,9 +201,11 @@ describe('release', function () use ($directory): void {
         $protector = new EcsTaskProtector($directory);
         $protector->protectForJobTimeout(600);
 
-        expect($protector->protectedUntil())->not->toBeNull()
-            ->and($protector->release())->toBeTrue()
-            ->and($protector->protectedUntil())->toBeNull();
+        expect($protector->protectedUntil())->not->toBeNull();
+
+        $protector->release();
+
+        expect($protector->protectedUntil())->toBeNull();
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT'
             && $request['ProtectionEnabled'] === false
@@ -203,7 +216,7 @@ describe('release', function () use ($directory): void {
         Http::assertSentCount(3);
     });
 
-    it('keeps the window when ECS rejects the release', function () use ($directory): void {
+    it('keeps the window and throws, without reporting, when ECS rejects the release', function () use ($directory): void {
         Exceptions::fake();
         config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
         Http::fakeSequence()
@@ -213,16 +226,33 @@ describe('release', function () use ($directory): void {
         $protector = new EcsTaskProtector($directory);
         $protector->protectForJobTimeout(600);
 
-        expect($protector->release())->toBeFalse()
+        expect(fn () => $protector->release())->toThrow(EcsTaskProtectionException::class, 'status 500')
             ->and($protector->protectedUntil())->not->toBeNull();
 
-        Exceptions::assertReported(EcsTaskProtectionException::class);
+        Exceptions::assertNothingReported();
     });
+
+    it('throws when the window cannot be forgotten, so a later job does not trust it', function () use ($directory): void {
+        config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
+        Http::fake(['*' => Http::response([], 200)]);
+
+        $protector = new EcsTaskProtector($directory);
+        $protector->protectForJobTimeout(600);
+
+        chmod($directory, 0555);
+
+        try {
+            expect(fn () => $protector->release())->toThrow(RuntimeException::class)
+                ->and($protector->protectedUntil())->not->toBeNull();
+        } finally {
+            chmod($directory, 0755);
+        }
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only directory.');
 
     it('has nothing to release when not on ECS', function () use ($directory): void {
         Http::fake();
 
-        expect((new EcsTaskProtector($directory))->release())->toBeTrue();
+        (new EcsTaskProtector($directory))->release();
 
         Http::assertNothingSent();
     });
