@@ -175,6 +175,16 @@ describe('edit action', function (): void {
     });
 });
 
+it('ignores a `page` query parameter left over from another tab on the same page', function (): void {
+    asSuperAdmin();
+
+    $consentAgreements = ConsentAgreement::factory()->count(2)->create();
+
+    Livewire::withQueryParams(['page' => 2])
+        ->test(UserAgreementsTable::class)
+        ->assertCanSeeTableRecords($consentAgreements);
+});
+
 describe('authorization', function (): void {
     it('forbids mounting without a conversational ai license', function (): void {
         actingAs(user(

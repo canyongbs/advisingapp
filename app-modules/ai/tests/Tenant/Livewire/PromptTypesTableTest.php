@@ -104,6 +104,19 @@ it('links each prompt type row to its view page, or its edit page when it cannot
         ->toBe(PromptTypeResource::getUrl('edit', ['record' => $promptType]));
 });
 
+it('ignores a `page` query parameter left over from another tab on the same page', function () use ($licenses, $permissions): void {
+    actingAs(user(
+        licenses: $licenses,
+        permissions: $permissions,
+    ));
+
+    $promptTypes = PromptType::factory()->count(2)->create();
+
+    Livewire::withQueryParams(['page' => 2])
+        ->test(PromptTypesTable::class)
+        ->assertCanSeeTableRecords($promptTypes);
+});
+
 describe('deletion', function () use ($licenses, $permissions): void {
     it('bulk deletes only the selected prompt types that have no prompts and explains why the others were skipped', function () use ($licenses, $permissions): void {
         actingAs(user(
