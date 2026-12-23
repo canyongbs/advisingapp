@@ -58,8 +58,7 @@ class LicenseAddonsData extends Data
         public bool $enterpriseAi = false,
         public bool $unifiedInbox = false,
         public bool $organizationSupport = false,
-        // TODO: Cleanup Task (student-management): change this default to false once every license source sends the key.
-        public bool $studentManagement = true,
+        public bool $studentManagement = false,
         public bool $prospectManagement = false,
     ) {}
 }
