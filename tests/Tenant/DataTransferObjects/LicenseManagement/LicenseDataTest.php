@@ -56,17 +56,17 @@ $licenseDataPayload = function (bool $snake, array $limits, array $addons): arra
     ];
 };
 
-it('resolves studentManagement from retention seats when the key is missing', function (bool $snake, ?int $seats, bool $expected) use ($licenseDataPayload): void {
+it('defaults studentManagement to false when the key is missing', function (bool $snake, ?int $seats) use ($licenseDataPayload): void {
     $limits = $seats === null ? [] : [$snake ? 'retention_crm_seats' : 'retentionCrmSeats' => $seats];
     $addons = [$snake ? 'online_forms' : 'onlineForms' => true];
 
-    expect(LicenseData::from($licenseDataPayload($snake, $limits, $addons))->addons->studentManagement)->toBe($expected);
+    expect(LicenseData::from($licenseDataPayload($snake, $limits, $addons))->addons->studentManagement)->toBeFalse();
 })->with([
-    'camel, 0 seats' => [false, 0, false],
-    'camel, 5 seats' => [false, 5, true],
-    'snake, 0 seats' => [true, 0, false],
-    'snake, 5 seats' => [true, 5, true],
-    'no seats' => [false, null, false],
+    'camel, 0 seats' => [false, 0],
+    'camel, 5 seats' => [false, 5],
+    'snake, 0 seats' => [true, 0],
+    'snake, 5 seats' => [true, 5],
+    'no seats' => [false, null],
 ]);
 
 it('keeps studentManagement as provided', function (bool $snake, bool $provided, int $seats) use ($licenseDataPayload): void {
@@ -113,7 +113,7 @@ it('resolves each addon independently', function (bool $snake, array $limits, ar
         ->and($license->addons->prospectManagement)->toBe($expectedProspect);
 })->with([
     'student present, prospect missing' => [false, ['recruitmentCrmSeats' => 5], ['studentManagement' => false], false, false],
-    'prospect present, student missing' => [false, ['retentionCrmSeats' => 5], ['prospectManagement' => false], true, false],
+    'prospect present, student missing' => [false, ['retentionCrmSeats' => 5], ['prospectManagement' => false], false, false],
     'both missing' => [false, ['retentionCrmSeats' => 0, 'recruitmentCrmSeats' => 5], [], false, false],
     'snake student present, prospect missing' => [true, ['retention_crm_seats' => 5, 'recruitment_crm_seats' => 5], ['student_management' => false], false, false],
     'snake student present, no recruitment seats' => [true, ['retention_crm_seats' => 5, 'recruitment_crm_seats' => 0], ['student_management' => true], true, false],
