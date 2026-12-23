@@ -107,7 +107,7 @@ it('resolves the `studentManagement` addon from retention seats when it is omitt
     app()->instance(CreateTenant::class, $createTenant);
 
     $response = app(CreateTenantController::class)(
-        $createTenantControllerRequest($addons, ['retentionCrmSeats' => $retentionCrmSeats]),
+        $createTenantControllerRequest($addons, limits: ['retentionCrmSeats' => $retentionCrmSeats]),
     );
 
     expect($response->getStatusCode())->toBe(200)
