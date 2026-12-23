@@ -48,146 +48,161 @@ use Livewire\Livewire;
 use function Pest\Laravel\actingAs;
 use function Tests\asSuperAdmin;
 
-it('allows updating a consent agreement with the same title as the current record', function (): void {
-    asSuperAdmin();
+describe('edit action', function (): void {
+    it('allows updating a consent agreement with the same title as the current record', function (): void {
+        asSuperAdmin();
 
-    $consentAgreement = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
+        $consentAgreement = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
 
-    Livewire::test(UserAgreementsTable::class)
-        ->callAction(TestAction::make('edit')->table($consentAgreement), data: [
+        Livewire::test(UserAgreementsTable::class)
+            ->callAction(TestAction::make('edit')->table($consentAgreement), data: [
+                'title' => 'AI Usage Agreement',
+            ])
+            ->assertHasNoFormErrors();
+    });
+
+    it('does not allow updating a consent agreement with a title longer than 255 characters', function (): void {
+        asSuperAdmin();
+
+        $consentAgreement = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
+
+        Livewire::test(UserAgreementsTable::class)
+            ->callAction(TestAction::make('edit')->table($consentAgreement), data: [
+                'title' => str_repeat('a', 256),
+            ])
+            ->assertHasFormErrors(['title' => 'max']);
+
+        expect($consentAgreement->refresh()->title)->toBe('AI Usage Agreement');
+    });
+
+    it('does not allow updating a consent agreement to a title matching another consent agreement case-insensitively', function (): void {
+        asSuperAdmin();
+
+        ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
+        $consentAgreement = ConsentAgreement::factory()->create(['title' => 'Data Privacy Agreement']);
+
+        Livewire::test(UserAgreementsTable::class)
+            ->callAction(TestAction::make('edit')->table($consentAgreement), data: [
+                'title' => 'ai usage agreement',
+            ])
+            ->assertHasFormErrors(['title' => 'unique']);
+
+        expect($consentAgreement->refresh()->title)->toBe('Data Privacy Agreement');
+    });
+
+    it('allows updating a consent agreement to a title freed up by a soft-deleted consent agreement case-insensitively', function (): void {
+        asSuperAdmin();
+
+        $deletedConsentAgreement = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
+        DB::table('consent_agreements')->where('id', $deletedConsentAgreement->getKey())->update(['deleted_at' => now()]);
+
+        $consentAgreement = ConsentAgreement::factory()->create(['title' => 'Data Privacy Agreement']);
+
+        Livewire::test(UserAgreementsTable::class)
+            ->callAction(TestAction::make('edit')->table($consentAgreement), data: [
+                'title' => 'ai usage agreement',
+            ])
+            ->assertHasNoFormErrors();
+
+        expect($consentAgreement->refresh()->title)->toBe('ai usage agreement');
+    });
+
+    it('warns that saving consent agreement edits resets everyone\'s consents', function (): void {
+        asSuperAdmin();
+
+        $consentAgreement = ConsentAgreement::factory()->create([
             'title' => 'AI Usage Agreement',
-        ])
-        ->assertHasNoActionErrors();
+            'type' => ConsentAgreementType::AzureOpenAI,
+        ]);
+
+        Livewire::test(UserAgreementsTable::class)
+            ->assertActionExists(TestAction::make('edit')->table($consentAgreement), checkActionUsing: fn (Action $action): bool => str_contains(
+                (string) collect($action->getExtraModalFooterActions())
+                    ->first(fn (mixed $footerAction): bool => ($footerAction instanceof Action) && ($footerAction->getName() === 'save_changes'))
+                    ?->getModalDescription(),
+                "reset everyone's consents",
+            ));
+    });
+
+    it('saves consent agreement edits only after confirming `save_changes` and then resets existing consents', function (): void {
+        asSuperAdmin();
+
+        $consentAgreement = ConsentAgreement::factory()->create([
+            'title' => 'AI Usage Agreement',
+            'description' => 'Original description',
+            'body' => 'Original body',
+            'type' => ConsentAgreementType::AzureOpenAI,
+        ]);
+
+        $consentingUser = user();
+        $consentingUser->consentTo($consentAgreement);
+
+        $activeUserConsent = UserConsentAgreement::query()
+            ->where('consent_agreement_id', $consentAgreement->getKey())
+            ->where('user_id', $consentingUser->getKey())
+            ->whereNull('deleted_at')
+            ->first();
+        assert($activeUserConsent instanceof UserConsentAgreement);
+
+        $updatedData = [
+            'title' => 'AI Usage Agreement Updated',
+            'description' => 'Updated description',
+            'body' => 'Updated body',
+        ];
+
+        $component = Livewire::test(UserAgreementsTable::class)
+            ->mountAction(TestAction::make('edit')->table($consentAgreement))
+            ->fillForm($updatedData)
+            ->mountAction('save_changes');
+
+        $consentAgreement->refresh();
+
+        expect($consentAgreement->title)->toBe('AI Usage Agreement')
+            ->and($consentAgreement->description)->toBe('Original description')
+            ->and($consentAgreement->body)->toBe('Original body')
+            ->and($consentingUser->hasConsentedTo($consentAgreement))->toBeTrue()
+            ->and($activeUserConsent->fresh()?->deleted_at)->toBeNull();
+
+        $component->callMountedAction();
+
+        $consentAgreement->refresh();
+
+        expect($consentAgreement->title)->toBe($updatedData['title'])
+            ->and($consentAgreement->description)->toBe($updatedData['description'])
+            ->and($consentAgreement->body)->toBe($updatedData['body'])
+            ->and($consentingUser->hasConsentedTo($consentAgreement))->toBeFalse()
+            ->and($activeUserConsent->fresh()?->deleted_at)->not->toBeNull();
+    });
 });
 
-it('does not allow updating a consent agreement with a title longer than 255 characters', function (): void {
-    asSuperAdmin();
+describe('authorization', function (): void {
+    it('forbids mounting without a conversational ai license', function (): void {
+        actingAs(user(
+            permissions: ['settings.view-any'],
+        ));
 
-    $consentAgreement = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
+        Livewire::test(UserAgreementsTable::class)
+            ->assertForbidden();
+    });
 
-    Livewire::test(UserAgreementsTable::class)
-        ->callAction(TestAction::make('edit')->table($consentAgreement), data: [
-            'title' => str_repeat('a', 256),
-        ])
-        ->assertHasActionErrors(['title' => 'max']);
+    it('forbids mounting without the `settings.view-any` permission', function (): void {
+        actingAs(user(
+            licenses: [LicenseType::ConversationalAi],
+        ));
 
-    expect($consentAgreement->refresh()->title)->toBe('AI Usage Agreement');
-});
+        Livewire::test(UserAgreementsTable::class)
+            ->assertForbidden();
+    });
 
-it('does not allow updating a consent agreement to a title matching another consent agreement case-insensitively', function (): void {
-    asSuperAdmin();
+    it('hides the edit action for a view-only user', function (): void {
+        actingAs(user(
+            licenses: [LicenseType::ConversationalAi],
+            permissions: ['settings.view-any'],
+        ));
 
-    ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
-    $consentAgreement = ConsentAgreement::factory()->create(['title' => 'Data Privacy Agreement']);
+        $consentAgreement = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
 
-    Livewire::test(UserAgreementsTable::class)
-        ->callAction(TestAction::make('edit')->table($consentAgreement), data: [
-            'title' => 'ai usage agreement',
-        ])
-        ->assertHasActionErrors(['title' => 'unique']);
-
-    expect($consentAgreement->refresh()->title)->toBe('Data Privacy Agreement');
-});
-
-it('allows updating a consent agreement to a title freed up by a soft-deleted consent agreement case-insensitively', function (): void {
-    asSuperAdmin();
-
-    $deletedConsentAgreement = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
-    DB::table('consent_agreements')->where('id', $deletedConsentAgreement->getKey())->update(['deleted_at' => now()]);
-
-    $consentAgreement = ConsentAgreement::factory()->create(['title' => 'Data Privacy Agreement']);
-
-    Livewire::test(UserAgreementsTable::class)
-        ->callAction(TestAction::make('edit')->table($consentAgreement), data: [
-            'title' => 'ai usage agreement',
-        ])
-        ->assertHasNoActionErrors();
-
-    expect($consentAgreement->refresh()->title)->toBe('ai usage agreement');
-});
-
-it('hides the edit action for a view-only user', function (): void {
-    $user = user(
-        licenses: [LicenseType::ConversationalAi],
-        permissions: ['settings.view-any'],
-    );
-
-    actingAs($user);
-
-    $consentAgreement = ConsentAgreement::factory()->create(['title' => 'AI Usage Agreement']);
-
-    Livewire::test(UserAgreementsTable::class)
-        ->assertActionHidden(TestAction::make(EditAction::class)->table($consentAgreement));
-});
-
-it('shows a warning modal before saving consent agreement edits', function (): void {
-    asSuperAdmin();
-
-    $consentAgreement = ConsentAgreement::factory()->create([
-        'title' => 'AI Usage Agreement',
-        'type' => ConsentAgreementType::AzureOpenAI,
-    ]);
-
-    Livewire::test(UserAgreementsTable::class)
-        ->assertActionExists(TestAction::make('edit')->table($consentAgreement), checkActionUsing: function (Action $action): bool {
-            foreach ($action->getExtraModalFooterActions() as $footerAction) {
-                if (! $footerAction instanceof Action) {
-                    continue;
-                }
-
-                if ($footerAction->getName() !== 'save_changes') {
-                    continue;
-                }
-
-                return str_contains((string) $footerAction->getModalDescription(), "reset everyone's consents");
-            }
-
-            return false;
-        });
-});
-
-it('saves consent agreement edits only after confirming `save_changes` and then resets existing consents', function (): void {
-    asSuperAdmin();
-
-    $consentAgreement = ConsentAgreement::factory()->create([
-        'title' => 'AI Usage Agreement',
-        'description' => 'Original description',
-        'body' => 'Original body',
-        'type' => ConsentAgreementType::AzureOpenAI,
-    ]);
-
-    $consentingUser = user();
-    $consentingUser->consentTo($consentAgreement);
-
-    $activeUserConsent = UserConsentAgreement::query()
-        ->where('consent_agreement_id', $consentAgreement->getKey())
-        ->where('user_id', $consentingUser->getKey())
-        ->whereNull('deleted_at')
-        ->first();
-    assert($activeUserConsent instanceof UserConsentAgreement);
-
-    $updatedData = [
-        'title' => 'AI Usage Agreement Updated',
-        'description' => 'Updated description',
-        'body' => 'Updated body',
-    ];
-
-    $component = Livewire::test(UserAgreementsTable::class)
-        ->mountAction(TestAction::make('edit')->table($consentAgreement))
-        ->fillForm($updatedData)
-        ->mountAction('save_changes');
-
-    expect($consentAgreement->refresh()->title)->toBe('AI Usage Agreement')
-        ->and($consentAgreement->refresh()->description)->toBe('Original description')
-        ->and($consentAgreement->refresh()->body)->toBe('Original body')
-        ->and($consentingUser->hasConsentedTo($consentAgreement))->toBeTrue()
-        ->and($activeUserConsent->fresh()?->deleted_at)->toBeNull();
-
-    $component->callMountedAction();
-
-    expect($consentAgreement->refresh()->title)->toBe($updatedData['title'])
-        ->and($consentAgreement->refresh()->description)->toBe($updatedData['description'])
-        ->and($consentAgreement->refresh()->body)->toBe($updatedData['body'])
-        ->and($consentingUser->hasConsentedTo($consentAgreement))->toBeFalse()
-        ->and($activeUserConsent->fresh()?->deleted_at)->not->toBeNull();
+        Livewire::test(UserAgreementsTable::class)
+            ->assertActionHidden(TestAction::make(EditAction::class)->table($consentAgreement));
+    });
 });

@@ -34,8 +34,6 @@
 </COPYRIGHT>
 */
 
-use AdvisingApp\Ai\Enums\ArtificialIntelligenceTab;
-use AdvisingApp\Ai\Filament\Pages\ArtificialIntelligence;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\PromptTypeResource;
 use AdvisingApp\Ai\Livewire\PromptTypesTable;
 use AdvisingApp\Ai\Models\Prompt;
@@ -47,12 +45,13 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Actions\ViewAction;
-use Filament\Support\Authorization\DenyResponse;
-use Illuminate\Support\Facades\Gate;
+use Filament\Notifications\Notification;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertDatabaseCount;
+use function Pest\Laravel\assertNotSoftDeleted;
+use function Pest\Laravel\assertSoftDeleted;
 use function Pest\Laravel\get;
 
 /** @var array<LicenseType> $licenses */
@@ -65,34 +64,6 @@ $permissions = [
     'settings.create',
     'settings.*.view',
 ];
-
-it('cannot render without a license', function () use ($permissions): void {
-    actingAs(user(
-        permissions: $permissions
-    ));
-
-    get(ArtificialIntelligence::getUrl(['tab' => ArtificialIntelligenceTab::PromptTypes->value]))
-        ->assertForbidden();
-});
-
-it('cannot render without permissions', function () use ($licenses): void {
-    actingAs(user(
-        licenses: $licenses,
-    ));
-
-    get(ArtificialIntelligence::getUrl(['tab' => ArtificialIntelligenceTab::PromptTypes->value]))
-        ->assertForbidden();
-});
-
-it('can render', function () use ($licenses, $permissions): void {
-    actingAs(user(
-        licenses: $licenses,
-        permissions: $permissions
-    ));
-
-    get(ArtificialIntelligence::getUrl(['tab' => ArtificialIntelligenceTab::PromptTypes->value]))
-        ->assertSuccessful();
-});
 
 it('can list records', function () use ($licenses, $permissions): void {
     actingAs(user(
@@ -133,99 +104,125 @@ it('links each prompt type row to its view page, or its edit page when it cannot
         ->toBe(PromptTypeResource::getUrl('edit', ['record' => $promptType]));
 });
 
-it('hides the bulk delete action from a user without the delete permission', function () use ($licenses, $permissions): void {
-    actingAs(user(
-        licenses: $licenses,
-        permissions: $permissions
-    ));
+describe('deletion', function () use ($licenses, $permissions): void {
+    it('bulk deletes only the selected prompt types that have no prompts and explains why the others were skipped', function () use ($licenses, $permissions): void {
+        actingAs(user(
+            licenses: $licenses,
+            permissions: [...$permissions, 'settings.*.delete']
+        ));
 
-    PromptType::factory()->count(2)->create();
+        $deletablePromptType = PromptType::factory()->create();
+        $protectedPromptType = PromptType::factory()->create();
 
-    Livewire::test(PromptTypesTable::class)
-        ->assertSuccessful()
-        ->assertTableBulkActionHidden(DeleteBulkAction::class);
+        Prompt::factory()->create([
+            'type_id' => $protectedPromptType->getKey(),
+        ]);
+
+        Livewire::test(PromptTypesTable::class)
+            ->selectTableRecords([$deletablePromptType, $protectedPromptType])
+            ->callAction(TestAction::make(DeleteBulkAction::class)->table()->bulk())
+            ->assertNotified(
+                Notification::make()
+                    ->warning()
+                    ->title('Deleted 1 of 2')
+                    ->body('<p>One of the selected prompt types is associated with a prompt, so cannot be deleted.</p>')
+                    ->persistent()
+            );
+
+        assertSoftDeleted($deletablePromptType);
+        assertNotSoftDeleted($protectedPromptType);
+    });
 });
 
-it('shows the bulk delete action to a user with the delete permission', function () use ($licenses, $permissions): void {
-    actingAs(user(
-        licenses: $licenses,
-        permissions: [...$permissions, 'settings.*.delete']
-    ));
+describe('authorization', function () use ($licenses, $permissions): void {
+    it('forbids mounting without a conversational ai license', function () use ($permissions): void {
+        actingAs(user(
+            permissions: $permissions
+        ));
 
-    PromptType::factory()->count(2)->create();
+        Livewire::test(PromptTypesTable::class)
+            ->assertForbidden();
+    });
 
-    Livewire::test(PromptTypesTable::class)
-        ->assertSuccessful()
-        ->assertTableBulkActionVisible(DeleteBulkAction::class);
-});
+    it('forbids mounting without the `settings.view-any` permission', function () use ($licenses): void {
+        actingAs(user(
+            licenses: $licenses,
+        ));
 
-it('bulk deletes only prompt types allowed by policy when selected with protected records', function () use ($licenses, $permissions): void {
-    actingAs(user(
-        licenses: $licenses,
-        permissions: [...$permissions, 'settings.*.delete']
-    ));
+        Livewire::test(PromptTypesTable::class)
+            ->assertForbidden();
+    });
 
-    $deletablePromptType = PromptType::factory()->create();
-    $protectedPromptType = PromptType::factory()->create();
+    it('hides the bulk delete action from a user without the delete permission', function () use ($licenses, $permissions): void {
+        actingAs(user(
+            licenses: $licenses,
+            permissions: $permissions
+        ));
 
-    Prompt::factory()->create([
-        'type_id' => $protectedPromptType->getKey(),
-    ]);
+        PromptType::factory()->count(2)->create();
 
-    Livewire::test(PromptTypesTable::class)
-        ->callTableBulkAction(DeleteBulkAction::class, [$deletablePromptType, $protectedPromptType]);
+        Livewire::test(PromptTypesTable::class)
+            ->assertSuccessful()
+            ->assertActionHidden(TestAction::make(DeleteBulkAction::class)->table()->bulk());
+    });
 
-    $deletePolicyResponse = Gate::forUser(auth()->user())->inspect('delete', $protectedPromptType);
+    it('shows the bulk delete action to a user with the delete permission', function () use ($licenses, $permissions): void {
+        actingAs(user(
+            licenses: $licenses,
+            permissions: [...$permissions, 'settings.*.delete']
+        ));
 
-    assert($deletePolicyResponse instanceof DenyResponse);
+        PromptType::factory()->count(2)->create();
 
-    expect($deletePolicyResponse->message(1, 2))
-        ->toBe('1 of the selected prompt types are associated with prompts, so cannot be deleted.');
+        Livewire::test(PromptTypesTable::class)
+            ->assertSuccessful()
+            ->assertActionVisible(TestAction::make(DeleteBulkAction::class)->table()->bulk());
+    });
 
-    expect(PromptType::query()->whereKey($deletablePromptType->getKey())->exists())
-        ->toBeFalse()
-        ->and(PromptType::query()->whereKey($protectedPromptType->getKey())->exists())
-        ->toBeTrue();
-});
+    it('shows the view action but hides create, edit, and delete for a view-only user', function () use ($licenses): void {
+        actingAs(user(
+            licenses: $licenses,
+            permissions: ['settings.view-any', 'settings.*.view'],
+        ));
 
-it('shows the view action but hides create, edit, and delete for a view-only user', function () use ($licenses): void {
-    $viewOnlyPermissions = [
-        'settings.view-any',
-        'settings.*.view',
-    ];
+        $promptType = PromptType::factory()->create();
 
-    actingAs(user(
-        licenses: $licenses,
-        permissions: $viewOnlyPermissions,
-    ));
+        Livewire::test(PromptTypesTable::class)
+            ->assertActionHidden(TestAction::make(CreateAction::class)->table())
+            ->assertActionVisible(TestAction::make(ViewAction::class)->table($promptType))
+            ->assertActionHidden(TestAction::make(EditAction::class)->table($promptType))
+            ->assertActionHidden(TestAction::make(DeleteAction::class)->table($promptType));
+    });
 
-    $promptType = PromptType::factory()->create();
+    it('shows create, view, edit, and delete actions for a user with matching permissions', function () use ($licenses): void {
+        actingAs(user(
+            licenses: $licenses,
+            permissions: ['settings.view-any', 'settings.create', 'settings.*.view', 'settings.*.update', 'settings.*.delete'],
+        ));
 
-    Livewire::test(PromptTypesTable::class)
-        ->assertActionHidden(TestAction::make(CreateAction::class)->table())
-        ->assertActionVisible(TestAction::make(ViewAction::class)->table($promptType))
-        ->assertActionHidden(TestAction::make(EditAction::class)->table($promptType))
-        ->assertActionHidden(TestAction::make(DeleteAction::class)->table($promptType));
-});
+        $promptType = PromptType::factory()->create();
 
-it('rejects create and delete actions for a view-only user', function () use ($licenses): void {
-    $viewOnlyPermissions = [
-        'settings.view-any',
-        'settings.*.view',
-    ];
+        Livewire::test(PromptTypesTable::class)
+            ->assertActionVisible(TestAction::make(CreateAction::class)->table())
+            ->assertActionVisible(TestAction::make(ViewAction::class)->table($promptType))
+            ->assertActionVisible(TestAction::make(EditAction::class)->table($promptType))
+            ->assertActionVisible(TestAction::make(DeleteAction::class)->table($promptType));
+    });
 
-    actingAs(user(
-        licenses: $licenses,
-        permissions: $viewOnlyPermissions,
-    ));
+    it('rejects create and edit page access and delete abilities for a view-only user', function () use ($licenses): void {
+        $user = user(
+            licenses: $licenses,
+            permissions: ['settings.view-any', 'settings.*.view'],
+        );
 
-    $promptType = PromptType::factory()->create();
+        actingAs($user);
 
-    get(PromptTypeResource::getUrl('create'))
-        ->assertForbidden();
+        $promptType = PromptType::factory()->create();
 
-    Livewire::test(PromptTypesTable::class)
-        ->mountAction(TestAction::make(DeleteAction::class)->table($promptType))
-        ->assertActionNotMounted(TestAction::make(DeleteAction::class)->table($promptType));
-    expect(PromptType::query()->whereKey($promptType->getKey())->exists())->toBeTrue();
+        get(PromptTypeResource::getUrl('create'))->assertForbidden();
+        get(PromptTypeResource::getUrl('edit', ['record' => $promptType]))->assertForbidden();
+
+        expect($user->can('deleteAny', PromptType::class))->toBeFalse()
+            ->and($user->can('delete', $promptType))->toBeFalse();
+    });
 });

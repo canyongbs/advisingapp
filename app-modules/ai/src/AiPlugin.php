@@ -36,13 +36,8 @@
 
 namespace AdvisingApp\Ai;
 
-use AdvisingApp\Ai\Enums\ArtificialIntelligenceTab;
-use AdvisingApp\Ai\Filament\Pages\ArtificialIntelligence;
-use AdvisingApp\Ai\Filament\Resources\PromptTypes\PromptTypeResource;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Route;
 
 class AiPlugin implements Plugin
 {
@@ -65,69 +60,7 @@ class AiPlugin implements Plugin
             ->discoverLivewireComponents(
                 in: __DIR__ . '/Livewire',
                 for: 'AdvisingApp\\Ai\\Livewire'
-            )
-            ->authenticatedTenantRoutes(function (): void {
-                // These resources used to live in the `ArtificialIntelligence` cluster at
-                // `artificial-intelligence/<resource>/...`. These redirects keep bookmarks and
-                // links to the old cluster URLs (list, create, view, edit) working after the cluster was removed.
-                Route::prefix('artificial-intelligence/prompt-types')
-                    ->group(function (): void {
-                        Route::get('/', fn (): RedirectResponse => redirect()->to(
-                            ArtificialIntelligence::getUrl((function (): array {
-                                $query = request()->query();
-
-                                if (is_string($query['page'] ?? null)) {
-                                    $query['promptTypesPage'] = $query['page'];
-                                    unset($query['page']);
-                                }
-
-                                return [
-                                    ...$query,
-                                    'tab' => ArtificialIntelligenceTab::PromptTypes->value,
-                                ];
-                            })()),
-                        ));
-
-                        Route::get('/create', fn (): RedirectResponse => redirect()->to(
-                            PromptTypeResource::getUrl('create', request()->query()),
-                        ));
-
-                        Route::get('/{record}', fn (string $record): RedirectResponse => redirect()->to(
-                            PromptTypeResource::getUrl('view', [
-                                ...request()->query(),
-                                'record' => $record,
-                            ]),
-                        ));
-
-                        Route::get('/{record}/edit', fn (string $record): RedirectResponse => redirect()->to(
-                            PromptTypeResource::getUrl('edit', [
-                                ...request()->query(),
-                                'record' => $record,
-                            ]),
-                        ));
-                    });
-
-                Route::get('artificial-intelligence/consent-agreements', fn (): RedirectResponse => redirect()->to(
-                    ArtificialIntelligence::getUrl((function (): array {
-                        $query = request()->query();
-
-                        if (is_string($query['sort'] ?? null)) {
-                            $query['agreementSort'] = $query['sort'];
-                            unset($query['sort']);
-                        }
-
-                        if (is_string($query['page'] ?? null)) {
-                            $query['agreementPage'] = $query['page'];
-                            unset($query['page']);
-                        }
-
-                        return [
-                            ...$query,
-                            'tab' => ArtificialIntelligenceTab::UserAgreement->value,
-                        ];
-                    })()),
-                ));
-            });
+            );
     }
 
     public function boot(Panel $panel): void {}

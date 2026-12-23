@@ -109,6 +109,10 @@ class PromptTypePolicy implements PerformsChecksBeforeAuthorization
         );
     }
 
+    /**
+     * Reuses a `prompts_count` loaded by the prompt types table's `->counts('prompts')` column,
+     * so checking each table row or bulk-selected record does not run an extra query.
+     */
     public function delete(Authenticatable $authenticatable, PromptType $promptType): Response
     {
         $hasAssociatedPrompts = array_key_exists('prompts_count', $promptType->getAttributes())
@@ -116,9 +120,11 @@ class PromptTypePolicy implements PerformsChecksBeforeAuthorization
             : $promptType->prompts()->exists();
 
         if ($hasAssociatedPrompts) {
-            return DenyResponse::make('associated_with_prompt', message: fn (int $failureCount, int $totalCount): string => $failureCount === $totalCount
-                ? 'All selected prompt types are associated with prompts, so cannot be deleted.'
-                : "{$failureCount} of the selected prompt types are associated with prompts, so cannot be deleted.");
+            return DenyResponse::make('associated_with_prompt', message: fn (int $failureCount, int $totalCount): string => match (true) {
+                $failureCount === $totalCount => 'All selected prompt types are associated with prompts, so cannot be deleted.',
+                $failureCount === 1 => 'One of the selected prompt types is associated with a prompt, so cannot be deleted.',
+                default => "{$failureCount} of the selected prompt types are associated with prompts, so cannot be deleted.",
+            });
         }
 
         if ($authenticatable->isAiAdmin()) {

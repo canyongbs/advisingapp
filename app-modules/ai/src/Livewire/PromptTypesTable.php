@@ -39,16 +39,9 @@ namespace AdvisingApp\Ai\Livewire;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\PromptTypeResource;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\Tables\PromptTypesTable as PromptTypesTableConfiguration;
 use Filament\Tables\Table;
-use Livewire\Attributes\Url;
 
 class PromptTypesTable extends BaseArtificialIntelligenceTable
 {
-    #[Url(as: 'search')]
-    public $tableSearch = '';
-
-    #[Url(as: 'sort')]
-    public ?string $tableSort = null;
-
     public function boot(): void
     {
         abort_unless(PromptTypeResource::canViewAny(), 403);
@@ -56,8 +49,6 @@ class PromptTypesTable extends BaseArtificialIntelligenceTable
 
     public function table(Table $table): Table
     {
-        return PromptTypesTableConfiguration::configure($table)
-            ->heading(null)
-            ->queryStringIdentifier('promptTypes');
+        return PromptTypesTableConfiguration::configure($table);
     }
 }

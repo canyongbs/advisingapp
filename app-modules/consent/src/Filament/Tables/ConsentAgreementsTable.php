@@ -37,17 +37,11 @@
 namespace AdvisingApp\Consent\Filament\Tables;
 
 use AdvisingApp\Consent\Enums\ConsentAgreementType;
+use AdvisingApp\Consent\Filament\Actions\EditConsentAgreementAction;
 use AdvisingApp\Consent\Models\ConsentAgreement;
 use App\Filament\Tables\Columns\IdColumn;
-use Filament\Actions\Action;
-use Filament\Actions\EditAction;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Fieldset;
-use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Validation\Rules\Unique;
 
 class ConsentAgreementsTable
 {
@@ -63,61 +57,8 @@ class ConsentAgreementsTable
             ])
             ->recordAction(fn (ConsentAgreement $record): ?string => auth()->user()?->can('update', $record) ? 'edit' : null)
             ->recordActions([
-                EditAction::make('edit')
-                    ->authorize('update')
-                    ->modalSubmitAction(false)
-                    ->extraModalFooterActions([
-                        Action::make('save_changes')
-                            ->requiresConfirmation()
-                            ->modalIconColor('warning')
-                            ->modalHeading(fn (ConsentAgreement $record): string => "Save Changes to {$record->title}?")
-                            ->modalDescription(fn (ConsentAgreement $record): string => $record->type->getModalDescription())
-                            ->modalSubmitActionLabel('I understand, save changes')
-                            ->action(function (Action $action): void {
-                                $livewire = $action->getLivewire();
-
-                                if (! is_object($livewire)) {
-                                    return;
-                                }
-
-                                if (! method_exists($livewire, 'unmountAction') || ! method_exists($livewire, 'callMountedAction')) {
-                                    return;
-                                }
-
-                                $livewire->unmountAction();
-                                $livewire->callMountedAction();
-                            }),
-                    ])
-                    ->schema(fn (Schema $schema): Schema => self::configureEditForm($schema)),
+                EditConsentAgreementAction::make(),
             ])
             ->toolbarActions([]);
-    }
-
-    public static function configureEditForm(Schema $schema): Schema
-    {
-        return $schema
-            ->components([
-                TextInput::make('type')
-                    ->formatStateUsing(fn ($state) => ConsentAgreementType::from($state)->getLabel())
-                    ->disabled()
-                    ->helperText('This field is not editable.'),
-                TextInput::make('title')
-                    ->required()
-                    ->maxLength(255)
-                    ->unique(
-                        ignoreRecord: true,
-                        modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed(),
-                    ),
-                Fieldset::make('Content')
-                    ->schema([
-                        Textarea::make('description')
-                            ->required()
-                            ->columnSpanFull(),
-                        Textarea::make('body')
-                            ->required()
-                            ->rows(5)
-                            ->columnSpanFull(),
-                    ]),
-            ]);
     }
 }

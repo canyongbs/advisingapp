@@ -39,9 +39,7 @@ use AdvisingApp\Ai\Filament\Pages\ArtificialIntelligence;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\PromptTypeResource;
 use AdvisingApp\Ai\Livewire\PromptTypesTable;
 use AdvisingApp\Ai\Livewire\UserAgreementsTable;
-use AdvisingApp\Ai\Models\PromptType;
 use AdvisingApp\Authorization\Enums\LicenseType;
-use AdvisingApp\Consent\Enums\ConsentAgreementType;
 use AdvisingApp\Consent\Models\ConsentAgreement;
 use App\Enums\NavigationGroup;
 use App\Models\User;
@@ -68,211 +66,91 @@ $getTabLabels = function (Testable $component): array {
     return $labels;
 };
 
+// Both tabs are gated by the same permission, so hiding one needs its policy to deny it directly.
+$hideUserAgreementTab = function (): void {
+    Gate::before(fn (User $user, string $ability, array $arguments): ?bool => (($ability === 'viewAny') && (($arguments[0] ?? null) === ConsentAgreement::class)) ? false : null);
+};
+
 it('keeps the navigation label, group and sort of the old cluster', function (): void {
     expect(ArtificialIntelligence::getNavigationLabel())->toBe('Artificial Intelligence')
         ->and(ArtificialIntelligence::getNavigationSort())->toBe(20)
         ->and(ArtificialIntelligence::getNavigationGroup())->toBe(NavigationGroup::Settings);
 });
 
-it('shows tabs in the expected order', function () use ($getTabLabels): void {
-    actingAs(user(
-        licenses: [LicenseType::ConversationalAi],
-        permissions: ['settings.view-any'],
-    ));
-
-    expect($getTabLabels(Livewire::test(ArtificialIntelligence::class)))
-        ->toBe(['User Agreement', 'Prompt Types']);
-});
-
-it('renders only the selected tab', function (ArtificialIntelligenceTab $tab, string $visibleTable, array $hiddenTables): void {
-    actingAs(user(
-        licenses: [LicenseType::ConversationalAi],
-        permissions: ['settings.view-any'],
-    ));
-
-    $component = Livewire::withQueryParams(['tab' => $tab->value])
-        ->test(ArtificialIntelligence::class)
-        ->assertSet('activeTab', $tab->value)
-        ->assertSeeLivewire($visibleTable);
-
-    foreach ($hiddenTables as $hiddenTable) {
-        $component->assertDontSeeLivewire($hiddenTable);
-    }
-})->with([
-    'user agreement' => [ArtificialIntelligenceTab::UserAgreement, UserAgreementsTable::class, [PromptTypesTable::class]],
-    'prompt types' => [ArtificialIntelligenceTab::PromptTypes, PromptTypesTable::class, [UserAgreementsTable::class]],
-]);
-
-it('opens the first visible tab when the requested tab is unknown', function (): void {
-    actingAs(user(
-        licenses: [LicenseType::ConversationalAi],
-        permissions: ['settings.view-any'],
-    ));
-
-    Livewire::withQueryParams(['tab' => 'does-not-exist'])
-        ->test(ArtificialIntelligence::class)
-        ->assertSet('activeTab', ArtificialIntelligenceTab::UserAgreement->value);
-});
-
-it('opens the first visible tab when the requested tab is hidden', function (): void {
-    Gate::before(function (User $user, string $ability, array $arguments): ?bool {
-        if ($ability !== 'viewAny') {
-            return null;
-        }
-
-        if (($arguments[0] ?? null) === ConsentAgreement::class) {
-            return false;
-        }
-
-        return null;
-    });
-
-    actingAs(user(
-        licenses: [LicenseType::ConversationalAi],
-        permissions: ['settings.view-any'],
-    ));
-
-    Livewire::withQueryParams(['tab' => ArtificialIntelligenceTab::UserAgreement->value])
-        ->test(ArtificialIntelligence::class)
-        ->assertSet('activeTab', ArtificialIntelligenceTab::PromptTypes->value);
-});
-
-it('returns 403 when no tab is visible', function (): void {
-    actingAs(user());
-
-    get(ArtificialIntelligence::getUrl())
-        ->assertForbidden();
-});
-
-it('returns 403 when the user does not have a conversational ai license', function (): void {
-    actingAs(user(permissions: ['settings.view-any']));
-
-    get(ArtificialIntelligence::getUrl())
-        ->assertForbidden();
-});
-
-describe('old urls', function (): void {
-    $oldUrl = fn (string $segment): string => ArtificialIntelligence::getUrl() . "/{$segment}";
-
-    it('redirects old list urls to the matching tab', function (string $segment, ArtificialIntelligenceTab $tab) use ($oldUrl): void {
+describe('tab visibility', function () use ($getTabLabels, $hideUserAgreementTab): void {
+    it('shows the tabs in the expected order and opens the first one when no tab is requested', function () use ($getTabLabels): void {
         actingAs(user(
             licenses: [LicenseType::ConversationalAi],
             permissions: ['settings.view-any'],
         ));
 
-        get($oldUrl($segment))
-            ->assertRedirect(ArtificialIntelligence::getUrl(['tab' => $tab->value]));
+        $component = Livewire::test(ArtificialIntelligence::class)
+            ->assertSet('activeTab', ArtificialIntelligenceTab::UserAgreement->value);
+
+        expect($getTabLabels($component))
+            ->toBe(['User Agreement', 'Prompt Types']);
+    });
+
+    it('renders only the selected tab', function (ArtificialIntelligenceTab $tab, string $visibleTable, string $hiddenTable): void {
+        actingAs(user(
+            licenses: [LicenseType::ConversationalAi],
+            permissions: ['settings.view-any'],
+        ));
+
+        Livewire::withQueryParams(['tab' => $tab->value])
+            ->test(ArtificialIntelligence::class)
+            ->assertSet('activeTab', $tab->value)
+            ->assertSeeLivewire($visibleTable)
+            ->assertDontSeeLivewire($hiddenTable);
     })->with([
-        'user agreement old segment' => ['consent-agreements', ArtificialIntelligenceTab::UserAgreement],
-        'prompt types old segment' => ['prompt-types', ArtificialIntelligenceTab::PromptTypes],
+        'user agreement' => [ArtificialIntelligenceTab::UserAgreement, UserAgreementsTable::class, PromptTypesTable::class],
+        'prompt types' => [ArtificialIntelligenceTab::PromptTypes, PromptTypesTable::class, UserAgreementsTable::class],
     ]);
 
-    it('preserves prompt types search and sort and translates page on old list url redirects', function () use ($oldUrl): void {
+    it('does not show a tab the user cannot access', function () use ($getTabLabels, $hideUserAgreementTab): void {
         actingAs(user(
             licenses: [LicenseType::ConversationalAi],
             permissions: ['settings.view-any'],
         ));
 
-        $highestTitlePromptType = PromptType::factory()->create([
-            'title' => 'Prompt Type - Zed',
-            'description' => 'legacy-filter',
-        ]);
-        $lowestTitlePromptType = PromptType::factory()->create([
-            'title' => 'Prompt Type - Alpha',
-            'description' => 'legacy-filter',
-        ]);
-        $hiddenPromptType = PromptType::factory()->create([
-            'title' => 'Prompt Type - Hidden',
-            'description' => 'unrelated',
-        ]);
+        $hideUserAgreementTab();
 
-        $response = get($oldUrl('prompt-types') . '?search=legacy-filter&sort=title:desc&page=2')
-            ->assertRedirect();
+        expect($getTabLabels(Livewire::test(ArtificialIntelligence::class)))
+            ->toBe(['Prompt Types']);
 
-        $location = $response->headers->get('Location');
-        expect($location)->not->toBeNull();
-
-        parse_str(parse_url((string) $location, PHP_URL_QUERY) ?? '', $query);
-
-        expect($query)->toMatchArray([
-            'tab' => ArtificialIntelligenceTab::PromptTypes->value,
-            'search' => 'legacy-filter',
-            'sort' => 'title:desc',
-            'promptTypesPage' => '2',
-        ])->and($query)->not->toHaveKey('page');
-
-        Livewire::withQueryParams([
-            'search' => 'legacy-filter',
-            'sort' => 'title:desc',
-        ])
-            ->test(PromptTypesTable::class)
-            ->assertSet('tableSearch', 'legacy-filter')
-            ->assertSet('tableSort', 'title:desc')
-            ->assertCanSeeTableRecords([$highestTitlePromptType, $lowestTitlePromptType], inOrder: true)
-            ->assertCanNotSeeTableRecords([$hiddenPromptType]);
-    });
-
-    it('translates legacy sort and page query parameters for consent agreements redirects', function () use ($oldUrl): void {
-        actingAs(user(
-            licenses: [LicenseType::ConversationalAi],
-            permissions: ['settings.view-any'],
-        ));
-
-        $highestIdAgreement = ConsentAgreement::factory()->create([
-            'type' => ConsentAgreementType::AzureOpenAI,
-        ]);
-        $lowestIdAgreement = ConsentAgreement::factory()->create([
-            'type' => ConsentAgreementType::AzureOpenAI,
-        ]);
-
-        $response = get($oldUrl('consent-agreements') . '?sort=id:desc&page=2')
-            ->assertRedirect();
-
-        $location = $response->headers->get('Location');
-        expect($location)->not->toBeNull();
-
-        parse_str(parse_url((string) $location, PHP_URL_QUERY) ?? '', $query);
-
-        expect($query)->toMatchArray([
-            'tab' => ArtificialIntelligenceTab::UserAgreement->value,
-            'agreementSort' => 'id:desc',
-            'agreementPage' => '2',
-        ])->and($query)->not->toHaveKey('sort')
-            ->and($query)->not->toHaveKey('page');
-
-        Livewire::withQueryParams([
-            'agreementSort' => 'id:desc',
-        ])
-            ->test(UserAgreementsTable::class)
-            ->assertSet('tableSort', 'id:desc')
-            ->assertCanSeeTableRecords([$lowestIdAgreement, $highestIdAgreement], inOrder: true);
-    });
-
-    it('redirects old prompt type create, view, and edit urls to the resource pages', function () use ($oldUrl): void {
-        actingAs(user(
-            licenses: [LicenseType::ConversationalAi],
-            permissions: ['settings.view-any', 'settings.create', 'settings.*.view', 'settings.*.update'],
-        ));
-
-        $record = PromptType::factory()->create();
-
-        get($oldUrl('prompt-types/create'))
-            ->assertRedirect(PromptTypeResource::getUrl('create'));
-
-        get($oldUrl("prompt-types/{$record->getRouteKey()}"))
-            ->assertRedirect(PromptTypeResource::getUrl('view', ['record' => $record]));
-
-        get($oldUrl("prompt-types/{$record->getRouteKey()}/edit"))
-            ->assertRedirect(PromptTypeResource::getUrl('edit', ['record' => $record]));
+        get(ArtificialIntelligence::getUrl(['tab' => ArtificialIntelligenceTab::UserAgreement->value]))
+            ->assertSuccessful()
+            ->assertDontSeeLivewire(UserAgreementsTable::class);
     });
 });
 
-it('keeps prompt type breadcrumbs and redirects pointed at the prompt types tab', function (): void {
-    actingAs(user(
-        licenses: [LicenseType::ConversationalAi],
-        permissions: ['settings.view-any'],
-    ));
+describe('active tab fallback', function () use ($hideUserAgreementTab): void {
+    it('opens the first visible tab when the requested tab is unknown', function (): void {
+        actingAs(user(
+            licenses: [LicenseType::ConversationalAi],
+            permissions: ['settings.view-any'],
+        ));
 
+        Livewire::withQueryParams(['tab' => 'does-not-exist'])
+            ->test(ArtificialIntelligence::class)
+            ->assertSet('activeTab', ArtificialIntelligenceTab::UserAgreement->value);
+    });
+
+    it('opens the first visible tab when the requested tab is hidden', function () use ($hideUserAgreementTab): void {
+        actingAs(user(
+            licenses: [LicenseType::ConversationalAi],
+            permissions: ['settings.view-any'],
+        ));
+
+        $hideUserAgreementTab();
+
+        Livewire::withQueryParams(['tab' => ArtificialIntelligenceTab::UserAgreement->value])
+            ->test(ArtificialIntelligence::class)
+            ->assertSet('activeTab', ArtificialIntelligenceTab::PromptTypes->value);
+    });
+});
+
+it('links prompt type breadcrumbs and redirects back to the prompt types tab', function (): void {
     expect(PromptTypeResource::getIndexUrl())
         ->toBe(ArtificialIntelligence::getUrl(['tab' => ArtificialIntelligenceTab::PromptTypes->value]));
 });
@@ -285,9 +163,25 @@ it('keeps prompt type route pattern active under the page nav item', function ()
         ]);
 });
 
-it('allows super admins to access the page', function (): void {
-    asSuperAdmin();
+describe('authorization', function (): void {
+    it('returns 403 when no tab is visible', function (): void {
+        actingAs(user(licenses: [LicenseType::ConversationalAi]));
 
-    get(ArtificialIntelligence::getUrl())
-        ->assertSuccessful();
+        get(ArtificialIntelligence::getUrl())
+            ->assertForbidden();
+    });
+
+    it('returns 403 when the user does not have a conversational ai license', function (): void {
+        actingAs(user(permissions: ['settings.view-any']));
+
+        get(ArtificialIntelligence::getUrl())
+            ->assertForbidden();
+    });
+
+    it('allows super admins to access the page', function (): void {
+        asSuperAdmin();
+
+        get(ArtificialIntelligence::getUrl())
+            ->assertSuccessful();
+    });
 });

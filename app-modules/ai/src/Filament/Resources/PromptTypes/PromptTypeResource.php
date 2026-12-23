@@ -52,8 +52,6 @@ class PromptTypeResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static ?int $navigationSort = 50;
-
     public static function getRelations(): array
     {
         return [

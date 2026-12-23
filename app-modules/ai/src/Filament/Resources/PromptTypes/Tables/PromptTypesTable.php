@@ -96,6 +96,7 @@ class PromptTypesTable
                             $records = $action->getIndividuallyAuthorizedSelectedRecords();
                             $deletedCount = PromptType::query()
                                 ->whereKey($records->pluck('id')->all())
+                                // Checked again at delete time, in case a prompt was linked after the policy check.
                                 ->whereDoesntHave('prompts')
                                 ->delete();
                             $action->reportBulkProcessingSuccessfulRecordsCount($deletedCount);
