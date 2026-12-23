@@ -34,30 +34,26 @@
 </COPYRIGHT>
 */
 
-namespace AdvisingApp\Ai\Filament\Resources\PromptTypes\Pages;
+namespace AdvisingApp\Ai\Filament\Resources\PromptTypes\Tables;
 
+use AdvisingApp\Ai\Filament\Resources\PromptTypes\Actions\DeletePromptTypesBulkAction;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\PromptTypeResource;
 use AdvisingApp\Ai\Models\PromptType;
 use App\Filament\Tables\Columns\IdColumn;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Notifications\Notification;
-use Filament\Resources\Pages\ListRecords;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Support\Collection;
 
-class ListPromptTypes extends ListRecords
+class PromptTypesTable
 {
-    protected static string $resource = PromptTypeResource::class;
-
-    public function table(Table $table): Table
+    public static function configure(Table $table): Table
     {
         return $table
+            ->query(PromptType::query())
             ->columns([
                 IdColumn::make(),
                 TextColumn::make('title')
@@ -71,35 +67,30 @@ class ListPromptTypes extends ListRecords
                     ->counts('prompts')
                     ->sortable(),
             ])
+            ->recordUrl(fn (PromptType $record): ?string => match (true) {
+                PromptTypeResource::canView($record) => PromptTypeResource::getUrl('view', ['record' => $record]),
+                PromptTypeResource::canEdit($record) => PromptTypeResource::getUrl('edit', ['record' => $record]),
+                default => null,
+            })
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
+                ViewAction::make()
+                    ->url(fn (PromptType $record): string => PromptTypeResource::getUrl('view', ['record' => $record]))
+                    ->authorize('view'),
+                EditAction::make()
+                    ->url(fn (PromptType $record): string => PromptTypeResource::getUrl('edit', ['record' => $record]))
+                    ->authorize('update'),
+                DeleteAction::make()
+                    ->authorize('delete'),
+            ])
+            ->headerActions([
+                CreateAction::make()
+                    ->url(PromptTypeResource::getUrl('create'))
+                    ->authorize('create', PromptType::class),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->action(function (Collection $records): void {
-                            $deletedPromptTypesCount = PromptType::query()
-                                ->whereKey($records)
-                                ->whereDoesntHave('prompts')
-                                ->delete();
-
-                            Notification::make()
-                                ->title('Deleted ' . $deletedPromptTypesCount . ' prompt types')
-                                ->body(($deletedPromptTypesCount < $records->count()) ? ($records->count() - $deletedPromptTypesCount) . ' prompt types were not deleted because they have prompts.' : null)
-                                ->success()
-                                ->send();
-                        })
-                        ->fetchSelectedRecords(false),
+                    DeletePromptTypesBulkAction::make(),
                 ]),
             ]);
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make(),
-        ];
     }
 }

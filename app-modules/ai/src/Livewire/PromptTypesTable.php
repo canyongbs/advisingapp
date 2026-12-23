@@ -34,25 +34,22 @@
 </COPYRIGHT>
 */
 
-namespace AdvisingApp\Consent;
+namespace AdvisingApp\Ai\Livewire;
 
-use Filament\Contracts\Plugin;
-use Filament\Panel;
+use AdvisingApp\Ai\Filament\Resources\PromptTypes\PromptTypeResource;
+use AdvisingApp\Ai\Filament\Resources\PromptTypes\Tables\PromptTypesTable as PromptTypesTableConfiguration;
+use Filament\Tables\Table;
 
-class ConsentPlugin implements Plugin
+class PromptTypesTable extends BaseArtificialIntelligenceTable
 {
-    public function getId(): string
+    public function boot(): void
     {
-        return 'consent';
+        abort_unless(PromptTypeResource::canViewAny(), 403);
     }
 
-    public function register(Panel $panel): void
+    public function table(Table $table): Table
     {
-        $panel->discoverResources(
-            in: __DIR__ . '/Filament/Resources',
-            for: 'AdvisingApp\\Consent\\Filament\\Resources'
-        );
+        return PromptTypesTableConfiguration::configure($table)
+            ->queryStringIdentifier('promptTypes');
     }
-
-    public function boot(Panel $panel): void {}
 }

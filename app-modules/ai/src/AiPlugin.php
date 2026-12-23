@@ -56,6 +56,10 @@ class AiPlugin implements Plugin
             ->discoverPages(
                 in: __DIR__ . '/Filament/Pages',
                 for: 'AdvisingApp\\Ai\\Filament\\Pages'
+            )
+            ->discoverLivewireComponents(
+                in: __DIR__ . '/Livewire',
+                for: 'AdvisingApp\\Ai\\Livewire'
             );
     }
 

@@ -34,33 +34,31 @@
 </COPYRIGHT>
 */
 
-namespace AdvisingApp\Consent\Filament\Resources\ConsentAgreements;
+namespace AdvisingApp\Consent\Filament\Tables;
 
-use AdvisingApp\Consent\Filament\Resources\ConsentAgreements\Pages\ListConsentAgreements;
+use AdvisingApp\Consent\Enums\ConsentAgreementType;
+use AdvisingApp\Consent\Filament\Actions\EditConsentAgreementAction;
 use AdvisingApp\Consent\Models\ConsentAgreement;
-use App\Filament\Clusters\ArtificialIntelligence;
-use Filament\Resources\Resource;
+use App\Filament\Tables\Columns\IdColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
 
-class ConsentAgreementResource extends Resource
+class ConsentAgreementsTable
 {
-    protected static ?string $model = ConsentAgreement::class;
-
-    protected static ?string $cluster = ArtificialIntelligence::class;
-
-    protected static ?string $navigationLabel = 'User Agreement';
-
-    protected static ?int $navigationSort = 10;
-
-    public static function getRelations(): array
+    public static function configure(Table $table): Table
     {
-        return [
-        ];
-    }
-
-    public static function getPages(): array
-    {
-        return [
-            'index' => ListConsentAgreements::route('/'),
-        ];
+        return $table
+            ->query(ConsentAgreement::query())
+            ->columns([
+                IdColumn::make(),
+                TextColumn::make('type')
+                    ->formatStateUsing(fn (ConsentAgreementType $state): ?string => $state->getLabel()),
+                TextColumn::make('title'),
+            ])
+            ->recordAction(fn (ConsentAgreement $record): ?string => auth()->user()?->can('update', $record) ? 'edit' : null)
+            ->recordActions([
+                EditConsentAgreementAction::make(),
+            ])
+            ->toolbarActions([]);
     }
 }

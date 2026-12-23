@@ -34,18 +34,26 @@
 </COPYRIGHT>
 */
 
-namespace AdvisingApp\Consent\Filament\Resources\ConsentAgreements\Pages;
+namespace AdvisingApp\Ai\Filament\Resources\PromptTypes\Actions;
 
-use AdvisingApp\Consent\Filament\Resources\ConsentAgreements\ConsentAgreementResource;
-use Filament\Resources\Pages\EditRecord;
-use Illuminate\Contracts\Support\Htmlable;
+use AdvisingApp\Ai\Models\PromptType;
+use Filament\Actions\DeleteBulkAction;
 
-class EditConsentAgreement extends EditRecord
+class DeletePromptTypesBulkAction
 {
-    protected static string $resource = ConsentAgreementResource::class;
-
-    public function getTitle(): string | Htmlable
+    public static function make(): DeleteBulkAction
     {
-        return "Edit {$this->record->title}";
+        return DeleteBulkAction::make()
+            ->authorize('deleteAny', PromptType::class)
+            ->authorizeIndividualRecords('delete')
+            ->using(function (DeleteBulkAction $action): void {
+                $records = $action->getIndividuallyAuthorizedSelectedRecords();
+                $deletedCount = PromptType::query()
+                    ->whereKey($records->pluck('id')->all())
+                    // Checked again at delete time, in case a prompt was linked after the policy check.
+                    ->whereDoesntHave('prompts')
+                    ->delete();
+                $action->reportBulkProcessingSuccessfulRecordsCount($deletedCount);
+            });
     }
 }
