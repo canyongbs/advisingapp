@@ -1262,6 +1262,25 @@ describe('manual drain', function () use ($drainFixture, $directory, $serviceSta
             ->and($state->startedAt()?->getTimestamp())->toBe($startedAt);
     });
 
+    it('surfaces the start failure when the drain cannot be put back either', function () use ($drainFixture, $directory): void {
+        [$coordinator, $state, , $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::Manual);
+
+        $queueAutoscale->expects('start')->andReturnUsing(function () use ($directory): never {
+            chmod($directory, 0555);
+
+            throw new RuntimeException('s6-svc failed');
+        });
+
+        try {
+            expect(fn (): bool => $coordinator->resume())->toThrow(RuntimeException::class, 's6-svc failed');
+        } finally {
+            chmod($directory, 0755);
+        }
+
+        expect($state->isDraining())->toBeFalse();
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only directory.');
+
     it('does not start an automatic drain over a drain started by hand while it was deciding', function () use ($drainFixture, $serviceState, $directory, $holdDrainLock, $writeDrainFile): void {
         [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
         $queueAutoscale->expects('stop')->never();

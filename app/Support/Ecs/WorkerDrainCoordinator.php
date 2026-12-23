@@ -187,7 +187,9 @@ class WorkerDrainCoordinator
         try {
             $this->queueAutoscale->start();
         } catch (Throwable $exception) {
-            $this->state->start($reason, $startedAt);
+            // The start failure is the one to surface; a drain file that cannot be put back leaves the task without
+            // workers, which the health check catches.
+            rescue(fn () => $this->state->start($reason, $startedAt), report: false);
 
             throw $exception;
         }
