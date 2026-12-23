@@ -36,13 +36,13 @@
 
 namespace AdvisingApp\Ai\Filament\Resources\PromptTypes\Tables;
 
+use AdvisingApp\Ai\Filament\Resources\PromptTypes\Actions\DeletePromptTypesBulkAction;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\PromptTypeResource;
 use AdvisingApp\Ai\Models\PromptType;
 use App\Filament\Tables\Columns\IdColumn;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
@@ -89,18 +89,7 @@ class PromptTypesTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->authorize('deleteAny', PromptType::class)
-                        ->authorizeIndividualRecords('delete')
-                        ->using(function (DeleteBulkAction $action): void {
-                            $records = $action->getIndividuallyAuthorizedSelectedRecords();
-                            $deletedCount = PromptType::query()
-                                ->whereKey($records->pluck('id')->all())
-                                // Checked again at delete time, in case a prompt was linked after the policy check.
-                                ->whereDoesntHave('prompts')
-                                ->delete();
-                            $action->reportBulkProcessingSuccessfulRecordsCount($deletedCount);
-                        }),
+                    DeletePromptTypesBulkAction::make(),
                 ]),
             ]);
     }

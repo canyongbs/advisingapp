@@ -145,6 +145,32 @@ describe('deletion', function () use ($licenses, $permissions): void {
         assertSoftDeleted($deletablePromptType);
         assertNotSoftDeleted($protectedPromptType);
     });
+
+    it('explains in the singular why a single selected prompt type associated with a prompt cannot be deleted', function () use ($licenses, $permissions): void {
+        actingAs(user(
+            licenses: $licenses,
+            permissions: [...$permissions, 'settings.*.delete']
+        ));
+
+        $protectedPromptType = PromptType::factory()->create();
+
+        Prompt::factory()->create([
+            'type_id' => $protectedPromptType->getKey(),
+        ]);
+
+        Livewire::test(PromptTypesTable::class)
+            ->selectTableRecords([$protectedPromptType])
+            ->callAction(TestAction::make(DeleteBulkAction::class)->table()->bulk())
+            ->assertNotified(
+                Notification::make()
+                    ->danger()
+                    ->title('Failed to delete')
+                    ->body('<p>The prompt type cannot be deleted because it is associated with a prompt.</p>')
+                    ->persistent()
+            );
+
+        assertNotSoftDeleted($protectedPromptType);
+    });
 });
 
 describe('authorization', function () use ($licenses, $permissions): void {

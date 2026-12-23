@@ -151,6 +151,10 @@ describe('edit action', function (): void {
         ];
 
         $component = Livewire::test(UserAgreementsTable::class)
+            ->assertActionExists(
+                TestAction::make('edit')->table($consentAgreement),
+                checkActionUsing: fn (Action $action): bool => $action->getModalSubmitAction() === null,
+            )
             ->mountAction(TestAction::make('edit')->table($consentAgreement))
             ->fillForm($updatedData)
             ->mountAction('save_changes');

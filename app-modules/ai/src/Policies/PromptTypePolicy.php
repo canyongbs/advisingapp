@@ -121,6 +121,7 @@ class PromptTypePolicy implements PerformsChecksBeforeAuthorization
 
         if ($hasAssociatedPrompts) {
             return DenyResponse::make('associated_with_prompt', message: fn (int $failureCount, int $totalCount): string => match (true) {
+                $failureCount === 1 && $totalCount === 1 => 'The prompt type cannot be deleted because it is associated with a prompt.',
                 $failureCount === $totalCount => 'All selected prompt types are associated with prompts, so cannot be deleted.',
                 $failureCount === 1 => 'One of the selected prompt types is associated with a prompt, so cannot be deleted.',
                 default => "{$failureCount} of the selected prompt types are associated with prompts, so cannot be deleted.",
