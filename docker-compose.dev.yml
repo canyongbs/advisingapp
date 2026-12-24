@@ -74,7 +74,8 @@ services:
             IMPORT_EXPORT_QUEUE: '${IMPORT_EXPORT_QUEUE:-import-export}'
             # Keeps the autoscaler from sizing the fleet to the host's memory, which on a laptop is dozens of workers.
             QUEUE_AUTOSCALE_MAX_TOTAL_WORKERS: '${QUEUE_AUTOSCALE_MAX_TOTAL_WORKERS:-12}'
-            CREATE_STORAGE_SYMLINK: '${WORKER_CREATE_STORAGE_SYMLINK:-false}'
+            # Only `app` creates public/storage. These containers share one mounted folder, so linking from each of them races.
+            CREATE_STORAGE_SYMLINK: false
         extra_hosts:
             - 'host.docker.internal:host-gateway'
         volumes:
@@ -113,7 +114,8 @@ services:
             CACHE_EVENTS: false
             CACHE_ICONS: false
             CACHE_FILAMENT_COMPONENTS: false
-            CREATE_STORAGE_SYMLINK: '${SCHEDULER_CREATE_STORAGE_SYMLINK:-false}'
+            # Only `app` creates public/storage. These containers share one mounted folder, so linking from each of them races.
+            CREATE_STORAGE_SYMLINK: false
         extra_hosts:
             - 'host.docker.internal:host-gateway'
         volumes:
