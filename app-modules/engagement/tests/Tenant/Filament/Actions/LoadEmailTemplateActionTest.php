@@ -97,3 +97,31 @@ it('lists no templates when filtering by department for a user without a departm
         ->fillForm(['onlyMyDepartmentTemplates' => true])
         ->assertFormFieldExists('emailTemplate', checkFieldUsing: fn (Select $select): bool => $select->getOptions() === []);
 });
+
+it('inserts the subject of the template into the subject of the email', function () use ($loadEmailTemplateAction): void {
+    asSuperAdmin();
+
+    $subject = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Welcome aboard']]]]];
+
+    $template = EmailTemplate::factory()->create(['subject' => $subject]);
+
+    $form = Form::factory()->create(['is_authenticated' => true]);
+
+    Livewire::test(ManageForm::class, ['record' => $form->getRouteKey()])
+        ->fillForm(['emailAutoReply' => ['is_enabled' => true, 'subject' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Old subject']]]]]]], 'emailAutoReplyForm')
+        ->callAction($loadEmailTemplateAction(), data: ['emailTemplate' => $template->getKey()])
+        ->assertFormSet(fn (array $state): bool => data_get($state, 'emailAutoReply.subject.content.0.content.0.text') === 'Welcome aboard', 'emailAutoReplyForm');
+});
+
+it('keeps the subject of the email when the template has no subject', function () use ($loadEmailTemplateAction): void {
+    asSuperAdmin();
+
+    $template = EmailTemplate::factory()->create(['subject' => null]);
+
+    $form = Form::factory()->create(['is_authenticated' => true]);
+
+    Livewire::test(ManageForm::class, ['record' => $form->getRouteKey()])
+        ->fillForm(['emailAutoReply' => ['is_enabled' => true, 'subject' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Old subject']]]]]]], 'emailAutoReplyForm')
+        ->callAction($loadEmailTemplateAction(), data: ['emailTemplate' => $template->getKey()])
+        ->assertFormSet(fn (array $state): bool => data_get($state, 'emailAutoReply.subject.content.0.content.0.text') === 'Old subject', 'emailAutoReplyForm');
+});
