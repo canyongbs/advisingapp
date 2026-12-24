@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fbdc46bb62613d6ccd53a887efc05549",
+    "content-hash": "7d9d32be4632ef892f5ea67855580cd0",
     "packages": [
         {
             "name": "ably/ably-php",
@@ -2126,7 +2126,8 @@
                 "issues": "https://github.com/canyongbs/common/issues",
                 "source": "https://github.com/canyongbs/common/tree/2.58.0"
             },
-            "time": "2026-12-23T16:55:41+00:00"
+            "time": "2026-12-23T16:55:41+00:00",
+            "published-time": "2026-12-23T16:56:12+00:00"
         },
         {
             "name": "canyongbs/model-state-machine",
