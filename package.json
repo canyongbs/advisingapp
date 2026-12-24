@@ -29,7 +29,7 @@
         "resolve-url-loader": "^5.0.0",
         "tailwindcss": "^4.0.0",
         "tippy.js": "^6.3.7",
-        "vite": "^8.4.2",
+        "vite": "^8.4.4",
         "vue-filepond": "^7.0.4"
     },
     "devDependencies": {
@@ -61,14 +61,14 @@
         "pinia": "^2.1.7",
         "postcss": "^8.5.33",
         "postcss-import": "^16.2.0",
-        "prettier": "^3.10.2",
+        "prettier": "^3.10.3",
         "prettier-plugin-blade": "^2.1.21",
         "prettier-plugin-organize-imports": "^4.1.0",
         "pusher-js": "^7.4.0",
         "vue": "^3.5.47",
         "vue-router": "^4.6.5",
         "vue-signature-pad": "^3.0.2",
-        "vue-tsc": "^3.4.1"
+        "vue-tsc": "^3.4.2"
     },
     "allowScripts": {
         "vue-demi@0.14.10": true,
