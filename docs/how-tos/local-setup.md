@@ -228,9 +228,22 @@ port you want.
 
 ### Storage
 
-This application makes use of S3 for storage. Locally, it uses the shared RustFS instance from the
-[traefik](https://github.com/canyongbs/traefik) repository at `https://s3.tools.cgbs.local`, which provisions the
-`advisingapp` bucket and its public-read policy on startup. The `.env.example` is already configured for it:
+This application uses S3 for storage. Locally, it uses the shared RustFS instance from the
+[traefik](https://github.com/canyongbs/traefik) repository, so no AWS account or credentials are needed. See
+[Shared Local S3 Storage](https://github.com/canyongbs/traefik/blob/main/docs/rustfs.md) for how the service works and
+for troubleshooting.
+
+#### Start the shared Traefik environment
+
+Before starting this application, set up and start the shared environment by following the
+[Traefik setup guide](https://github.com/canyongbs/traefik/blob/main/docs/setup.md), including adding the hosts entries
+for `s3.tools.cgbs.local` and `s3-console.tools.cgbs.local` and trusting the local certificate. If you already have it
+set up, update it by running `git pull` and `docker compose up -d --build` in that repository.
+
+#### Configure `.env`
+
+The `.env.example` is already configured for RustFS. If your `.env` has different values, replace them with these, then
+restart the containers with `pls stop` and `pls up -d`:
 
 ```dotenv
 AWS_S3_ACCESS_KEY_ID=rustfsadmin
@@ -246,10 +259,21 @@ AWS_S3_VERIFY_SSL=false
 ```
 
 `AWS_S3_VERIFY_SSL=false` is required because RustFS is served with the self-signed local development certificate.
-Stored files can be browsed in the RustFS console at `https://s3-console.tools.cgbs.local`.
 
-Tenants copy the S3 configuration when they are created, so recreate any existing local tenants with `tenants:create`
-after changing these values.
+Each tenant saves its own copy of the S3 configuration when it is created, so changing `.env` does not affect existing
+tenants. Recreate them from within the `app` container, which replaces their data:
+
+```bash
+php artisan tenants:create test test.advisingapp.local -y
+```
+
+#### Check that it works
+
+1. Upload an avatar on the **Profile Information** page and save.
+2. Open the RustFS console at `https://s3-console.tools.cgbs.local`, sign in with `rustfsadmin` as both the access key
+   and the secret key, and open the `advisingapp` bucket.
+
+The file should be there, in your tenant's folder. If it is not, the tenant is still using old settings.
 
 ### Queue and Scheduler
 
