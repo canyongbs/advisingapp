@@ -31,7 +31,7 @@
         "flatpickr": "^4.6.9",
         "jquery": "^3.8",
         "laravel-echo": "^1.14.0",
-        "prettier": "^3.10.2",
+        "prettier": "^3.10.3",
         "prettier-plugin-blade": "^2.1.21",
         "prettier-plugin-organize-imports": "^4.1.0",
         "pusher-js": "^7.4.0",
@@ -39,10 +39,10 @@
         "select2": "^4.2.0",
         "tailwindcss": "^4.3.5",
         "vue-signature-pad": "^3.0.2",
-        "vue-tsc": "^3.4.1"
+        "vue-tsc": "^3.4.2"
     },
     "dependencies": {
-        "@fontsource-variable/inter": "^5.3.1",
+        "@fontsource-variable/inter": "^5.3.2",
         "@formkit/icons": "^1.2.2",
         "@formkit/themes": "^1.2.2",
         "@formkit/vue": "^1.2.2",
@@ -71,10 +71,10 @@
         "sortablejs": "^1.15.0",
         "tailwindcss-primeui": "^0.6.1",
         "tippy.js": "^6.3.7",
-        "vite": "^8.4.2",
+        "vite": "^8.4.4",
         "vue": "^3.5.47",
         "vue-filepond": "^7.0.4",
-        "vue-router": "^5.6.1"
+        "vue-router": "^5.7.2"
     },
     "allowScripts": {
         "vue-demi@0.14.10": true,
