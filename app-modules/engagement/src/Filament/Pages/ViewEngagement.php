@@ -42,18 +42,22 @@ use AdvisingApp\Engagement\Filament\Actions\SendEngagementAction;
 use AdvisingApp\Engagement\Filament\Schemas\EngagementInfolist;
 use AdvisingApp\Engagement\Models\Engagement;
 use App\Enums\Feature;
+use App\Enums\NavigationGroup;
 use App\Models\User;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
+use UnitEnum;
 
 class ViewEngagement extends Page
 {
     protected string $view = 'engagement::filament.pages.view-engagement';
 
     protected static bool $shouldRegisterNavigation = false;
+
+    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Crm;
 
     #[Locked]
     public Engagement $record;

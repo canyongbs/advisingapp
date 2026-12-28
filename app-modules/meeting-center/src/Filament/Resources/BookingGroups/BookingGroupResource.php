@@ -42,9 +42,11 @@ use AdvisingApp\MeetingCenter\Filament\Resources\BookingGroups\Pages\EditBooking
 use AdvisingApp\MeetingCenter\Filament\Resources\BookingGroups\Pages\ListBookingGroups;
 use AdvisingApp\MeetingCenter\Filament\Resources\BookingGroups\Pages\ViewBookingGroup;
 use AdvisingApp\MeetingCenter\Models\BookingGroup;
+use App\Enums\NavigationGroup;
 use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Resources\Pages\Page;
 use Filament\Resources\Resource;
+use UnitEnum;
 
 class BookingGroupResource extends Resource
 {
@@ -53,6 +55,8 @@ class BookingGroupResource extends Resource
     protected static ?string $model = BookingGroup::class;
 
     protected static bool $shouldRegisterNavigation = false;
+
+    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Scheduling;
 
     protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
 

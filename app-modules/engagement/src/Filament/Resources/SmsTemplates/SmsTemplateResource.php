@@ -40,9 +40,11 @@ use AdvisingApp\Engagement\Filament\Resources\SmsTemplates\Pages\CreateSmsTempla
 use AdvisingApp\Engagement\Filament\Resources\SmsTemplates\Pages\EditSmsTemplate;
 use AdvisingApp\Engagement\Models\SmsTemplate;
 use App\Enums\CommunicationSettingsTab;
+use App\Enums\NavigationGroup;
 use App\Filament\Pages\ManageCommunicationSettings;
 use Filament\Resources\Resource;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 class SmsTemplateResource extends Resource
 {
@@ -51,6 +53,8 @@ class SmsTemplateResource extends Resource
     protected static ?string $modelLabel = 'text message template';
 
     protected static bool $shouldRegisterNavigation = false;
+
+    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
 
     public static function getPages(): array
     {

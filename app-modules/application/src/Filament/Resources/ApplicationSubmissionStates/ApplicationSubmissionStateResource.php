@@ -42,8 +42,10 @@ use AdvisingApp\Application\Filament\Resources\ApplicationSubmissionStates\Pages
 use AdvisingApp\Application\Filament\Resources\ApplicationSubmissionStates\Pages\EditApplicationSubmissionState;
 use AdvisingApp\Application\Filament\Resources\ApplicationSubmissionStates\Pages\ViewApplicationSubmissionState;
 use AdvisingApp\Application\Models\ApplicationSubmissionState;
+use App\Enums\NavigationGroup;
 use Filament\Resources\Resource;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 class ApplicationSubmissionStateResource extends Resource
 {
@@ -56,6 +58,8 @@ class ApplicationSubmissionStateResource extends Resource
     protected static ?string $modelLabel = 'submission stage';
 
     protected static bool $shouldRegisterNavigation = false;
+
+    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
 
     public static function getPages(): array
     {

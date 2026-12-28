@@ -42,6 +42,7 @@ use AdvisingApp\Interaction\Filament\Pages\InteractionManagement;
 use AdvisingApp\Interaction\Filament\Resources\InteractionRelations\Pages\CreateInteractionRelation;
 use AdvisingApp\Interaction\Filament\Resources\InteractionRelations\Pages\EditInteractionRelation;
 use AdvisingApp\Interaction\Models\InteractionRelation;
+use App\Enums\NavigationGroup;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -50,12 +51,15 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rules\Unique;
+use UnitEnum;
 
 class InteractionRelationResource extends Resource
 {
     protected static ?string $model = InteractionRelation::class;
 
     protected static bool $shouldRegisterNavigation = false;
+
+    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
 
     public static function form(Schema $schema): Schema
     {

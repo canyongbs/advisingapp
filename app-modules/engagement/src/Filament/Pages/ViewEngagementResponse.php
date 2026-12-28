@@ -58,6 +58,7 @@ use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\StudentDataModel\Models\StudentEmailAddress;
 use AdvisingApp\StudentDataModel\Models\StudentPhoneNumber;
 use App\Enums\Feature;
+use App\Enums\NavigationGroup;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -79,6 +80,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
+use UnitEnum;
 
 /**
  * @property-read Schema $replyForm
@@ -88,6 +90,8 @@ class ViewEngagementResponse extends Page
     protected string $view = 'engagement::filament.pages.view-engagement-response';
 
     protected static bool $shouldRegisterNavigation = false;
+
+    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Crm;
 
     #[Locked]
     public EngagementResponse $record;
