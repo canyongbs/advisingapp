@@ -76,7 +76,6 @@ trait HasProspectHeader
                 ...([]),
                 ...([]),
             ],
-            'breadcrumbs' => $this->getBreadcrumbs(),
             'details' => [
                 ['Prospect', 'heroicon-m-magnifying-glass-circle'],
                 ...(filled($prospect->preferred) ? [["Goes by \"{$prospect->preferred}\"", 'heroicon-m-heart']] : []),

@@ -41,8 +41,6 @@
 <header class="flex flex-col gap-8">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div class="flex flex-col gap-3">
-            <x-filament::breadcrumbs class="hidden sm:block" :breadcrumbs="$breadcrumbs" />
-
             <div class="flex flex-col gap-x-6 gap-y-1 md:flex-row">
                 <div
                     class="flex h-16 w-16 select-none items-center justify-center overflow-hidden rounded-full bg-blue-500 text-2xl tracking-tighter text-white"
