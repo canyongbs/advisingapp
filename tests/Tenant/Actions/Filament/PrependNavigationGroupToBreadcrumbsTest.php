@@ -45,7 +45,7 @@ use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\Workflow\Models\Workflow;
 use AdvisingApp\Workflow\Models\WorkflowTrigger;
 use App\Actions\Filament\PrependNavigationGroupToBreadcrumbs;
-use App\Filament\Pages\ManageBrowserNotifications;
+use App\Filament\Pages\Timezone;
 use Livewire\Livewire;
 
 use function Tests\asSuperAdmin;
@@ -126,7 +126,7 @@ it('does not add a breadcrumb when there are no breadcrumbs', function (): void 
 it('does not add a breadcrumb when the page has no navigation group', function (): void {
     asSuperAdmin();
 
-    $page = Livewire::test(ManageBrowserNotifications::class)->instance();
+    $page = Livewire::test(Timezone::class)->instance();
     $breadcrumbs = $page->getBreadcrumbs();
 
     expect($breadcrumbs)->not->toBeEmpty()
