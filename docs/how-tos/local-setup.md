@@ -261,11 +261,29 @@ AWS_S3_VERIFY_SSL=false
 `AWS_S3_VERIFY_SSL=false` is required because RustFS is served with the self-signed local development certificate.
 
 Each tenant saves its own copy of the S3 configuration when it is created, so changing `.env` does not affect existing
-tenants. Recreate them from within the `app` container, which replaces their data:
+tenants. Update them in one of these ways.
+
+**Edit the tenant's settings, which keeps its data.** As a super admin, open **Product Integrations > Amazon S3**. In both
+the **S3 Filesystem Settings** and **S3 Public Filesystem Settings** sections, set these values, leave **Root** unchanged
+and save:
+
+| Field                   | Value                                     |
+| ----------------------- | ----------------------------------------- |
+| Key                     | `rustfsadmin`                             |
+| Secret                  | `rustfsadmin`                             |
+| Region                  | `us-east-1`                               |
+| Bucket                  | `advisingapp`                             |
+| URL                     | `https://s3.tools.cgbs.local/advisingapp` |
+| Endpoint                | `https://s3.tools.cgbs.local`             |
+| Use Path Style Endpoint | On                                        |
+
+**Or recreate the tenant, which replaces its data.** From within the `app` container, run:
 
 ```bash
 php artisan tenants:create test test.advisingapp.local -y
 ```
+
+Files uploaded before the change are not copied to RustFS.
 
 #### Check that it works
 
