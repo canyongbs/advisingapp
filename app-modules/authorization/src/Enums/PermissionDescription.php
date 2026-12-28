@@ -59,7 +59,7 @@ enum PermissionDescription: string implements HasLabel
     case EventAttendee = 'This permission group enables the display and management of the Event Attendee feature in the tertiary navigation group View Event. Permission options include create and view event attendees.';
     case ExportHub = 'This permission group enables the display and management of the Export Hub feature in the primary navigation group Data and Analytics. Permission options include view exports.';
     case Form = 'This permission group enables the display and management of the Online Forms feature in the primary navigation group CRM. Permission options include create and view forms.';
-    case Group = 'This permission group enables the display and management of the Student/Prospect Groups feature in the primary navigation group CRM. Permission options include create and view groups.';
+    case Group = 'This permission group enables the display and management of the Groups feature in the primary navigation group CRM. Permission options include create and view groups.';
     case GroupAppointment = 'This permission group enables the display and management of the Group Appointments feature in the primary navigation group Scheduling. Permission options include create and view group appointments.';
     case Interaction = 'This permission group enables the display and management of the Interaction feature in the tertiary navigation group View Student or View Prospect. Permission options include create, view, update, and delete interactions.';
     case JourneyStep = 'This permission group enables the display and management of the Journey Step feature in the tertiary navigation group View Campaign. Permission options include create, view, update, and delete journey steps.';
