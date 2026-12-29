@@ -86,8 +86,8 @@ function sqsOverflowStorageWithTenantDisk(string $tenantId, Filesystem $disk): v
 {
     app()->instance(SqsOverflowStorage::class, new class ($tenantId, $disk) extends SqsOverflowStorage {
         public function __construct(
-            private string $tenantId,
-            private Filesystem $tenantDisk,
+            private readonly string $tenantId,
+            private readonly Filesystem $tenantDisk,
         ) {}
 
         public function disk(?string $tenantId): ?Filesystem

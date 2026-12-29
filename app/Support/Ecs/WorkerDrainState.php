@@ -55,7 +55,7 @@ class WorkerDrainState
     public const int MAX_DRAIN_MINUTES = 30;
 
     public function __construct(
-        private ?string $directory = null,
+        private readonly ?string $directory = null,
     ) {}
 
     public function isDraining(): bool

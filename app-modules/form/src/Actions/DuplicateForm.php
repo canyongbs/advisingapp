@@ -44,9 +44,9 @@ use AdvisingApp\Form\Models\FormStep;
 class DuplicateForm
 {
     public function __construct(
-        private Form $original,
-        private Form $replica,
-        private RemapContentFieldIds $remapContentFieldIds,
+        private readonly Form $original,
+        private readonly Form $replica,
+        private readonly RemapContentFieldIds $remapContentFieldIds,
     ) {}
 
     public function __invoke(): void

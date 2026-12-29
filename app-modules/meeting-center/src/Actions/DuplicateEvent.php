@@ -44,9 +44,9 @@ use AdvisingApp\MeetingCenter\Models\EventRegistrationFormStep;
 class DuplicateEvent
 {
     public function __construct(
-        private Event $original,
-        private Event $replica,
-        private RemapContentFieldIds $remapContentFieldIds,
+        private readonly Event $original,
+        private readonly Event $replica,
+        private readonly RemapContentFieldIds $remapContentFieldIds,
     ) {}
 
     public function __invoke(): void

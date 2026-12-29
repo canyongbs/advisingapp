@@ -48,7 +48,7 @@ class QueueAutoscaleService
     public const string SERVICE_DIRECTORY = '/run/service/queue-autoscale';
 
     public function __construct(
-        private string $procDirectory = '/proc',
+        private readonly string $procDirectory = '/proc',
     ) {}
 
     public function stop(): void

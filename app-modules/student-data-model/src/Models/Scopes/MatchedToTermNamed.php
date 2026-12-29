@@ -52,7 +52,7 @@ class MatchedToTermNamed
     /**
      * @param array<string> $names
      */
-    public function __construct(private array $names) {}
+    public function __construct(private readonly array $names) {}
 
     /**
      * @template TModel of Model

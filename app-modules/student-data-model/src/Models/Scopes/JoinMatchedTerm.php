@@ -54,8 +54,8 @@ class JoinMatchedTerm
      * @param string $enrollmentsTable The name or alias of the enrollments table in the query.
      */
     public function __construct(
-        private bool $includeUnmatched = false,
-        private string $enrollmentsTable = 'enrollments',
+        private readonly bool $includeUnmatched = false,
+        private readonly string $enrollmentsTable = 'enrollments',
     ) {}
 
     /**
