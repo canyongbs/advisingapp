@@ -35,7 +35,6 @@
 */
 
 use AdvisingApp\Ai\Models\AiAssistant;
-use App\Features\EmployeeAdvisorEmbedFeature;
 use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\getJson;
@@ -61,11 +60,4 @@ it('returns the URLs the loader needs to start the widget', function (): void {
             'entry' => route('widgets.ai.employee-advisors.api.entry', ['advisor' => $advisor]),
             'js' => route('widgets.ai.employee-advisors.asset', ['file' => 'advising-app-employee-advisor-widget-app-abc123.js']),
         ]);
-});
-
-it('is not found when the `EmployeeAdvisorEmbedFeature` flag is inactive', function (): void {
-    EmployeeAdvisorEmbedFeature::deactivate();
-
-    getJson(route('widgets.ai.employee-advisors.api.assets', ['advisor' => AiAssistant::factory()->embedEnabled()->create()]))
-        ->assertNotFound();
 });

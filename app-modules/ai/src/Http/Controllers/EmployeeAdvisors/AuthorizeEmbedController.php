@@ -39,7 +39,6 @@ namespace AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors;
 use AdvisingApp\Ai\Actions\CanAccessEmployeeAdvisor;
 use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorSignInCode;
 use AdvisingApp\Ai\Models\AiAssistant;
-use App\Features\EmployeeAdvisorEmbedFeature;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Http\RedirectResponse;
@@ -54,8 +53,6 @@ class AuthorizeEmbedController
         CanAccessEmployeeAdvisor $canAccessEmployeeAdvisor,
         IssueEmployeeAdvisorSignInCode $issueEmployeeAdvisorSignInCode,
     ): Response | RedirectResponse {
-        abort_unless(EmployeeAdvisorEmbedFeature::active(), 404);
-
         $user = auth()->guard('web')->user();
 
         if (! $user instanceof User) {

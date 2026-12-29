@@ -39,15 +39,12 @@ use AdvisingApp\Ai\Jobs\Advisors\RetryAdvisorMessage;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Models\AiThread;
 use AdvisingApp\Authorization\Enums\LicenseType;
-use App\Features\EmployeeAdvisorEmbedFeature;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\withHeader;
 
 beforeEach(function (): void {
-    EmployeeAdvisorEmbedFeature::activate();
-
     withHeader('Origin', 'https://intranet.example.edu');
 });
 

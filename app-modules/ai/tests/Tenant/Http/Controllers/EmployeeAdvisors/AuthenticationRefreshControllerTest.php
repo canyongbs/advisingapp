@@ -38,7 +38,6 @@ use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorEmbedTokens;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
 use AdvisingApp\Authorization\Enums\LicenseType;
-use App\Features\EmployeeAdvisorEmbedFeature;
 use Laravel\Sanctum\PersonalAccessToken;
 
 use function Pest\Laravel\postJson;
@@ -46,8 +45,6 @@ use function Pest\Laravel\withCookie;
 use function Pest\Laravel\withHeader;
 
 beforeEach(function (): void {
-    EmployeeAdvisorEmbedFeature::activate();
-
     withHeader('Origin', 'https://intranet.example.edu');
 });
 
@@ -90,25 +87,4 @@ it('is unauthorized with a refresh token that cannot be refreshed', function () 
         ->assertUnauthorized()
         ->assertExactJson(['error' => 'Unauthorized'])
         ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
-});
-
-it('is not found, and does not use the refresh token, when the `EmployeeAdvisorEmbedFeature` flag is inactive', function () use ($refreshUrl): void {
-    $user = user(
-        licenses: LicenseType::ConversationalAi,
-        permissions: ['assistant.view-any', 'assistant.*.view'],
-    );
-    $advisor = AiAssistant::factory()->embedEnabled()->create();
-    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor);
-
-    EmployeeAdvisorEmbedFeature::deactivate();
-
-    withCookie(EmployeeAdvisorRefreshTokenCookie::NAME, $tokens['refresh_token']->plainTextToken)
-        ->withCredentials()
-        ->postJson($refreshUrl($advisor))
-        ->assertNotFound()
-        ->assertHeaderMissing('Access-Control-Allow-Origin')
-        ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
-
-    expect(PersonalAccessToken::findToken($tokens['refresh_token']->plainTextToken))->not->toBeNull()
-        ->and($user->tokens()->count())->toBe(2);
 });
