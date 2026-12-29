@@ -42,7 +42,6 @@ use AdvisingApp\Form\Models\FormField;
 use AdvisingApp\Form\Models\FormSubmission;
 use AdvisingApp\Form\Models\Secret;
 use AdvisingApp\MeetingCenter\Models\Event;
-use App\Features\PasswordFormFieldFeature;
 use App\Settings\LicenseSettings;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
@@ -132,23 +131,6 @@ it('does not allow an attached secret to be replaced', function (): void {
     ])->assertUnprocessable()->assertJsonValidationErrors('previous_secret_id');
 
     expect($secret->refresh()->value)->toBe($originalValue);
-});
-
-// TODO: Cleanup Task (password-form-field-feature): remove this inactive endpoint test after rollout.
-it('returns 404 for storage and preflight when the password feature is inactive', function (): void {
-    PasswordFormFieldFeature::deactivate();
-
-    $settings = app(LicenseSettings::class);
-    $settings->data->addons->onlineForms = false;
-    $settings->data->addons->onlineAdmissions = false;
-    $settings->data->addons->eventManagement = false;
-    $settings->save();
-
-    postJson(route('widgets.forms.store-secret'), ['value' => 'hunter2'])->assertNotFound();
-    postJson(route('widgets.forms.store-secret'), [])->assertNotFound();
-    options(route('widgets.forms.store-secret.preflight'))->assertNotFound();
-
-    expect(Secret::query()->exists())->toBeFalse();
 });
 
 it('allows application embeds with an Online Admissions license', function (): void {

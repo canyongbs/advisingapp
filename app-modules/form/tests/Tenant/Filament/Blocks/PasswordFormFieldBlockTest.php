@@ -38,7 +38,6 @@ use AdvisingApp\Form\Filament\Blocks\FormFieldBlockRegistry;
 use AdvisingApp\Form\Filament\Blocks\PasswordFormFieldBlock;
 use AdvisingApp\Form\Models\FormField;
 use AdvisingApp\Form\Models\Secret;
-use App\Features\PasswordFormFieldFeature;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -60,13 +59,7 @@ it('only accepts existing unattached secrets', function (): void {
         ->and(Validator::make(['password' => 'plain-text-password'], ['password' => $rules])->passes())->toBeFalse();
 });
 
-it('is only offered when the feature is active', function (): void {
+it('is offered for forms and events', function (): void {
     expect(FormFieldBlockRegistry::keyByType())->toHaveKey('password')
         ->and(FormFieldBlockRegistry::keyByTypeForEvents())->toHaveKey('password');
-
-    // TODO: Cleanup Task (password-form-field-feature): remove the inactive-path assertions and deactivation, retaining the active-path checks.
-    PasswordFormFieldFeature::deactivate();
-
-    expect(FormFieldBlockRegistry::keyByType())->not->toHaveKey('password')
-        ->and(FormFieldBlockRegistry::keyByTypeForEvents())->not->toHaveKey('password');
 });

@@ -37,7 +37,6 @@
 use AdvisingApp\Audit\Models\Audit;
 use AdvisingApp\Audit\Settings\AuditSettings;
 use AdvisingApp\Form\Models\Secret;
-use App\Features\PasswordFormFieldFeature;
 use App\Jobs\PruneModels;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Str;
@@ -105,18 +104,4 @@ it('prunes stale unattached secrets and keeps recent or attached secrets', funct
     expect(Secret::query()->whereKey($stale->getKey())->exists())->toBeFalse()
         ->and(Secret::query()->whereKey($recent->getKey())->exists())->toBeTrue()
         ->and(Secret::query()->whereKey($attached->getKey())->exists())->toBeTrue();
-});
-
-// TODO: Cleanup Task (password-form-field-feature): delete this test after rollout when PasswordFormFieldFeature is cleaned up.
-it('does not query secrets before their migration while the password feature is inactive', function (): void {
-    PasswordFormFieldFeature::deactivate();
-
-    $secret = new Secret();
-    $secret->getConnection()->getSchemaBuilder()->dropIfExists($secret->getTable());
-
-    Exceptions::fake();
-
-    (new PruneModels())->handle();
-
-    Exceptions::assertNothingReported();
 });
