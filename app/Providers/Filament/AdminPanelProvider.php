@@ -38,6 +38,7 @@ namespace App\Providers\Filament;
 
 use AdvisingApp\Authorization\Filament\Pages\Auth\EmailFirstLogin;
 use AdvisingApp\Theme\Settings\ThemeSettings;
+use App\Actions\Filament\PrependNavigationGroupToBreadcrumbs;
 use App\Enums\NavigationGroup;
 use App\Filament\Clusters\ProfileSettings;
 use App\Filament\Pages\Dashboard;
@@ -58,6 +59,7 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Infolists\Components\Entry;
 use Filament\Navigation\MenuItem;
+use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Assets\Asset;
@@ -79,6 +81,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Livewire\Livewire;
 use Saade\FilamentFullCalendar\FilamentFullCalendarPlugin;
 use ShuvroRoy\FilamentSpatieLaravelHealth\FilamentSpatieLaravelHealthPlugin;
 use Spatie\Health\Enums\Status;
@@ -119,6 +122,7 @@ class AdminPanelProvider extends PanelProvider
             ->readOnlyRelationManagersOnResourceViewPagesByDefault(false)
             ->resourceEditPageRedirect('view')
             ->maxContentWidth('full')
+            ->breadcrumbs(false)
             ->discoverClusters(in: app_path('Filament/Clusters'), for: 'App\\Filament\\Clusters')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->resources([])
@@ -242,6 +246,25 @@ class AdminPanelProvider extends PanelProvider
                     });
 
                     return $showBanner ? new HtmlString(Blade::render('<livewire:sso-credentials-expiring-alert />')) : null;
+                },
+            )
+            ->renderHook(
+                PanelsRenderHook::PAGE_START,
+                function (): ?Htmlable {
+                    $page = Livewire::current();
+
+                    assert($page instanceof Page);
+
+                    $breadcrumbs = app(PrependNavigationGroupToBreadcrumbs::class)($page, $page->getBreadcrumbs());
+
+                    if (blank($breadcrumbs)) {
+                        return null;
+                    }
+
+                    return new HtmlString(Blade::render(
+                        '<x-filament::breadcrumbs :breadcrumbs="$breadcrumbs" class="hidden sm:block" />',
+                        ['breadcrumbs' => $breadcrumbs],
+                    ));
                 },
             )
             ->globalSearchResourceOptIn();

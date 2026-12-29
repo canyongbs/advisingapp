@@ -67,8 +67,8 @@
     @apply gap-y-4;
 }
 
-.fi-page-header-main-ctn > .fi-breadcrumbs {
-    @apply -mb-4 rounded-lg bg-gray-100 px-4 py-2 dark:bg-white/5;
+.fi-page > .fi-breadcrumbs {
+    @apply mt-8 -mb-4 rounded-lg bg-gray-100 px-4 py-2 dark:bg-white/5;
 }
 
 .chat-notifications .fi-no-notification-close-btn {
