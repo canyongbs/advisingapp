@@ -47,7 +47,7 @@
         "@formkit/themes": "^1.2.2",
         "@formkit/vue": "^1.2.2",
         "@heroicons/vue": "^2.1.1",
-        "@pinia/colada": "^1.4.9",
+        "@pinia/colada": "^2.0.3",
         "@ryangjchandler/alpine-clipboard": "^2.3.0",
         "@tailwindcss/forms": "^0.5.11",
         "@tailwindcss/typography": "^0.5.20",
