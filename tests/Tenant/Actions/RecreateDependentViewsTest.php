@@ -73,7 +73,7 @@ it('recreates the views that depend on a replaced table, directly or through oth
 });
 
 it('leaves the table and its views as they were when the callback fails', function () use ($replaceSourceTable): void {
-    expect(fn () => app(RecreateDependentViews::class)(['recreate_views_source'], function () use ($replaceSourceTable): void {
+    expect(fn () => app(RecreateDependentViews::class)(['recreate_views_source'], function () use ($replaceSourceTable): never {
         $replaceSourceTable();
 
         throw new RuntimeException('The replacement failed.');

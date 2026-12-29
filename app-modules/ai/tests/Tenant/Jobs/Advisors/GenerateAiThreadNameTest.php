@@ -114,7 +114,7 @@ it('saves the name and reports the exception if broadcasting AdvisorThreadRename
 
     config(['broadcasting.default' => 'null']);
 
-    Event::listen(AdvisorThreadRenamed::class, function (): void {
+    Event::listen(AdvisorThreadRenamed::class, function (): never {
         throw new Exception('The broadcast connection is down.');
     });
 
