@@ -48,6 +48,8 @@ use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
+use Illuminate\Auth\Access\Events\GateEvaluated;
+use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -215,6 +217,47 @@ describe('deletion', function () use ($licenses, $permissions): void {
         'non-admin' => false,
         'admin' => true,
     ]);
+
+    it('does not bulk delete a prompt type when a confidential prompt is assigned after authorization', function () use ($licenses, $permissions): void {
+        actingAs(user(licenses: $licenses));
+
+        $deletablePromptType = PromptType::factory()->create();
+        $protectedPromptType = PromptType::factory()->create();
+        $confidentialPrompt = Prompt::factory()->create(['is_confidential' => true]);
+
+        actingAs(user(
+            licenses: $licenses,
+            permissions: [...$permissions, 'settings.*.delete'],
+        ));
+
+        $table = Livewire::test(PromptTypesTable::class)
+            ->selectTableRecords([$deletablePromptType, $protectedPromptType]);
+
+        $wasPromptAssigned = false;
+
+        Event::listen(function (GateEvaluated $event) use ($confidentialPrompt, $protectedPromptType, &$wasPromptAssigned): void {
+            $record = $event->arguments[0] ?? null;
+
+            if (
+                $wasPromptAssigned
+                || $event->ability !== 'delete'
+                || ! $record instanceof PromptType
+                || ! $record->is($protectedPromptType)
+            ) {
+                return;
+            }
+
+            $wasPromptAssigned = true;
+            $confidentialPrompt->type()->associate($protectedPromptType);
+            $confidentialPrompt->save();
+        });
+
+        $table->callAction(TestAction::make(DeleteBulkAction::class)->table()->bulk());
+
+        expect($wasPromptAssigned)->toBeTrue();
+        assertSoftDeleted($deletablePromptType);
+        assertNotSoftDeleted($protectedPromptType);
+    });
 
     it('does not offer single deletion of a prompt type used by a confidential prompt the user cannot see', function () use ($licenses, $permissions): void {
         actingAs(user(licenses: $licenses));
