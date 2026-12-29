@@ -40,17 +40,12 @@ use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
 use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Authorization\Enums\TokenAbility;
-use App\Features\EmployeeAdvisorEmbedFeature;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Laravel\Sanctum\PersonalAccessToken;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
-
-beforeEach(function (): void {
-    EmployeeAdvisorEmbedFeature::activate();
-});
 
 $permittedUser = fn (): User => user(
     licenses: LicenseType::ConversationalAi,
@@ -178,12 +173,4 @@ it('does not issue tokens to a user who cannot use the advisor', function () use
         ->assertViewHas('error', 'You do not have access to this advisor.');
 
     expect($user->tokens()->count())->toBe(0);
-});
-
-it('is not found when the `EmployeeAdvisorEmbedFeature` flag is inactive', function () use ($permittedUser, $authorizeUrl): void {
-    EmployeeAdvisorEmbedFeature::deactivate();
-
-    actingAs($permittedUser())
-        ->get($authorizeUrl(AiAssistant::factory()->embedEnabled()->create()))
-        ->assertNotFound();
 });

@@ -38,7 +38,6 @@ namespace AdvisingApp\Ai\Http\Middleware;
 
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Models\Scopes\AiAssistantConfidentialScope;
-use App\Features\EmployeeAdvisorEmbedFeature;
 use Closure;
 use Fruitcake\Cors\CorsService;
 use Illuminate\Http\Request;
@@ -54,12 +53,6 @@ class EmployeeAdvisorWidgetCors
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
-
-        // Until the flag is active, the `authorized_domains` column may not exist yet, and preflight
-        // requests must keep failing with the 404 returned by the routes.
-        if (! EmployeeAdvisorEmbedFeature::active()) {
-            return $response;
-        }
 
         $requestingUrlHeader = $request->headers->get('origin') ?? $request->headers->get('referer');
 
