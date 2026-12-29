@@ -76,10 +76,12 @@ class EmailTemplate extends Model implements HasMedia, HasRichContent
     protected $fillable = [
         'name',
         'description',
+        'subject',
         'content',
     ];
 
     protected $casts = [
+        'subject' => 'array',
         'content' => 'array',
     ];
 
@@ -98,21 +100,26 @@ class EmailTemplate extends Model implements HasMedia, HasRichContent
 
     public function setUpRichContent(): void
     {
+        $mergeTags = [
+            'recipient first name' => '{{ recipient first name }}',
+            'recipient last name' => '{{ recipient last name }}',
+            'recipient full name' => '{{ recipient full name }}',
+            'recipient email' => '{{ recipient email }}',
+            'recipient preferred name' => '{{ recipient preferred name }}',
+            'user first name' => '{{ user first name }}',
+            'user full name' => '{{ user full name }}',
+            'user job title' => '{{ user job title }}',
+            'user email' => '{{ user email }}',
+            'user phone number' => '{{ user phone number }}',
+        ];
+
+        $this->registerRichContent('subject')
+            ->mergeTags($mergeTags);
+
         $this->registerRichContent('content')
             ->fileAttachmentsDisk('s3-public')
             ->fileAttachmentProvider(SpatieMediaLibraryFileAttachmentProvider::make())
             ->fileAttachmentsVisibility('public')
-            ->mergeTags([
-                'recipient first name' => '{{ recipient first name }}',
-                'recipient last name' => '{{ recipient last name }}',
-                'recipient full name' => '{{ recipient full name }}',
-                'recipient email' => '{{ recipient email }}',
-                'recipient preferred name' => '{{ recipient preferred name }}',
-                'user first name' => '{{ user first name }}',
-                'user full name' => '{{ user full name }}',
-                'user job title' => '{{ user job title }}',
-                'user email' => '{{ user email }}',
-                'user phone number' => '{{ user phone number }}',
-            ]);
+            ->mergeTags($mergeTags);
     }
 }
