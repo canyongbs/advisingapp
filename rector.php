@@ -51,6 +51,7 @@ use Rector\DeadCode\Rector\Ternary\TernaryToBooleanOrFalseToBooleanAndRector;
 use Rector\DeadCode\Rector\TryCatch\RemoveDeadTryCatchRector;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
 use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
+use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 
 require_once __DIR__ . '/rector-rules/AddInteractsWithMediaUseTagRector.php';
 
@@ -92,5 +93,6 @@ return RectorConfig::configure()
         RemoveNullPropertyInitializationRector::class,
         RecastingRemovalRector::class,
         SimplifyEmptyCheckOnEmptyArrayRector::class,
+        AddClosureNeverReturnTypeRector::class,
         ReadOnlyPropertyRector::class,
     ]);
