@@ -176,7 +176,7 @@ class ListResourceHubArticles extends ListRecords
                             $uuidMap[$mediaItem->uuid] = $newMedia->uuid;
                         }
 
-                        if (! empty($uuidMap) && is_array($replica->article_details)) {
+                        if ($uuidMap !== [] && is_array($replica->article_details)) {
                             $details = $replica->article_details;
                             $json = json_encode($details);
 

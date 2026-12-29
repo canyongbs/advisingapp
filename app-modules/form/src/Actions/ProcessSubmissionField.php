@@ -407,7 +407,7 @@ class ProcessSubmissionField
             }
         }
 
-        if (! empty($updates)) {
+        if ($updates !== []) {
             $prospect->update($updates);
         }
     }

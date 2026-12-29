@@ -181,7 +181,7 @@ class GetAvailableGroupAppointmentSlots
         foreach ($allBusyPeriods as $busy) {
             $availableBlocks = $this->splitBlocksAroundBusyPeriod($availableBlocks, $busy);
 
-            if (empty($availableBlocks)) {
+            if ($availableBlocks === []) {
                 return [];
             }
         }

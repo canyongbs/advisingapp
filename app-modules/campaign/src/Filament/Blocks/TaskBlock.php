@@ -93,7 +93,7 @@ class TaskBlock extends CampaignActionBlock
                                         $query->tap(new WithoutAnyAdmin());
                                         $selected = array_filter((array) ($component->getState() ?? []));
 
-                                        if (! empty($selected)) {
+                                        if ($selected !== []) {
                                             $query->orWhereIn('id', $selected);
                                         }
                                     })
@@ -107,7 +107,7 @@ class TaskBlock extends CampaignActionBlock
                                         $query->tap(new WithoutAnyAdmin());
                                         $selected = array_filter((array) ($component->getState() ?? []));
 
-                                        if (! empty($selected)) {
+                                        if ($selected !== []) {
                                             $query->orWhereIn('id', $selected);
                                         }
                                     })

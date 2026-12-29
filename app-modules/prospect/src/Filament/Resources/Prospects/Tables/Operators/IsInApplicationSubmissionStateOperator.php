@@ -85,7 +85,7 @@ class IsInApplicationSubmissionStateOperator extends Operator
                         ->where(function (Builder $query) use ($selectedIds): void {
                             $query->withoutArchived();  // @phpstan-ignore method.notFound
 
-                            if (! empty($selectedIds)) {
+                            if ($selectedIds !== []) {
                                 $query->orWhereIn('id', $selectedIds);
                             }
                         })
