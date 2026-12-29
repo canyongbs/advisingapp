@@ -40,15 +40,12 @@ use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Authorization\Enums\TokenAbility;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\EmployeeAdvisorEmbedFeature;
 use App\Models\User;
 
 use function Pest\Laravel\withHeader;
 use function Pest\Laravel\withToken;
 
 beforeEach(function (): void {
-    EmployeeAdvisorEmbedFeature::activate();
-
     withHeader('Origin', 'https://intranet.example.edu');
 });
 
@@ -115,14 +112,4 @@ it('is forbidden for a confidential advisor the user has not been given access t
     withToken(app(IssueEmployeeAdvisorEmbedTokens::class)($permittedUser(), $advisor)['access_token']->plainTextToken)
         ->postJson($startThreadUrl($advisor))
         ->assertForbidden();
-});
-
-it('is not found when the `EmployeeAdvisorEmbedFeature` flag is inactive', function () use ($permittedUser, $startThreadUrl): void {
-    $advisor = AiAssistant::factory()->embedEnabled()->create();
-
-    EmployeeAdvisorEmbedFeature::deactivate();
-
-    withToken(app(IssueEmployeeAdvisorEmbedTokens::class)($permittedUser(), $advisor)['access_token']->plainTextToken)
-        ->postJson($startThreadUrl($advisor))
-        ->assertNotFound();
 });

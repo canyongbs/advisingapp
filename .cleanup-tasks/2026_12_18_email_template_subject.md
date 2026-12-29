@@ -1,16 +1,14 @@
 ---
-title: Employee Advisor Embed Feature
-created: 2026-12-15
+title: Email Template Subject
+created: 2026-12-18
 ready: true
 ---
 
 ## Feature Flags
 
-- App\Features\EmployeeAdvisorEmbedFeature
+- App\Features\EmailTemplateSubjectFeature
 
 ## Temporary Migrations
-
-- app-modules/ai/database/migrations/2026_12_16_172649_tmp_activate_employee_advisor_embed_feature.php
 
 ## Additional Cleanup
 

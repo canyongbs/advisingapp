@@ -38,7 +38,7 @@ namespace App\Features;
 
 use App\Support\AbstractFeatureFlag;
 
-class EmployeeAdvisorEmbedFeature extends AbstractFeatureFlag
+class EmailTemplateSubjectFeature extends AbstractFeatureFlag
 {
     public function resolve(mixed $scope): mixed
     {

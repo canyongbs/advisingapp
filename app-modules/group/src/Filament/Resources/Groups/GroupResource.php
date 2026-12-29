@@ -54,12 +54,6 @@ class GroupResource extends Resource
 
     protected static ?string $navigationLabel = 'Groups';
 
-    protected static ?string $breadcrumb = 'Student/Prospect Groups';
-
-    protected static ?string $modelLabel = 'Student/Prospect Group';
-
-    protected static ?string $pluralModelLabel = 'Student/Prospect Groups';
-
     protected static ?string $slug = 'groups';
 
     public static function getPages(): array

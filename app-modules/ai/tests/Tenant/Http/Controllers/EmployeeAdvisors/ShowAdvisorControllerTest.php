@@ -38,17 +38,13 @@ use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorEmbedTokens;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
 use AdvisingApp\Authorization\Enums\LicenseType;
-use App\Features\EmployeeAdvisorEmbedFeature;
 use Laravel\Sanctum\PersonalAccessToken;
 
-use function Pest\Laravel\options;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\withCookie;
 use function Pest\Laravel\withHeader;
 
 beforeEach(function (): void {
-    EmployeeAdvisorEmbedFeature::activate();
-
     withHeader('Origin', 'https://intranet.example.edu');
 });
 
@@ -135,35 +131,3 @@ it('rejects an advisor that cannot be embedded', function (array $attributes) us
     'default advisor' => [['is_default' => true]],
     'archived advisor' => [['archived_at' => now()]],
 ]);
-
-it('is not found, and does not use the refresh token, when the `EmployeeAdvisorEmbedFeature` flag is inactive', function () use ($entryUrl): void {
-    $user = user(
-        licenses: LicenseType::ConversationalAi,
-        permissions: ['assistant.view-any', 'assistant.*.view'],
-    );
-    $advisor = AiAssistant::factory()->embedEnabled()->create();
-    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor);
-
-    EmployeeAdvisorEmbedFeature::deactivate();
-
-    withCookie(EmployeeAdvisorRefreshTokenCookie::NAME, $tokens['refresh_token']->plainTextToken)
-        ->withCredentials()
-        ->postJson($entryUrl($advisor))
-        ->assertNotFound()
-        ->assertHeaderMissing('Access-Control-Allow-Origin')
-        ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
-
-    expect(PersonalAccessToken::findToken($tokens['refresh_token']->plainTextToken))->not->toBeNull()
-        ->and($user->tokens()->count())->toBe(2);
-});
-
-it('fails preflight requests when the `EmployeeAdvisorEmbedFeature` flag is inactive', function () use ($entryUrl): void {
-    EmployeeAdvisorEmbedFeature::deactivate();
-
-    options($entryUrl(AiAssistant::factory()->embedEnabled()->create()), headers: [
-        'Origin' => 'https://intranet.example.edu',
-        'Access-Control-Request-Method' => 'POST',
-    ])
-        ->assertNotFound()
-        ->assertHeaderMissing('Access-Control-Allow-Origin');
-});

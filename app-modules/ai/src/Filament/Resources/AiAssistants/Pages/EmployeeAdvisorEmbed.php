@@ -40,7 +40,6 @@ use AdvisingApp\Ai\Filament\Resources\AiAssistants\Actions\EmbedSnippetAction;
 use AdvisingApp\Ai\Filament\Resources\AiAssistants\AiAssistantResource;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Form\Rules\IsDomain;
-use App\Features\EmployeeAdvisorEmbedFeature;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Toggle;
@@ -64,10 +63,6 @@ class EmployeeAdvisorEmbed extends EditRecord
 
     public static function canAccess(array $parameters = []): bool
     {
-        if (! EmployeeAdvisorEmbedFeature::active()) {
-            return false;
-        }
-
         $assistant = $parameters['record'] ?? null;
 
         if ($assistant instanceof AiAssistant && $assistant->is_default) {

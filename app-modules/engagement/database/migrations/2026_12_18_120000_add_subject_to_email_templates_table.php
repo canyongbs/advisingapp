@@ -34,21 +34,33 @@
 </COPYRIGHT>
 */
 
-use App\Features\EmployeeAdvisorEmbedFeature;
+use App\Features\EmailTemplateSubjectFeature;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Tpetry\PostgresqlEnhanced\Schema\Blueprint;
+use Tpetry\PostgresqlEnhanced\Support\Facades\Schema;
 
-/**
- * Makes embedding Employee Advisors available, after the migration that adds the embed settings
- * to `ai_assistants`.
- */
 return new class () extends Migration {
     public function up(): void
     {
-        EmployeeAdvisorEmbedFeature::activate();
+        DB::transaction(function (): void {
+            Schema::table('email_templates', function (Blueprint $table): void {
+                // @phpstan-ignore Common.jsonColumnInMigration
+                $table->json('subject')->nullable();
+            });
+
+            EmailTemplateSubjectFeature::activate();
+        });
     }
 
     public function down(): void
     {
-        EmployeeAdvisorEmbedFeature::deactivate();
+        DB::transaction(function (): void {
+            EmailTemplateSubjectFeature::deactivate();
+
+            Schema::table('email_templates', function (Blueprint $table): void {
+                $table->dropColumn('subject');
+            });
+        });
     }
 };

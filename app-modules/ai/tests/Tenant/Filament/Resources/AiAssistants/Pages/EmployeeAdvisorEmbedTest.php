@@ -38,7 +38,6 @@ use AdvisingApp\Ai\Filament\Resources\AiAssistants\AiAssistantResource;
 use AdvisingApp\Ai\Filament\Resources\AiAssistants\Pages\EmployeeAdvisorEmbed;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Authorization\Enums\LicenseType;
-use App\Features\EmployeeAdvisorEmbedFeature;
 use App\Models\Authenticatable;
 use App\Settings\LicenseSettings;
 use Illuminate\Support\Facades\Storage;
@@ -51,8 +50,6 @@ beforeEach(function (): void {
     $settings = app(LicenseSettings::class);
     $settings->data->addons->employeeAdvisors = true;
     $settings->save();
-
-    EmployeeAdvisorEmbedFeature::activate();
 
     actingAs(user(
         licenses: LicenseType::ConversationalAi,
@@ -164,15 +161,6 @@ describe('embed snippet', function (): void {
 });
 
 describe('authorization', function (): void {
-    it('denies access to the embed page when the `EmployeeAdvisorEmbedFeature` flag is inactive', function (): void {
-        EmployeeAdvisorEmbedFeature::deactivate();
-
-        $assistant = AiAssistant::factory()->create();
-
-        get(AiAssistantResource::getUrl('embed', ['record' => $assistant]))
-            ->assertForbidden();
-    });
-
     it('denies access to the embed page for the default advisor', function (): void {
         $assistant = AiAssistant::factory()->create(['is_default' => true]);
 
