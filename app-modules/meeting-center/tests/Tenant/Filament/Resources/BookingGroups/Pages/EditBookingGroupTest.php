@@ -186,7 +186,7 @@ it('tracks last_updated_by user correctly', function (): void {
     $bookingGroup->users()->attach($meetingOwner);
 
     expect($bookingGroup->created_by_id)->toBe($creator->id);
-    expect($bookingGroup->last_updated_by_id)->toBe(null);
+    expect($bookingGroup->last_updated_by_id)->toBeNull();
 
     actingAs($editor);
 
