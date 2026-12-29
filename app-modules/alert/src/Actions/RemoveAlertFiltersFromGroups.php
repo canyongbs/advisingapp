@@ -104,14 +104,14 @@ class RemoveAlertFiltersFromGroups
                                 $alertConfigurationIds
                             );
 
-                            if (! empty($cleanedGroupRules)) {
+                            if ($cleanedGroupRules !== []) {
                                 $group['rules'] = $cleanedGroupRules;
                                 $cleanedGroups[] = $group;
                             }
                         }
                     }
 
-                    if (! empty($cleanedGroups)) {
+                    if ($cleanedGroups !== []) {
                         $rule['data']['groups'] = $cleanedGroups;
                         $cleaned[$key] = $rule;
                     }

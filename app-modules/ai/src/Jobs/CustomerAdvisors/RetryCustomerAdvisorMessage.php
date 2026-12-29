@@ -200,7 +200,7 @@ class RetryCustomerAdvisorMessage implements ShouldQueue
                 $chunkCount++;
             }
 
-            if (! empty($chunkBuffer)) {
+            if ($chunkBuffer !== []) {
                 event(new CustomerAdvisorMessageChunk(
                     $this->advisor,
                     $this->thread,

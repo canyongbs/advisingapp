@@ -229,7 +229,7 @@ class ManageAlerts extends Page implements HasForms
                         }
                     }
 
-                    if (! empty($configurationData)) {
+                    if ($configurationData !== []) {
                         $config->configuration->update($configurationData);
                     }
                 }
@@ -239,7 +239,7 @@ class ManageAlerts extends Page implements HasForms
 
             DB::commit();
 
-            if ($dispatchFilterRemoval && ! empty($this->alertIdsBeingDisabled)) {
+            if ($dispatchFilterRemoval && $this->alertIdsBeingDisabled !== []) {
                 RemoveAlertFiltersFromGroupsJob::dispatch($this->alertIdsBeingDisabled);
             }
 

@@ -183,7 +183,7 @@ test('Super Admin Users do not show up in UsersRelationManager for Departments s
         ->assertFormFieldExists('recordId', checkFieldUsing: function (Select $select) use ($superAdmin): bool {
             $options = $select->getSearchResults($superAdmin->name);
 
-            return empty($options);
+            return $options === [];
         })->assertSuccessful();
 });
 

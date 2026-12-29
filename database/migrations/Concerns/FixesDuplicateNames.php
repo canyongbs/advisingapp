@@ -230,7 +230,7 @@ trait FixesDuplicateNames
             }
         }
 
-        if (! empty($updates)) {
+        if ($updates !== []) {
             $this->batchUpdate($updates);
         }
     }
@@ -263,7 +263,7 @@ trait FixesDuplicateNames
      */
     private function batchUpdate(array $updates): void
     {
-        if (empty($updates)) {
+        if ($updates === []) {
             return;
         }
 
@@ -326,7 +326,7 @@ trait FixesDuplicateNames
                     }
                 }
 
-                if (! empty($updates)) {
+                if ($updates !== []) {
                     DB::transaction(function () use ($updates): void {
                         $this->batchUpdate($updates);
                     });
