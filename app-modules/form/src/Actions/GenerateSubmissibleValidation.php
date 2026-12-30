@@ -69,33 +69,31 @@ class GenerateSubmissibleValidation
      */
     public function fields(array $blocks, Collection $fields): array
     {
-        return $fields
-            ->mapWithKeys(function (SubmissibleField $field) use ($blocks): array {
-                $rules = collect();
+        $validationRules = [];
 
-                if ($field->is_required) {
-                    $rules->push('required');
-                }
+        foreach ($fields as $field) {
+            $rules = collect();
 
-                if (! isset($blocks[$field->type])) {
-                    return [];
-                }
+            if ($field->is_required) {
+                $rules->push('required');
+            }
 
-                $blockClass = $blocks[$field->type];
-                $blockRules = $blockClass::getValidationRules($field);
-                $nestedRules = $blockClass::getNestedValidationRules($field);
+            if (! isset($blocks[$field->type])) {
+                continue;
+            }
 
-                $result = [
-                    $field->getKey() => $rules->merge($blockRules)->all(),
-                ];
+            $blockClass = $blocks[$field->type];
+            $blockRules = $blockClass::getValidationRules($field);
+            $nestedRules = $blockClass::getNestedValidationRules($field);
 
-                foreach ($nestedRules as $nestedKey => $nestedRule) {
-                    $result[$field->getKey() . '.' . $nestedKey] = $nestedRule;
-                }
+            $validationRules[$field->getKey()] = $rules->merge($blockRules)->all();
 
-                return $result;
-            })
-            ->all();
+            foreach ($nestedRules as $nestedKey => $nestedRule) {
+                $validationRules[$field->getKey() . '.' . $nestedKey] = $nestedRule;
+            }
+        }
+
+        return $validationRules;
     }
 
     public function wizardRules(Submissible $submissible): array
