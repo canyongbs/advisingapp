@@ -35,8 +35,10 @@
 */
 
 use AdvisingApp\Authorization\Http\Controllers\Api\CreateOneTimeLoginUrlController;
+use App\Http\Controllers\Api\ShowApidapterConnectionController;
 use App\Http\Controllers\UpdateAzureSsoSettingsController;
 use App\Http\Controllers\UtilizationMetricsApiController;
+use App\Http\Middleware\CheckApidapterKey;
 use App\Http\Middleware\CheckOlympusKey;
 use Illuminate\Support\Facades\Route;
 use Spatie\Health\Http\Controllers\HealthCheckJsonResultsController;
@@ -54,4 +56,13 @@ Route::middleware([
         ->name('utilization-metrics');
 
     Route::post('/one-time-login', CreateOneTimeLoginUrlController::class)->name('api.one-time-login.url');
+});
+
+// Apidapter authenticates with its own per-tenant key, never the Olympus key.
+Route::middleware([
+    'throttle:api',
+    CheckApidapterKey::class,
+])->group(function (): void {
+    Route::get('/apidapter/connection', ShowApidapterConnectionController::class)
+        ->name('api.apidapter.connection');
 });
