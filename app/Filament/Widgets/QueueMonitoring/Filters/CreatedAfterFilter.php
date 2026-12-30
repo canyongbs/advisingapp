@@ -37,6 +37,7 @@
 namespace App\Filament\Widgets\QueueMonitoring\Filters;
 
 use App\Settings\DisplaySettings;
+use CanyonGBS\Common\Support\DateParser;
 use Carbon\CarbonImmutable;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Tables\Filters\Filter;
@@ -55,16 +56,23 @@ class CreatedAfterFilter
                     ->default(CarbonImmutable::now()->subDay()->toDateTimeString()),
             ])
             ->query(function (Builder $query, array $data): Builder {
-                if (blank($data['value'] ?? null)) {
+                // The picker holds its value in the user's display timezone, while created_at is in the app's.
+                $createdAfter = DateParser::parse($data['value'] ?? null, timezone: app(DisplaySettings::class)->getTimezone());
+
+                if ($createdAfter === null) {
                     return $query;
                 }
 
-                // The picker holds its value in the user's display timezone, while created_at is in the app's.
-                $createdAfter = CarbonImmutable::parse($data['value'], app(DisplaySettings::class)->getTimezone())
-                    ->setTimezone(Config::string('app.timezone'));
-
-                return $query->where('created_at', '>=', $createdAfter);
+                return $query->where('created_at', '>=', $createdAfter->setTimezone(Config::string('app.timezone')));
             })
-            ->indicateUsing(fn (array $data): ?string => blank($data['value'] ?? null) ? null : 'After ' . CarbonImmutable::parse($data['value'])->toDayDateTimeString());
+            ->indicateUsing(function (array $data): ?string {
+                $createdAfter = DateParser::parse($data['value'] ?? null);
+
+                if ($createdAfter === null) {
+                    return null;
+                }
+
+                return 'After ' . $createdAfter->toDayDateTimeString();
+            });
     }
 }
