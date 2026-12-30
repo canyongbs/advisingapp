@@ -81,7 +81,10 @@ it('connects the tenant with a connection code', function () use ($connectorId, 
         ->assertNotified('Connected to Apidapter')
         ->assertRedirect(ManageApidapterSettings::getUrl());
 
-    expect(app(ApidapterSettings::class)->isKey('the-apidapter-key'))->toBeTrue();
+    $settings = app(ApidapterSettings::class);
+    $settings->refresh();
+
+    expect($settings->isKey('the-apidapter-key'))->toBeTrue();
 });
 
 it('shows why the tenant could not be connected', function () use ($code): void {
@@ -127,6 +130,7 @@ it('disconnects the tenant, so its key stops working', function () use ($connect
         ->assertRedirect(ManageApidapterSettings::getUrl());
 
     $settings = app(ApidapterSettings::class);
+    $settings->refresh();
 
     expect($settings->isConnected())->toBeFalse()
         ->and($settings->connector_id)->toBeNull()

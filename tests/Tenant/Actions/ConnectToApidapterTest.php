@@ -65,6 +65,7 @@ it('connects the tenant and keeps only a hash of the key', function () use ($con
     $connect($code);
 
     $settings = app(ApidapterSettings::class);
+    $settings->refresh();
 
     expect($settings->connector_id)->toBe($connectorId)
         ->and($settings->key_hash)->toBe(ApidapterSettings::hashKey('the-apidapter-key'))
@@ -81,7 +82,10 @@ it('accepts a code with surrounding whitespace', function () use ($connectorId, 
 
     $connect("  {$code}\n");
 
-    expect(app(ApidapterSettings::class)->isKey('the-apidapter-key'))->toBeTrue();
+    $settings = app(ApidapterSettings::class);
+    $settings->refresh();
+
+    expect($settings->isKey('the-apidapter-key'))->toBeTrue();
 });
 
 it('explains why the tenant could not be connected, and stores nothing', function (Closure $response, string $message) use ($connectorId, $code, $connectUrl, $connect): void {
