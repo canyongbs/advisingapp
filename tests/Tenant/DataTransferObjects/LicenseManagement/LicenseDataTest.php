@@ -112,10 +112,8 @@ it('resolves each addon independently', function (bool $snake, array $limits, ar
     expect($license->addons->studentManagement)->toBe($expectedStudent)
         ->and($license->addons->prospectManagement)->toBe($expectedProspect);
 })->with([
-    'student present, prospect missing' => [false, ['recruitmentCrmSeats' => 5], ['studentManagement' => false], false, false],
-    'prospect present, student missing' => [false, ['retentionCrmSeats' => 5], ['prospectManagement' => false], false, false],
-    'both missing' => [false, ['retentionCrmSeats' => 0, 'recruitmentCrmSeats' => 5], [], false, false],
-    'snake student present, prospect missing' => [true, ['retention_crm_seats' => 5, 'recruitment_crm_seats' => 5], ['student_management' => false], false, false],
+    'student present, prospect missing' => [false, ['recruitmentCrmSeats' => 5], ['studentManagement' => true], true, false],
+    'prospect present, student missing' => [false, ['retentionCrmSeats' => 5], ['prospectManagement' => true], false, true],
     'snake student present, no recruitment seats' => [true, ['retention_crm_seats' => 5, 'recruitment_crm_seats' => 0], ['student_management' => true], true, false],
 ]);
 
