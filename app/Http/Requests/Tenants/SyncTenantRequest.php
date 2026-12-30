@@ -73,8 +73,7 @@ class SyncTenantRequest extends FormRequest
             'addons.enterpriseAi' => ['required', 'boolean'],
             'addons.unifiedInbox' => ['required', 'boolean'],
             'addons.organizationSupport' => ['required', 'boolean'],
-            // TODO: Cleanup Task (student-management): change `sometimes` to `required` once every license source sends the key.
-            'addons.studentManagement' => ['sometimes', 'boolean'],
+            'addons.studentManagement' => ['required', 'boolean'],
             'addons.prospectManagement' => ['required', 'boolean'],
             'smartPrompts' => ['nullable', 'array'],
             'smartPrompts.*' => ['array'],
