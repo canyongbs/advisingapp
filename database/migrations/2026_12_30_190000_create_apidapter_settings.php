@@ -49,7 +49,7 @@ return new class () extends SettingsMigration {
             }
 
             try {
-                $this->migrator->add('apidapter.key_hash');
+                $this->migrator->addEncrypted('apidapter.key_hash');
             } catch (SettingAlreadyExists) {
                 // do nothing
             }

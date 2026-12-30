@@ -40,8 +40,9 @@ use Carbon\CarbonImmutable;
 use Spatie\LaravelSettings\Settings;
 
 /**
- * This tenant's connection to an Apidapter connector. Only a hash of the key
- * Apidapter issued is kept, so the key itself is never stored here.
+ * This tenant's connection to an Apidapter connector. Only an encrypted
+ * SHA-512 hash of the key Apidapter issued is kept, so the key itself is
+ * never stored here.
  */
 class ApidapterSettings extends Settings
 {
@@ -56,9 +57,19 @@ class ApidapterSettings extends Settings
         return 'apidapter';
     }
 
+    /**
+     * @return string[]
+     */
+    public static function encrypted(): array
+    {
+        return [
+            'key_hash',
+        ];
+    }
+
     public static function hashKey(string $key): string
     {
-        return hash('sha256', $key);
+        return hash('sha512', $key);
     }
 
     /**
