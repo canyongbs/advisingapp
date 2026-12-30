@@ -1,7 +1,7 @@
 ---
 title: Apidapter Connection
 created: 2026-12-30
-ready: false
+ready: true
 ---
 
 ## Feature Flags
