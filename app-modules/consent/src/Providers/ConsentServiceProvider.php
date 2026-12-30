@@ -36,26 +36,13 @@
 
 namespace AdvisingApp\Consent\Providers;
 
-use AdvisingApp\Consent\ConsentPlugin;
 use AdvisingApp\Consent\Models\ConsentAgreement;
 use AdvisingApp\Consent\Models\UserConsentAgreement;
-use Filament\Panel;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
 class ConsentServiceProvider extends ServiceProvider
 {
-    public function register(): void
-    {
-        Panel::configureUsing(function (Panel $panel): void {
-            if ($panel->getId() !== 'admin') {
-                return;
-            }
-
-            $panel->plugin(new ConsentPlugin());
-        });
-    }
-
     public function boot(): void
     {
         Relation::morphMap([

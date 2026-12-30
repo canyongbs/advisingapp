@@ -37,6 +37,7 @@
 namespace AdvisingApp\Ai\Models;
 
 use AdvisingApp\Ai\Database\Factories\PromptTypeFactory;
+use AdvisingApp\Ai\Models\Scopes\ConfidentialPromptScope;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -67,5 +68,16 @@ class PromptType extends Model
     public function prompts(): HasMany
     {
         return $this->hasMany(Prompt::class, 'type_id');
+    }
+
+    /**
+     * Includes confidential prompts the current user cannot see. Only use this to decide whether the
+     * prompt type is in use, never to show prompts.
+     *
+     * @return HasMany<Prompt, $this>
+     */
+    public function promptsIncludingConfidential(): HasMany
+    {
+        return $this->prompts()->withoutGlobalScope(ConfidentialPromptScope::class);
     }
 }

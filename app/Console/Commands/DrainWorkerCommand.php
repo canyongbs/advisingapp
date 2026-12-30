@@ -55,7 +55,7 @@ class DrainWorkerCommand extends Command
             }
 
             if (! $coordinator->resume()) {
-                $this->error('This drain cannot be cancelled: a deployment is replacing the task, or it has already released its ECS protection.');
+                $this->error('This drain cannot be cancelled: a deployment is replacing the task, or it has already started releasing its ECS protection.');
 
                 return self::FAILURE;
             }

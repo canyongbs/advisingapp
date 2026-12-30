@@ -61,7 +61,7 @@ class SaveSubmissibleFieldsFromContent
 
                 $content = $this->decodeContent($stepData['content'] ?? []);
 
-                if (! empty($content)) {
+                if ($content !== []) {
                     $content['content'] = $this->saveFieldsFromComponents(
                         $submissible,
                         $content['content'] ?? [],
@@ -80,7 +80,7 @@ class SaveSubmissibleFieldsFromContent
         } else {
             $content = $this->decodeContent($data['content'] ?? []);
 
-            if (! empty($content)) {
+            if ($content !== []) {
                 $content['content'] = $this->saveFieldsFromComponents(
                     $submissible,
                     $content['content'] ?? [],

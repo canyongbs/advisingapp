@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Authorization\Models\Role;
 use AdvisingApp\Campaign\Models\CampaignAction;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Models\EmailMessage;
@@ -42,8 +43,10 @@ use AdvisingApp\Notification\Models\SmsMessage;
 use AdvisingApp\Notification\Models\SmsMessageEvent;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Term;
+use App\Models\SystemUser;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -410,4 +413,40 @@ describe('2026_11_30_145212_add_status_to_enrollments_table', function (): void 
             }
         );
     });
+});
+
+test('2026_12_29_144959_remove_unused_permission_groups_and_drop_permission_system_user_table removes the unused permissions and groups and drops the permission_system_user table', function (): void {
+    isolatedMigration(
+        '2026_12_29_144959_remove_unused_permission_groups_and_drop_permission_system_user_table',
+        function (): void {
+            $role = Role::create(['name' => 'Test Role', 'guard_name' => 'web']);
+            $role->givePermissionTo(['calendar.view-any', 'user.view-any']);
+
+            $systemUser = SystemUser::factory()->create();
+            $systemUser->givePermissionTo(['engagement_batch.view-any', 'prospect.view-any']);
+
+            expect(Schema::hasTable('permission_system_user'))->toBeTrue();
+
+            expect(Artisan::call('migrate', [
+                '--path' => 'database/migrations/2026_12_29_144959_remove_unused_permission_groups_and_drop_permission_system_user_table.php',
+            ]))->toBe(Command::SUCCESS)
+                ->and(Schema::hasTable('permission_system_user'))->toBeFalse()
+                ->and(DB::table('permissions')->where(function (Builder $query): void {
+                    foreach (['calendar', 'case_history', 'change_request', 'change_request_response', 'engagement_batch', 'event_registration_form', 'interaction_campaign'] as $prefix) {
+                        $query->orWhere('name', 'like', "{$prefix}.%");
+                    }
+                })->exists())->toBeFalse()
+                ->and(DB::table('permission_groups')->whereIn('name', [
+                    'Calendar',
+                    'Case History',
+                    'Change Request',
+                    'Change Request Response',
+                    'Engagement Batch',
+                    'Event Registration Form',
+                    'Interaction Campaign',
+                ])->exists())->toBeFalse()
+                ->and($role->permissions()->pluck('name')->all())->toBe(['user.view-any'])
+                ->and($systemUser->permissions()->pluck('name')->all())->toBe(['prospect.view-any']);
+        }
+    );
 });

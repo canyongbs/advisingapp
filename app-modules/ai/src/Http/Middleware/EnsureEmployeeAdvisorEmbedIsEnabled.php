@@ -37,7 +37,6 @@
 namespace AdvisingApp\Ai\Http\Middleware;
 
 use AdvisingApp\Ai\Models\AiAssistant;
-use App\Features\EmployeeAdvisorEmbedFeature;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,10 +48,6 @@ class EnsureEmployeeAdvisorEmbedIsEnabled
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! EmployeeAdvisorEmbedFeature::active()) {
-            return response()->json(['error' => 'Not found.'], Response::HTTP_NOT_FOUND);
-        }
-
         $advisor = $request->route('advisor');
 
         if (! $advisor instanceof AiAssistant) {

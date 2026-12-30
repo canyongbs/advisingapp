@@ -44,6 +44,7 @@ use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInpu
 use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
+use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
@@ -95,6 +96,9 @@ class EngagementBatchEmailBlock extends CampaignActionBlock
                     ['attachFiles', 'mergeTags'],
                     ['clearFormatting'],
                     ['undo', 'redo'],
+                ])
+                ->plugins([
+                    InsertImagePlugin::make(),
                 ])
                 ->activePanel('mergeTags')
                 ->resizableImages()

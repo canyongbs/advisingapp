@@ -37,6 +37,7 @@
 namespace App\Filament\Pages;
 
 use AdvisingApp\Authorization\Enums\LicenseType;
+use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
 use App\Models\User;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Toggle;
@@ -71,6 +72,9 @@ class EmailSignature extends ProfilePage
                             ->live(),
                         RichEditor::make('signature')
                             ->toolbarButtons([['bold', 'italic', 'strike', 'underline', 'small', 'textColor', 'link', 'attachFiles']])
+                            ->plugins([
+                                InsertImagePlugin::make(),
+                            ])
                             ->extraInputAttributes(['style' => 'min-height: 12rem;'])
                             ->json()
                             ->required(fn (Get $get): mixed => $get('is_signature_enabled'))

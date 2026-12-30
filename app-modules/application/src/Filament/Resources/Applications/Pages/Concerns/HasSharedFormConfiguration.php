@@ -43,6 +43,7 @@ use AdvisingApp\Form\Actions\SaveSubmissibleFieldsFromContent;
 use AdvisingApp\Form\Enums\Rounding;
 use AdvisingApp\Form\Filament\Blocks\FormFieldBlockRegistry;
 use AdvisingApp\Form\Rules\IsDomain;
+use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
 use App\Enums\FontWeight;
 use CanyonGBS\Common\Filament\Forms\Components\ColorSelect;
 use Filament\Forms\Components\Repeater;
@@ -182,6 +183,9 @@ trait HasSharedFormConfiguration
                 ['small'],
                 ['attachFiles'],
                 ['grid', 'customBlocks'],
+            ])
+            ->plugins([
+                InsertImagePlugin::make(),
             ])
             ->resizableImages()
             ->fileAttachmentsDisk('s3-public')

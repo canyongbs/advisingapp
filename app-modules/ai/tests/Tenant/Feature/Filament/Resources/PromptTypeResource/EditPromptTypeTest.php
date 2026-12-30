@@ -34,6 +34,8 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Ai\Enums\ArtificialIntelligenceTab;
+use AdvisingApp\Ai\Filament\Pages\ArtificialIntelligence;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\Pages\EditPromptType;
 use AdvisingApp\Ai\Filament\Resources\PromptTypes\PromptTypeResource;
 use AdvisingApp\Ai\Models\PromptType;
@@ -139,7 +141,8 @@ it('can delete a record', function () use ($licenses, $permissions): void {
         ->assertSuccessful()
         ->assertActionExists(DeleteAction::class)
         ->assertActionEnabled(DeleteAction::class)
-        ->callAction(DeleteAction::class);
+        ->callAction(DeleteAction::class)
+        ->assertRedirect(ArtificialIntelligence::getUrl(['tab' => ArtificialIntelligenceTab::PromptTypes->value]));
 
     // TODO: Bring back when we propagate soft deletes
     //assertDatabaseCount(PromptType::class, 0);

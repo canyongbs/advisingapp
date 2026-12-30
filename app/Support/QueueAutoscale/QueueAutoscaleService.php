@@ -61,11 +61,14 @@ class QueueAutoscaleService
         Process::run(['/command/s6-svc', '-u', self::SERVICE_DIRECTORY])->throw();
     }
 
+    /**
+     * Throws when s6 cannot report the service's state, as an unknown state must not be taken for a stopped manager.
+     */
     public function isRunning(): bool
     {
-        $result = Process::run(['/command/s6-svstat', '-u', self::SERVICE_DIRECTORY]);
+        $result = Process::run(['/command/s6-svstat', '-u', self::SERVICE_DIRECTORY])->throw();
 
-        return $result->successful() && (Str::trim($result->output()) === 'true');
+        return Str::trim($result->output()) === 'true';
     }
 
     /**

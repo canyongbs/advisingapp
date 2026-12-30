@@ -37,6 +37,13 @@
 use AdvisingApp\Form\Actions\GenerateFormKitSchema;
 use AdvisingApp\Form\Models\Form;
 
+it('binds password preparation to raw form submissions', function (): void {
+    $schema = app(GenerateFormKitSchema::class)(Form::factory()->make());
+
+    expect($schema['props']['onSubmit'])->toBe('$submitForm')
+        ->and($schema['props']['onSubmitRaw'])->toBe('$preparePasswordSubmit');
+});
+
 it('generates standardized wizard navigation', function (): void {
     $form = Form::factory()->create(['is_wizard' => true]);
 

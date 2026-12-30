@@ -108,29 +108,61 @@ class EcsWorkerServiceClient
 
         assert(is_array($deployments));
 
-        $primaryDeploymentId = null;
+        $primaryDeployment = null;
+        $deploymentsCreatedAt = [];
+        $failedDeploymentIds = [];
 
         foreach ($deployments as $deployment) {
-            if (is_array($deployment) && (($deployment['status'] ?? null) === 'PRIMARY') && is_string($deployment['id'] ?? null)) {
-                $primaryDeploymentId = $deployment['id'];
+            if ((! is_array($deployment)) || (! is_string($deployment['id'] ?? null))) {
+                continue;
+            }
+
+            if (($deployment['createdAt'] ?? null) instanceof DateTimeInterface) {
+                $deploymentsCreatedAt[$deployment['id']] = CarbonImmutable::instance($deployment['createdAt']);
+            }
+
+            if (($deployment['rolloutState'] ?? null) === 'FAILED') {
+                $failedDeploymentIds[] = $deployment['id'];
+            }
+
+            if (($deployment['status'] ?? null) === 'PRIMARY') {
+                $primaryDeployment = $deployment;
             }
         }
 
         // Every task would otherwise look older than the primary deployment and drain.
-        if ($primaryDeploymentId === null) {
+        if ($primaryDeployment === null) {
             throw new UnexpectedValueException('ECS described the worker service without a primary deployment.');
+        }
+
+        $primaryDesiredCount = $primaryDeployment['desiredCount'] ?? null;
+        $primaryRunningCount = $primaryDeployment['runningCount'] ?? null;
+
+        // Without the counts, replaced tasks could drain before their replacements are running.
+        if ((! is_int($primaryDesiredCount)) || (! is_int($primaryRunningCount))) {
+            throw new UnexpectedValueException('ECS described the worker service\'s primary deployment without its task counts.');
         }
 
         $desiredCount = $service['desiredCount'] ?? null;
         $runningCount = $service['runningCount'] ?? null;
+        $pendingCount = $service['pendingCount'] ?? null;
 
-        assert(is_int($desiredCount) && is_int($runningCount));
+        assert(is_int($desiredCount) && is_int($runningCount) && is_int($pendingCount));
+
+        $deploymentConfiguration = $service['deploymentConfiguration'] ?? null;
+        $maximumPercent = is_array($deploymentConfiguration) ? ($deploymentConfiguration['maximumPercent'] ?? null) : null;
 
         return new EcsServiceState(
-            primaryDeploymentId: $primaryDeploymentId,
+            primaryDeploymentId: $primaryDeployment['id'],
             deploymentCount: count($deployments),
             desiredCount: $desiredCount,
             runningCount: $runningCount,
+            pendingCount: $pendingCount,
+            maximumPercent: is_int($maximumPercent) ? $maximumPercent : null,
+            primaryDesiredCount: $primaryDesiredCount,
+            primaryRunningCount: $primaryRunningCount,
+            deploymentsCreatedAt: $deploymentsCreatedAt,
+            failedDeploymentIds: $failedDeploymentIds,
         );
     }
 

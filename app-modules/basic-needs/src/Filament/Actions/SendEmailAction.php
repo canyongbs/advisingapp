@@ -42,6 +42,7 @@ use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectEmailAddress;
+use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
 use AdvisingApp\StudentDataModel\Models\Scopes\WithoutArchivedStudents;
 use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\StudentDataModel\Models\StudentEmailAddress;
@@ -173,6 +174,9 @@ class SendEmailAction
                             ['clearFormatting'],
                             ['undo', 'redo'],
                         ])
+                        ->plugins([
+                            InsertImagePlugin::make(),
+                        ])
                         ->activePanel('mergeTags')
                         ->resizableImages()
                         ->json()
@@ -200,6 +204,9 @@ class SendEmailAction
                     ->live(),
                 RichEditor::make('signature')
                     ->toolbarButtons([['bold', 'italic', 'strike', 'underline', 'small', 'textColor', 'link', 'attachFiles']])
+                    ->plugins([
+                        InsertImagePlugin::make(),
+                    ])
                     ->extraInputAttributes(['style' => 'min-height: 12rem;'])
                     ->json()
                     ->required(fn (Get $get): mixed => $get('is_signature_enabled'))

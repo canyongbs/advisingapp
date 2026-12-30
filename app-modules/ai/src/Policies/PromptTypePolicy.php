@@ -41,6 +41,7 @@ use AdvisingApp\Authorization\Enums\LicenseType;
 use App\Concerns\PerformsLicenseChecks;
 use App\Models\Authenticatable;
 use App\Policies\Contracts\PerformsChecksBeforeAuthorization;
+use Filament\Support\Authorization\DenyResponse;
 use Illuminate\Auth\Access\Response;
 
 class PromptTypePolicy implements PerformsChecksBeforeAuthorization
@@ -108,10 +109,23 @@ class PromptTypePolicy implements PerformsChecksBeforeAuthorization
         );
     }
 
+    /**
+     * Reuses the `prompts_including_confidential_exists` attribute loaded by the prompt types table,
+     * so checking each table row or bulk-selected record does not run an extra query.
+     */
     public function delete(Authenticatable $authenticatable, PromptType $promptType): Response
     {
-        if ($promptType->prompts()->exists()) {
-            return Response::deny('The prompt type cannot be deleted because it is associated with a prompt.');
+        $hasAssociatedPrompts = array_key_exists('prompts_including_confidential_exists', $promptType->getAttributes())
+            ? (bool) $promptType->getAttribute('prompts_including_confidential_exists')
+            : $promptType->promptsIncludingConfidential()->exists();
+
+        if ($hasAssociatedPrompts) {
+            return DenyResponse::make('associated_with_prompt', message: fn (int $failureCount, int $totalCount): string => match (true) {
+                $failureCount === 1 && $totalCount === 1 => 'The prompt type cannot be deleted because it is associated with a prompt.',
+                $failureCount === $totalCount => 'All selected prompt types are associated with prompts, so cannot be deleted.',
+                $failureCount === 1 => 'One of the selected prompt types is associated with a prompt, so cannot be deleted.',
+                default => "{$failureCount} of the selected prompt types are associated with prompts, so cannot be deleted.",
+            });
         }
 
         if ($authenticatable->isAiAdmin()) {
@@ -154,7 +168,7 @@ class PromptTypePolicy implements PerformsChecksBeforeAuthorization
 
     public function forceDelete(Authenticatable $authenticatable, PromptType $promptType): Response
     {
-        if ($promptType->prompts()->exists()) {
+        if ($promptType->promptsIncludingConfidential()->exists()) {
             return Response::deny('The prompt type cannot be deleted because it is associated with a prompt.');
         }
 

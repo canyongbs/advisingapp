@@ -52,6 +52,7 @@ use AdvisingApp\Notification\Enums\NotificationChannel;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\Prospect\Models\ProspectEmailAddress;
 use AdvisingApp\Prospect\Models\ProspectPhoneNumber;
+use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
 use AdvisingApp\StudentDataModel\Models\Scopes\Textable;
 use AdvisingApp\StudentDataModel\Models\Student;
 use AdvisingApp\StudentDataModel\Models\StudentEmailAddress;
@@ -222,6 +223,9 @@ class ViewEngagementResponse extends Page
                         ['attachFiles', 'mergeTags'],
                         ['clearFormatting'],
                         ['undo', 'redo'],
+                    ])
+                    ->plugins([
+                        InsertImagePlugin::make(),
                     ])
                     ->activePanel('mergeTags')
                     ->resizableImages()

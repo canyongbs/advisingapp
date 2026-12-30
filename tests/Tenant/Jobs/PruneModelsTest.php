@@ -36,8 +36,10 @@
 
 use AdvisingApp\Audit\Models\Audit;
 use AdvisingApp\Audit\Settings\AuditSettings;
+use AdvisingApp\Form\Models\Secret;
 use App\Jobs\PruneModels;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Str;
 
 it('prunes stale records and keeps recent ones', function (): void {
     $stale = Audit::factory()->create();
@@ -79,4 +81,27 @@ it('reports a failing model and still prunes the rest', function (): void {
     expect($job->laterPrunerRan)->toBeTrue();
 
     Exceptions::assertReported(fn (RuntimeException $throw): bool => $throw->getMessage() === 'prune failed');
+});
+
+it('prunes stale unattached secrets and keeps recent or attached secrets', function (): void {
+    $stale = Secret::factory()->create();
+    $recent = Secret::factory()->create();
+    $attached = Secret::factory()->create();
+
+    Secret::query()->whereKey($stale->getKey())->update([
+        'updated_at' => now()->subDays(2),
+    ]);
+    Secret::query()->whereKey($attached->getKey())->update([
+        'related_id' => (string) Str::uuid(),
+        'related_type' => 'form_field_submission',
+        'updated_at' => now()->subDays(2),
+    ]);
+
+    expect(Secret::query()->whereKey($stale->getKey())->exists())->toBeTrue();
+
+    (new PruneModels())->handle();
+
+    expect(Secret::query()->whereKey($stale->getKey())->exists())->toBeFalse()
+        ->and(Secret::query()->whereKey($recent->getKey())->exists())->toBeTrue()
+        ->and(Secret::query()->whereKey($attached->getKey())->exists())->toBeTrue();
 });

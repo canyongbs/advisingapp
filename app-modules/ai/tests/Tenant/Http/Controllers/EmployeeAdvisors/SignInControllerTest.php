@@ -41,7 +41,6 @@ use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
 use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Authorization\Enums\TokenAbility;
-use App\Features\EmployeeAdvisorEmbedFeature;
 use App\Models\User;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -50,8 +49,6 @@ use function Pest\Laravel\travel;
 use function Pest\Laravel\withHeader;
 
 beforeEach(function (): void {
-    EmployeeAdvisorEmbedFeature::activate();
-
     withHeader('Origin', 'https://intranet.example.edu');
 });
 
@@ -143,17 +140,4 @@ it('does not accept a malformed sign-in code', function (string $signInCode) use
 it('requires a sign-in code', function () use ($signInUrl): void {
     postJson($signInUrl(AiAssistant::factory()->embedEnabled()->create()))
         ->assertJsonValidationErrors(['sign_in_code' => 'required']);
-});
-
-it('is not found, and does not use the sign-in code, when the `EmployeeAdvisorEmbedFeature` flag is inactive', function () use ($permittedUser, $signInUrl): void {
-    $advisor = AiAssistant::factory()->embedEnabled()->create();
-    $signInCode = app(IssueEmployeeAdvisorSignInCode::class)($permittedUser(), $advisor)->plainTextToken;
-
-    EmployeeAdvisorEmbedFeature::deactivate();
-
-    postJson($signInUrl($advisor), ['sign_in_code' => $signInCode])
-        ->assertNotFound()
-        ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
-
-    expect(PersonalAccessToken::findToken($signInCode))->not->toBeNull();
 });

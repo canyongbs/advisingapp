@@ -88,6 +88,7 @@ class FormFieldBlockRegistry
             PhoneFormFieldBlock::class,
             UrlFormFieldBlock::class,
             UploadFormFieldBlock::class,
+            PasswordFormFieldBlock::class,
         ];
     }
 
@@ -112,6 +113,7 @@ class FormFieldBlockRegistry
             SelectFormFieldBlock::class,
             RadioFormFieldBlock::class,
             UploadFormFieldBlock::class,
+            PasswordFormFieldBlock::class,
             EventSignatureFormFieldBlock::class,
         ];
     }

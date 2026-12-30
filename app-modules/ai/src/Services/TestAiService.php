@@ -104,7 +104,7 @@ class TestAiService implements AiService
             ));
         }
 
-        if (! empty($files)) {
+        if ($files !== []) {
             $message->files()->saveMany($files);
         }
 

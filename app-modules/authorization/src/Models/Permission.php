@@ -43,10 +43,11 @@ use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids as HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
 use Spatie\Permission\Models\Permission as SpatiePermission;
+use Spatie\Permission\PermissionRegistrar;
 
 /**
  * @mixin IdeHelperPermission
@@ -61,11 +62,17 @@ class Permission extends SpatiePermission implements Auditable
     use UsesTenantConnection;
 
     /**
-     * @return BelongsToMany<SystemUser, $this>
+     * @return MorphToMany<SystemUser, $this>
      */
-    public function systemUsers(): BelongsToMany
+    public function systemUsers(): MorphToMany
     {
-        return $this->belongsToMany(SystemUser::class);
+        return $this->morphedByMany(
+            SystemUser::class,
+            'model',
+            config('permission.table_names.model_has_permissions'),
+            app(PermissionRegistrar::class)->pivotPermission,
+            config('permission.column_names.model_morph_key'),
+        );
     }
 
     /**

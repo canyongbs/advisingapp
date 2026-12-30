@@ -42,6 +42,7 @@ use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInpu
 use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
+use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
 use AdvisingApp\Workflow\Models\WorkflowDetails;
 use AdvisingApp\Workflow\Models\WorkflowEngagementEmailDetails;
 use Filament\Forms\Components\Field;
@@ -97,6 +98,9 @@ class EngagementEmailBlock extends WorkflowActionBlock
                     ['attachFiles', 'mergeTags'],
                     ['clearFormatting'],
                     ['undo', 'redo'],
+                ])
+                ->plugins([
+                    InsertImagePlugin::make(),
                 ])
                 ->activePanel('mergeTags')
                 ->resizableImages()

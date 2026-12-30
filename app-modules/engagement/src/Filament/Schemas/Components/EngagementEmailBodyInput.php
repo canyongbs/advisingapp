@@ -40,6 +40,7 @@ use AdvisingApp\Engagement\Filament\Actions\LoadEmailTemplateAction;
 use AdvisingApp\Engagement\Models\EmailTemplate;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Engagement\Models\EngagementBatch;
+use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -59,6 +60,9 @@ class EngagementEmailBodyInput
                 ['attachFiles', 'mergeTags'],
                 ['clearFormatting'],
                 ['undo', 'redo'],
+            ])
+            ->plugins([
+                InsertImagePlugin::make(),
             ])
             ->activePanel('mergeTags')
             ->resizableImages()

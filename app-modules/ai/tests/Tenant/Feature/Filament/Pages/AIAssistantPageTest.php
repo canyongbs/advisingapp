@@ -1194,7 +1194,7 @@ test('super admin users do not show up in email user search', function () use ($
             $options = $select->getOptions();
             $searchOptions = $select->getSearchResults($superAdmin->name);
 
-            return ! in_array($superAdmin->name, $options) && empty($searchOptions);
+            return ! in_array($superAdmin->name, $options) && $searchOptions === [];
         });
 });
 
@@ -1211,7 +1211,7 @@ test('super admin users do not show up in clone user search', function () use ($
             $options = $select->getOptions();
             $searchOptions = $select->getSearchResults($superAdmin->name);
 
-            return ! in_array($superAdmin->name, $options) && empty($searchOptions);
+            return ! in_array($superAdmin->name, $options) && $searchOptions === [];
         });
 });
 

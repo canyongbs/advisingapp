@@ -42,6 +42,7 @@ use AdvisingApp\ResourceHub\Filament\Resources\ResourceHubArticles\ResourceHubAr
 use AdvisingApp\ResourceHub\Models\ResourceHubCategory;
 use AdvisingApp\ResourceHub\Models\ResourceHubQuality;
 use AdvisingApp\ResourceHub\Models\ResourceHubStatus;
+use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
 use App\Filament\Forms\Components\UserSelect;
 use Filament\Actions\Action as BaseAction;
 use Filament\Forms\Components\RichEditor;
@@ -84,6 +85,9 @@ class EditResourceHubArticle extends EditRecord
                                         ['grid', 'table', 'details'],
                                         ['clearFormatting'],
                                         ['undo', 'redo'],
+                                    ])
+                                    ->plugins([
+                                        InsertImagePlugin::make(),
                                     ])
                                     ->resizableImages()
                                     ->columnSpanFull()

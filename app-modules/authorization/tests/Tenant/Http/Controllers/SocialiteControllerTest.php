@@ -37,15 +37,21 @@
 use AdvisingApp\Authorization\Enums\AzureMatchingProperty;
 use AdvisingApp\Authorization\Settings\AzureSsoSettings;
 use App\Models\User;
+use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\withSession;
 
 use SocialiteProviders\Azure\User as AzureUser;
 
@@ -173,3 +179,36 @@ it('passes the login hint to the provider along with the prompt only when it is 
     'valid email' => ['user@example.com', ['prompt' => 'select_account', 'login_hint' => 'user@example.com']],
     'invalid email' => ['not-an-email', ['prompt' => 'select_account']],
 ]);
+
+describe('invalid state', function (): void {
+    it('sends a signed out user back to login with a message and reports the failure', function (array $session, bool $hadState): void {
+        Exceptions::fake();
+
+        withSession($session)
+            ->get(route('socialite.callback', ['provider' => 'azure', 'state' => 'returned-state']))
+            ->assertRedirect(Filament::getLoginUrl());
+
+        Notification::assertNotified('Sign-in could not be completed. Please try again.');
+
+        Exceptions::assertReported(InvalidStateException::class);
+
+        expect(Context::get('socialite_session_had_state'))->toBe($hadState);
+    })->with([
+        'no state in the session' => [[], false],
+        'different state in the session' => [['state' => 'other-state'], true],
+    ]);
+
+    it('sends a signed in user to the dashboard without a message', function (): void {
+        Exceptions::fake();
+
+        $user = User::factory()->external()->create();
+
+        actingAs($user)
+            ->get(route('socialite.callback', ['provider' => 'azure', 'state' => 'returned-state']))
+            ->assertRedirect(Filament::getUrl());
+
+        Notification::assertNotNotified();
+
+        assertAuthenticatedAs($user);
+    });
+});

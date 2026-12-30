@@ -209,7 +209,7 @@ class CreateBookingGroup extends CreateRecord
                                 return true;
                             }
 
-                            return ! empty($selectedDepartmentIds) && User::query()
+                            return $selectedDepartmentIds !== [] && User::query()
                                 ->whereIn('team_id', $selectedDepartmentIds)
                                 ->whereDoesntHave('calendar', fn (Builder $query) => $query->whereNotNull('oauth_token'))
                                 ->exists();
@@ -316,7 +316,7 @@ class CreateBookingGroup extends CreateRecord
             array_filter(is_array($departments) ? $departments : []),
         ));
 
-        $departmentUserIds = ! empty($selectedDepartmentIds)
+        $departmentUserIds = $selectedDepartmentIds !== []
             ? User::query()->whereIn('team_id', $selectedDepartmentIds)->tap(new WithoutAnyAdmin())->pluck('id')->map(fn ($id): string => (string) $id)->all()
             : [];
 

@@ -39,11 +39,11 @@ namespace AdvisingApp\Engagement\Filament\Resources\EmailTemplates\Pages;
 use AdvisingApp\Engagement\Filament\Resources\Actions\DraftTemplateWithAiAction;
 use AdvisingApp\Engagement\Filament\Resources\EmailTemplates\EmailTemplateResource;
 use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementAttachmentsInput;
+use AdvisingApp\Engagement\Filament\Schemas\Components\EngagementSubjectInput;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Enums\NotificationChannel;
-use AdvisingApp\StockMedia\Enums\StockMediaProvider;
-use AdvisingApp\StockMedia\Settings\StockMediaSettings;
-use CanyonGBS\Common\Filament\Forms\RichContentPlugins\StockImageRichContentPlugin;
+use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
+use App\Features\EmailTemplateSubjectFeature;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
@@ -52,7 +52,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Schema;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rules\Unique;
 
 class EditEmailTemplate extends EditRecord
@@ -71,19 +70,22 @@ class EditEmailTemplate extends EditRecord
                     ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed()),
                 Textarea::make('description')
                     ->string(),
+                EngagementSubjectInput::make()
+                    ->required(false)
+                    ->visible(fn (): bool => EmailTemplateSubjectFeature::active()),
                 RichEditor::make('content')
                     ->fileAttachmentsDisk('s3-public')
                     ->toolbarButtons([
                         ['bold', 'italic', 'link'],
                         [ToolbarButtonGroup::make('Heading', ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])->textualButtons(), 'bulletList', 'orderedList', 'horizontalRule'],
                         ['textColor', 'small'],
-                        ['attachFiles', ...($this->getStockImagePlugin() ? ['stockImage'] : []), 'mergeTags'],
+                        ['attachFiles', 'mergeTags'],
                         ['clearFormatting'],
                         ['undo', 'redo'],
                     ])
-                    ->plugins(array_filter([
-                        $this->getStockImagePlugin(),
-                    ]))
+                    ->plugins([
+                        InsertImagePlugin::make(),
+                    ])
                     ->activePanel('mergeTags')
                     ->resizableImages()
                     ->columnSpanFull()
@@ -97,17 +99,6 @@ class EditEmailTemplate extends EditRecord
                 ]),
                 EngagementAttachmentsInput::make(),
             ]);
-    }
-
-    protected function getStockImagePlugin(): ?StockImageRichContentPlugin
-    {
-        $settings = app(StockMediaSettings::class);
-
-        if (! $settings->is_active || $settings->provider !== StockMediaProvider::Pexels || blank($settings->pexels_api_key)) {
-            return null;
-        }
-
-        return StockImageRichContentPlugin::make(URL::temporarySignedRoute('api.stock-images', now()->addHour()));
     }
 
     protected function getHeaderActions(): array

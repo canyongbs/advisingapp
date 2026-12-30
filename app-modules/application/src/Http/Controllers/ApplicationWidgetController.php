@@ -312,62 +312,60 @@ class ApplicationWidgetController extends Controller
             );
         }
 
-        /** @var ?ApplicationSubmission $submission */
-        $submission = $authentication ? $application->submissions()
-            ->tap(new Requested())
-            ->whereMorphedTo('author', $authentication->author)
-            ->first() : null;
+        return DB::transaction(function () use ($application, $authentication, $validator, $processSubmissionField, $createEngagementFilesFromEducatableUploads): JsonResponse {
+            /** @var ?ApplicationSubmission $submission */
+            $submission = $authentication ? $application->submissions()
+                ->tap(new Requested())
+                ->whereMorphedTo('author', $authentication->author)
+                ->first() : null;
 
-        $submission ??= $application->submissions()->make();
-        $submission->submitted_at = now();
+            $submission ??= $application->submissions()->make();
+            $submission->submitted_at = now();
 
-        if ($authentication) {
-            $submission->author()->associate($authentication->author);
+            if ($authentication) {
+                $submission->author()->associate($authentication->author);
 
-            $authentication->delete();
-        }
+                $authentication->delete();
+            }
 
-        $submission->save();
+            $submission->save();
 
-        $data = $validator->validated();
+            $data = $validator->validated();
 
-        if ($application->is_wizard) {
-            foreach ($application->steps as $step) {
-                $stepFields = $step->fields()->pluck('type', 'id')->all();
+            if ($application->is_wizard) {
+                foreach ($application->steps as $step) {
+                    $stepFields = $step->fields()->pluck('type', 'id')->all();
 
-                foreach ($data[$step->label] ?? [] as $fieldId => $response) {
+                    foreach ($data[$step->label] ?? [] as $fieldId => $response) {
+                        $processSubmissionField(
+                            $submission,
+                            $fieldId,
+                            $response,
+                            $stepFields,
+                        );
+                    }
+                }
+            } else {
+                $applicationFields = $application->fields()->pluck('type', 'id')->all();
+
+                foreach ($data as $fieldId => $response) {
                     $processSubmissionField(
                         $submission,
                         $fieldId,
                         $response,
-                        $stepFields,
+                        $applicationFields,
                     );
                 }
             }
-        } else {
-            $applicationFields = $application->fields()->pluck('type', 'id')->all();
 
-            foreach ($data as $fieldId => $response) {
-                $processSubmissionField(
-                    $submission,
-                    $fieldId,
-                    $response,
-                    $applicationFields,
-                );
-            }
-        }
+            $createEngagementFilesFromEducatableUploads($submission);
 
-        $createEngagementFilesFromEducatableUploads($submission);
+            SendApplicationNotificationJob::dispatch($application, $submission)->afterCommit();
 
-        $submission->save();
-
-        SendApplicationNotificationJob::dispatch($application, $submission)->afterCommit();
-
-        return response()->json(
-            [
+            return response()->json([
                 'message' => 'Application submitted successfully.',
-            ]
-        );
+            ]);
+        });
     }
 
     public function registerProspect(RegisterProspectRequestForApplication $request, Application $application): JsonResponse

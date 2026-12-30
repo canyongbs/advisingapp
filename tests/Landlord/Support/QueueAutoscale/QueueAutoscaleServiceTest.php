@@ -35,6 +35,7 @@
 */
 
 use App\Support\QueueAutoscale\QueueAutoscaleService;
+use Illuminate\Process\Exceptions\ProcessFailedException;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
@@ -56,19 +57,26 @@ it('starts the queue autoscaler again', function (): void {
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['/command/s6-svc', '-u', '/run/service/queue-autoscale']);
 });
 
-it('reports whether the queue autoscaler is running', function (string $output, int $exitCode, bool $expected): void {
+it('reports whether the queue autoscaler is running', function (string $output, bool $expected): void {
     Process::fake([
-        '*' => Process::result(output: $output, exitCode: $exitCode),
+        '*' => Process::result(output: $output),
     ]);
 
     expect((new QueueAutoscaleService())->isRunning())->toBe($expected);
 
     Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['/command/s6-svstat', '-u', '/run/service/queue-autoscale']);
 })->with([
-    'up' => ["true\n", 0, true],
-    'down' => ["false\n", 0, false],
-    'unsupervised' => ['', 1, false],
+    'up' => ["true\n", true],
+    'down' => ["false\n", false],
 ]);
+
+it('throws rather than report a service s6 cannot read as stopped', function (): void {
+    Process::fake([
+        '*' => Process::result(exitCode: 1),
+    ]);
+
+    (new QueueAutoscaleService())->isRunning();
+})->throws(ProcessFailedException::class);
 
 it('finds the queue:work processes, and only those', function (): void {
     $proc = sys_get_temp_dir() . '/queue-autoscale-service-proc-' . Str::random();

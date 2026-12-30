@@ -35,6 +35,7 @@
 */
 
 use App\Enums\WorkerDrainReason;
+use App\Exceptions\EcsTaskProtectionException;
 use App\Exceptions\WorkerDrainOverdueException;
 use App\Support\Ecs\EcsServiceState;
 use App\Support\Ecs\EcsTaskIdentity;
@@ -53,6 +54,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Sleep;
 use Mockery\MockInterface;
@@ -97,14 +99,32 @@ $drainFixture = function () use ($directory, $task): array {
     assert($protector instanceof EcsTaskProtector);
     assert($claims instanceof ScaleInDrainClaims);
 
-    return [new WorkerDrainCoordinator($ecs, $state, $queueAutoscale, $protector, $claims), $state, $ecs, $queueAutoscale, $protector, $claims];
+    $coordinator = new WorkerDrainCoordinator($ecs, $state, $queueAutoscale, $protector, $claims);
+
+    // Past the watcher's startup wait, which only the tests about it need.
+    travel(WorkerDrainCoordinator::STARTUP_SECONDS + 1)->seconds();
+
+    return [$coordinator, $state, $ecs, $queueAutoscale, $protector, $claims];
 };
 
-$serviceState = fn (string $primaryDeploymentId = 'ecs-svc/current', int $deploymentCount = 1, int $desiredCount = 2, int $runningCount = 2): EcsServiceState => new EcsServiceState(
+/**
+ * The current deployment started this task an hour ago; `ecs-svc/newer` and `ecs-svc/later` came after it.
+ */
+$serviceState = fn (string $primaryDeploymentId = 'ecs-svc/current', int $deploymentCount = 1, int $desiredCount = 2, int $runningCount = 2, int $primaryDesiredCount = 2, int $primaryRunningCount = 2): EcsServiceState => new EcsServiceState(
     primaryDeploymentId: $primaryDeploymentId,
     deploymentCount: $deploymentCount,
     desiredCount: $desiredCount,
     runningCount: $runningCount,
+    pendingCount: 0,
+    maximumPercent: 200,
+    primaryDesiredCount: $primaryDesiredCount,
+    primaryRunningCount: $primaryRunningCount,
+    deploymentsCreatedAt: [
+        'ecs-svc/current' => CarbonImmutable::now()->subHour(),
+        'ecs-svc/newer' => CarbonImmutable::now()->subMinutes(5),
+        'ecs-svc/later' => CarbonImmutable::now()->subMinute(),
+    ],
+    failedDeploymentIds: [],
 );
 
 $wasLogged = fn (string $message): bool => Event::dispatched(MessageLogged::class)
@@ -153,11 +173,13 @@ $writeDrainFile = fn (array $drain): string => sprintf(
 );
 
 describe('deployment', function () use ($drainFixture, $serviceState, $wasLogged, $task): void {
-    it('drains the task once its deployment is no longer the primary one', function () use ($drainFixture, $serviceState, $wasLogged): void {
+    it('drains the task once a newer deployment has replaced its own on two checks in a row and its tasks are running', function () use ($drainFixture, $serviceState, $wasLogged): void {
         [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
         $ecs->allows('describeService')->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2));
         $queueAutoscale->expects('stop')->once();
         $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
 
         expect($state->isDraining())->toBeFalse();
 
@@ -165,6 +187,107 @@ describe('deployment', function () use ($drainFixture, $serviceState, $wasLogged
 
         expect($state->reason())->toBe(WorkerDrainReason::Deployment)
             ->and($wasLogged('Worker task draining: taking no new jobs and finishing the ones it has'))->toBeTrue();
+    });
+
+    it('keeps taking jobs until every task of the new deployment is running', function () use ($drainFixture, $serviceState): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $ecs->expects('describeService')->times(3)->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2, primaryRunningCount: 1));
+        $ecs->expects('describeService')->twice()->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2));
+        $queueAutoscale->expects('stop')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        // As while the new tasks are still starting, or when they keep failing to start.
+        $coordinator->check();
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse();
+
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
+    it('does not drain for an ECS read that has not caught up with the deployment that started the task', function (array $deploymentsCreatedAt) use ($drainFixture): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $ecs->allows('describeService')->andReturn(new EcsServiceState('ecs-svc/older', 1, 2, 2, 0, 200, 2, 2, $deploymentsCreatedAt, []));
+        $queueAutoscale->expects('stop')->never();
+
+        $coordinator->check();
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse();
+    })->with([
+        'the task\'s deployment not listed yet' => fn (): array => ['ecs-svc/older' => CarbonImmutable::now()->subDay()],
+        'the task\'s deployment listed as the newer one' => fn (): array => [
+            'ecs-svc/older' => CarbonImmutable::now()->subDay(),
+            'ecs-svc/current' => CarbonImmutable::now()->subHour(),
+        ],
+    ]);
+
+    it('starts confirming again when another deployment takes over', function () use ($drainFixture, $serviceState): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $ecs->expects('describeService')->once()->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2));
+        $ecs->expects('describeService')->twice()->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/later', deploymentCount: 3));
+        $queueAutoscale->expects('stop')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse();
+
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
+    it('drains a task of a failed deployment once the circuit breaker has rolled back to an older one', function () use ($drainFixture): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        // This task's deployment, `ecs-svc/current`, failed; the rollback made an older deployment primary again.
+        $ecs->allows('describeService')->andReturn(new EcsServiceState(
+            primaryDeploymentId: 'ecs-svc/previous',
+            deploymentCount: 2,
+            desiredCount: 2,
+            runningCount: 3,
+            pendingCount: 0,
+            maximumPercent: 200,
+            primaryDesiredCount: 2,
+            primaryRunningCount: 2,
+            deploymentsCreatedAt: [
+                'ecs-svc/previous' => CarbonImmutable::now()->subDay(),
+                'ecs-svc/current' => CarbonImmutable::now()->subHour(),
+            ],
+            failedDeploymentIds: ['ecs-svc/current'],
+        ));
+        $queueAutoscale->expects('stop')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
+    it('needs two checks in a row again after a check fails', function () use ($drainFixture, $serviceState): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $ecs->expects('describeService')->once()->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2));
+        $ecs->expects('describeService')->once()->andThrow(new AwsException('Throttling', new Command('DescribeServices')));
+        $ecs->expects('describeService')->twice()->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2));
+        $queueAutoscale->expects('stop')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse();
+
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
     });
 
     it('does not drain a task started by the primary deployment', function () use ($drainFixture, $serviceState, $task): void {
@@ -179,12 +302,274 @@ describe('deployment', function () use ($drainFixture, $serviceState, $wasLogged
         expect($state->isDraining())->toBeFalse();
     });
 
-    it('never cancels a deployment drain', function () use ($drainFixture): void {
+    it('lets the tasks of the oldest deployment drain when protected tasks leave ECS no room to start the new ones', function () use ($drainFixture, $serviceState): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        // As when `ecs-svc/later` took over before the tasks of `ecs-svc/current` drained for `ecs-svc/newer`: both
+        // deployments' tasks are running, so ECS cannot start any for `ecs-svc/later`.
+        $ecs->allows('describeService')->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/later', deploymentCount: 3, runningCount: 4, primaryRunningCount: 0));
+        $queueAutoscale->expects('stop')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
+    it('keeps a deployment drain while the task\'s deployment is still replaced', function () use ($drainFixture, $serviceState): void {
         [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
         $state->start(WorkerDrainReason::Deployment);
-        $ecs->expects('describeService')->never();
+        $ecs->allows('describeService')->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2));
         $queueAutoscale->expects('start')->never();
         $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
+    it('takes jobs again once a rollback makes the task\'s deployment primary again on two checks in a row', function () use ($drainFixture, $serviceState, $wasLogged): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::Deployment);
+        $ecs->allows('describeService')->andReturn($serviceState(deploymentCount: 2));
+        $queueAutoscale->expects('start')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse()
+            ->and($wasLogged('Worker task deployment drain undone after a rollback; taking jobs again'))->toBeTrue();
+    });
+
+    it('needs two checks in a row again to undo a deployment drain after a check fails', function () use ($drainFixture, $serviceState): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::Deployment);
+        $ecs->expects('describeService')->once()->andReturn($serviceState(deploymentCount: 2));
+        $ecs->expects('describeService')->once()->andThrow(new AwsException('Throttling', new Command('DescribeServices')));
+        $ecs->expects('describeService')->twice()->andReturn($serviceState(deploymentCount: 2));
+        $queueAutoscale->expects('start')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse();
+    });
+
+    it('does not start releasing protection while a rollback is being confirmed', function () use ($drainFixture, $serviceState): void {
+        [$coordinator, $state, $ecs, $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::Deployment);
+        $ecs->allows('describeService')->andReturn($serviceState(deploymentCount: 2));
+        // Every worker has finished, so the drain is ready to release protection.
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $queueAutoscale->expects('start')->once();
+        $protector->expects('release')->never();
+
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse();
+    });
+
+    it('fails the healthcheck of a drained task once a rollback makes its deployment primary again on two checks in a row', function (bool $isReleaseRecorded) use ($drainFixture, $serviceState, $wasLogged): void {
+        Exceptions::fake();
+
+        [$coordinator, $state, $ecs, $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::Deployment);
+        $isReleaseRecorded ? $state->markProtectionReleased() : $state->markProtectionReleaseStarted();
+        $ecs->allows('describeService')->andReturn($serviceState(deploymentCount: 2));
+        $queueAutoscale->expects('start')->never();
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        // An unrecorded release is retried, and recorded once it succeeds.
+        $protector->allows('release');
+
+        $coordinator->check();
+
+        expect($state->isAwaitingReplacement())->toBeFalse();
+
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment)
+            ->and($state->isAwaitingReplacement())->toBeTrue()
+            ->and($state->isOverdue())->toBeTrue()
+            ->and($wasLogged('Drained worker task\'s deployment is primary again after a rollback; failing its healthcheck so ECS replaces it'))->toBeTrue();
+
+        $coordinator->check();
+
+        // The healthcheck limit was passed on purpose, so the drain is not reported as stuck.
+        Exceptions::assertNothingReported();
+    })->with([
+        'a release that was recorded' => true,
+        'a release that was not recorded' => false,
+    ]);
+
+    it('does not replace a drained task while its deployment is still replaced', function () use ($drainFixture, $serviceState): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::Deployment);
+        $state->markProtectionReleased();
+        $ecs->allows('describeService')->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2));
+        $queueAutoscale->expects('start')->never();
+
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->isAwaitingReplacement())->toBeFalse();
+    });
+
+    it('leaves a deployment drain as it is while the task cannot be identified', function () use ($drainFixture): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::Deployment);
+        $ecs->allows('identifyCurrentTask')->andReturnNull();
+        $ecs->expects('describeService')->never();
+        $queueAutoscale->expects('isRunning')->never();
+
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
+    it('drains a deployment superseded before a rollback to an older one, so the rollback is not blocked', function () use ($drainFixture): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        // `ecs-svc/later` took over from this task's deployment before it completed, failed, and rolled back to
+        // `ecs-svc/previous`, which has no tasks left and no room to start any.
+        $ecs->allows('describeService')->andReturn(new EcsServiceState(
+            primaryDeploymentId: 'ecs-svc/previous',
+            deploymentCount: 3,
+            desiredCount: 2,
+            runningCount: 4,
+            pendingCount: 0,
+            maximumPercent: 200,
+            primaryDesiredCount: 2,
+            primaryRunningCount: 0,
+            deploymentsCreatedAt: [
+                'ecs-svc/previous' => CarbonImmutable::now()->subDay(),
+                'ecs-svc/current' => CarbonImmutable::now()->subHour(),
+                'ecs-svc/later' => CarbonImmutable::now()->subMinute(),
+            ],
+            failedDeploymentIds: ['ecs-svc/later'],
+        ));
+        $queueAutoscale->expects('stop')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
+    it('leaves a deployment drain as it is while ECS cannot be read', function () use ($drainFixture): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::Deployment);
+        $ecs->allows('describeService')->andThrow(new AwsException('Throttling', new Command('DescribeServices')));
+        $queueAutoscale->expects('isRunning')->never();
+        $queueAutoscale->expects('start')->never();
+
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
+    it('still drains a superseded deployment once ECS stops listing the failed deployment that superseded it', function () use ($drainFixture): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        // `ecs-svc/later` superseded this task's deployment, then failed, was rolled back to `ecs-svc/previous`, and is
+        // no longer listed.
+        $ecs->expects('describeService')->once()->andReturn(new EcsServiceState(
+            primaryDeploymentId: 'ecs-svc/later',
+            deploymentCount: 3,
+            desiredCount: 2,
+            runningCount: 4,
+            pendingCount: 0,
+            maximumPercent: 200,
+            primaryDesiredCount: 2,
+            primaryRunningCount: 0,
+            deploymentsCreatedAt: [
+                'ecs-svc/previous' => CarbonImmutable::now()->subDay(),
+                'ecs-svc/current' => CarbonImmutable::now()->subHour(),
+                'ecs-svc/later' => CarbonImmutable::now()->subMinute(),
+            ],
+            failedDeploymentIds: [],
+        ));
+        $ecs->expects('describeService')->twice()->andReturn(new EcsServiceState(
+            primaryDeploymentId: 'ecs-svc/previous',
+            deploymentCount: 2,
+            desiredCount: 2,
+            runningCount: 4,
+            pendingCount: 0,
+            maximumPercent: 200,
+            primaryDesiredCount: 2,
+            primaryRunningCount: 2,
+            deploymentsCreatedAt: [
+                'ecs-svc/previous' => CarbonImmutable::now()->subDay(),
+                'ecs-svc/current' => CarbonImmutable::now()->subHour(),
+            ],
+            failedDeploymentIds: [],
+        ));
+        $queueAutoscale->expects('stop')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
+    it('does not drain until the watcher has been running long enough for ECS reads to have caught up', function () use ($drainFixture, $serviceState): void {
+        [, $state, $ecs, $queueAutoscale, $protector, $claims] = $drainFixture();
+        $ecs->allows('describeService')->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2));
+        $queueAutoscale->expects('stop')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        // As for a task a rollback has just started, whose first reads may still be from before the rollback.
+        $coordinator = new WorkerDrainCoordinator($ecs, $state, $queueAutoscale, $protector, $claims);
+
+        $coordinator->check();
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse();
+
+        travel(WorkerDrainCoordinator::STARTUP_SECONDS)->seconds();
+
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse();
+
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment);
+    });
+
+    it('needs two fresh checks in a row after a manual drain is cancelled', function () use ($drainFixture, $serviceState): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $ecs->allows('describeService')->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2));
+        $queueAutoscale->expects('stop')->twice();
+        $queueAutoscale->expects('start')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+
+        expect($coordinator->drainManually())->toBeTrue();
+
+        $coordinator->check();
+
+        expect($coordinator->resume())->toBeTrue();
+
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse();
 
         $coordinator->check();
 
@@ -201,7 +586,7 @@ describe('deployment', function () use ($drainFixture, $serviceState, $wasLogged
     });
 });
 
-describe('scale-in', function () use ($drainFixture, $serviceState, $wasLogged, $task): void {
+describe('scale-in', function () use ($drainFixture, $serviceState, $wasLogged, $task, $directory): void {
     it('only counts excess tasks that are still there 30 seconds later', function () use ($drainFixture, $serviceState, $task): void {
         [$coordinator, , $ecs, , , $claims] = $drainFixture();
         $ecs->allows('describeService')->andReturn($serviceState(desiredCount: 1));
@@ -232,6 +617,42 @@ describe('scale-in', function () use ($drainFixture, $serviceState, $wasLogged, 
         travel(31)->seconds();
 
         $coordinator->check();
+        $coordinator->check();
+    });
+
+    it('starts timing excess tasks again after a failed check', function () use ($drainFixture, $serviceState, $task): void {
+        [$coordinator, , $ecs, , , $claims] = $drainFixture();
+        $ecs->expects('describeService')->once()->andReturn($serviceState(desiredCount: 1))->ordered();
+        $ecs->expects('describeService')->once()->andThrow(new AwsException('Throttling', new Command('DescribeServices')))->ordered();
+        $ecs->expects('describeService')->once()->andReturn($serviceState(desiredCount: 1))->ordered();
+        $ecs->allows('runningTaskArns')->andReturn(['task-a', 'task-b']);
+        $claims->expects('reconcile')->twice()->with($task, null, ['task-a', 'task-b'], 0, false)->andReturnFalse();
+
+        $coordinator->check();
+        $coordinator->check();
+
+        travel(31)->seconds();
+
+        $coordinator->check();
+    });
+
+    it('starts timing excess tasks again after a manual drain', function () use ($drainFixture, $serviceState, $task): void {
+        [$coordinator, $state, $ecs, $queueAutoscale, , $claims] = $drainFixture();
+        $ecs->allows('describeService')->andReturn($serviceState(desiredCount: 1));
+        $ecs->allows('runningTaskArns')->andReturn(['task-a', 'task-b']);
+        $claims->expects('reconcile')->twice()->with($task, null, ['task-a', 'task-b'], 0, false)->andReturnFalse();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+
+        $state->start(WorkerDrainReason::Manual);
+
+        travel(31)->seconds();
+
+        $coordinator->check();
+
+        $state->clear();
+
         $coordinator->check();
     });
 
@@ -330,6 +751,25 @@ describe('scale-in', function () use ($drainFixture, $serviceState, $wasLogged, 
         Exceptions::assertNothingReported();
     });
 
+    it('has ECS replace the task when it is no longer needed after asking ECS to release protection, even though the release was never recorded', function () use ($drainFixture, $serviceState): void {
+        [$coordinator, $state, $ecs, $queueAutoscale, $protector, $claims] = $drainFixture();
+        $state->start(WorkerDrainReason::ScaleIn);
+        $state->markProtectionReleaseStarted();
+        $ecs->allows('describeService')->andReturn($serviceState());
+        $ecs->allows('runningTaskArns')->andReturn(['task-a', 'task-b']);
+        $claims->allows('reconcile')->andReturnFalse();
+        $queueAutoscale->expects('start')->never();
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $protector->allows('release');
+
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeTrue()
+            ->and($state->isAwaitingReplacement())->toBeTrue()
+            ->and($state->isOverdue())->toBeTrue();
+    });
+
     it('leaves a task that released protection for a deployment to stop', function () use ($drainFixture, $serviceState): void {
         [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
         $state->start(WorkerDrainReason::ScaleIn);
@@ -338,9 +778,50 @@ describe('scale-in', function () use ($drainFixture, $serviceState, $wasLogged, 
         $queueAutoscale->expects('stop')->never();
 
         $coordinator->check();
+        $coordinator->check();
 
         expect($state->reason())->toBe(WorkerDrainReason::ScaleIn)
             ->and($state->isProtectionReleased())->toBeTrue();
+    });
+
+    it('turns a scale-in drain into a deployment drain when its deployment is replaced, keeping its start time', function () use ($drainFixture, $serviceState, $directory): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::ScaleIn);
+
+        $startedAt = now()->subMinutes(10)->getTimestamp();
+        touch($directory . '/' . WorkerDrainState::FILENAME, $startedAt);
+
+        $ecs->allows('describeService')->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2));
+        $queueAutoscale->expects('stop')->once();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::ScaleIn);
+
+        $coordinator->check();
+
+        expect($state->reason())->toBe(WorkerDrainReason::Deployment)
+            ->and($state->startedAt()?->getTimestamp())->toBe($startedAt);
+    });
+
+    it('keeps the scale-in drain when the queue autoscaler cannot be stopped again for a deployment drain', function () use ($drainFixture, $serviceState, $directory): void {
+        [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::ScaleIn);
+
+        $startedAt = now()->subMinutes(10)->getTimestamp();
+        touch($directory . '/' . WorkerDrainState::FILENAME, $startedAt);
+
+        $ecs->allows('describeService')->andReturn($serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2));
+        $queueAutoscale->expects('stop')->andThrow(new RuntimeException('s6-svc failed'));
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        $coordinator->check();
+        $coordinator->check();
+
+        // Its workers may still be finishing jobs, so the drain file must stay to keep the healthcheck passing.
+        expect($state->reason())->toBe(WorkerDrainReason::ScaleIn)
+            ->and($state->startedAt()?->getTimestamp())->toBe($startedAt);
     });
 
     it('does not consider scale-in while a deployment is in progress', function () use ($drainFixture, $serviceState): void {
@@ -427,6 +908,7 @@ describe('failures', function () use ($drainFixture, $serviceState, $wasLogged):
         $queueAutoscale->expects('stop')->andThrow(new RuntimeException('s6-svc failed'));
 
         $coordinator->check();
+        $coordinator->check();
 
         expect($state->isDraining())->toBeFalse();
     });
@@ -472,7 +954,7 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
         $state->start(WorkerDrainReason::Manual);
         $queueAutoscale->allows('isRunning')->andReturnFalse();
         $queueAutoscale->allows('workerProcessIds')->andReturn([]);
-        $protector->expects('release')->once()->andReturnTrue();
+        $protector->expects('release')->once();
 
         $coordinator->check();
         $coordinator->check();
@@ -486,7 +968,8 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
         $state->start(WorkerDrainReason::Manual);
         $queueAutoscale->allows('isRunning')->andReturnFalse();
         $queueAutoscale->allows('workerProcessIds')->andReturn([]);
-        $protector->expects('release')->twice()->andReturn(false, true);
+        $protector->expects('release')->once()->andThrow(EcsTaskProtectionException::requestRejected(500));
+        $protector->expects('release')->once();
 
         $coordinator->check();
 
@@ -496,6 +979,102 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
 
         expect($state->isProtectionReleased())->toBeTrue();
     });
+
+    it('reports a release that keeps failing once, without reporting each retry, and logs when it works again', function () use ($directory, $wasLogged): void {
+        Exceptions::fake();
+        config(['app.ecs_agent_uri' => 'http://169.254.170.2/api/task']);
+        Http::fakeSequence()
+            ->push([], 500)
+            ->push([], 500)
+            ->push([], 500)
+            ->push([], 200);
+
+        $ecs = Mockery::mock(EcsWorkerServiceClient::class);
+        $queueAutoscale = Mockery::mock(QueueAutoscaleService::class);
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $claims = Mockery::mock(ScaleInDrainClaims::class);
+
+        assert($ecs instanceof EcsWorkerServiceClient);
+        assert($queueAutoscale instanceof QueueAutoscaleService);
+        assert($claims instanceof ScaleInDrainClaims);
+
+        $state = new WorkerDrainState($directory);
+        $state->start(WorkerDrainReason::Manual);
+
+        $coordinator = new WorkerDrainCoordinator($ecs, $state, $queueAutoscale, new EcsTaskProtector($directory), $claims);
+
+        $coordinator->check();
+        $coordinator->check();
+        $coordinator->check();
+
+        $failureLogs = Event::dispatched(MessageLogged::class)
+            ->filter(fn (array $arguments): bool => $arguments[0]->message === 'Worker drain check failed; leaving the task as it is');
+
+        expect($failureLogs)->toHaveCount(1)
+            ->and($state->isProtectionReleased())->toBeFalse();
+
+        $coordinator->check();
+
+        expect($state->isProtectionReleased())->toBeTrue()
+            ->and($wasLogged('Worker drain checks are working again'))->toBeTrue();
+
+        Http::assertSentCount(4);
+        Exceptions::assertNothingReported();
+    });
+
+    it('cannot be cancelled once ECS was asked to release protection, and keeps asking while the release cannot be recorded', function () use ($drainFixture, $directory): void {
+        [$coordinator, $state, , $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::Manual);
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $queueAutoscale->expects('start')->never();
+
+        // ECS releases protection, then the drain file can no longer be replaced, so the release cannot be recorded.
+        $protector->expects('release')->once()->andReturnUsing(function () use ($directory): void {
+            chmod($directory, 0555);
+        });
+        $protector->expects('release')->twice();
+
+        try {
+            $coordinator->check();
+
+            expect($state->isProtectionReleaseStarted())->toBeTrue()
+                ->and($state->isProtectionReleased())->toBeFalse()
+                ->and($coordinator->resume())->toBeFalse();
+
+            // The release-started mark is already there, so the unwritable file does not stop ECS being asked again.
+            $coordinator->check();
+
+            expect($state->isProtectionReleased())->toBeFalse();
+        } finally {
+            chmod($directory, 0755);
+        }
+
+        $coordinator->check();
+
+        expect($state->isProtectionReleased())->toBeTrue();
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only directory.');
+
+    it('does not ask ECS to release protection when it cannot record that it is about to', function () use ($drainFixture, $directory): void {
+        [$coordinator, $state, , $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::Manual);
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $protector->expects('release')->never();
+
+        // The drain lock file must already exist, as it does once any drain has started.
+        touch($directory . '/' . WorkerDrainState::LOCK_FILENAME);
+        chmod($directory, 0555);
+
+        try {
+            $coordinator->check();
+        } finally {
+            chmod($directory, 0755);
+        }
+
+        expect($state->isProtectionReleaseStarted())->toBeFalse();
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only directory.');
 
     it('logs a failure to finish the drain once instead of crashing, and still reports the drain overdue', function () use ($drainFixture, $directory): void {
         Exceptions::fake();
@@ -514,6 +1093,34 @@ describe('releasing protection', function () use ($drainFixture, $directory, $wa
         expect($failureLogs)->toHaveCount(1);
 
         Exceptions::assertReported(WorkerDrainOverdueException::class);
+    });
+
+    it('keeps retrying a release that has started while scale-in checks fail', function () use ($drainFixture, $wasLogged): void {
+        [$coordinator, $state, $ecs, $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::ScaleIn);
+        $state->markProtectionReleaseStarted();
+        $ecs->allows('describeService')->andThrow(new AwsException('Throttling', new Command('DescribeServices')));
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $protector->expects('release')->once()->andReturnTrue();
+
+        $coordinator->check();
+
+        expect($state->isProtectionReleased())->toBeTrue()
+            ->and($wasLogged('Worker drain check failed; leaving the task as it is'))->toBeTrue();
+    });
+
+    it('does not start releasing protection while scale-in checks fail', function () use ($drainFixture): void {
+        [$coordinator, $state, $ecs, $queueAutoscale, $protector] = $drainFixture();
+        $state->start(WorkerDrainReason::ScaleIn);
+        $ecs->allows('describeService')->andThrow(new AwsException('Throttling', new Command('DescribeServices')));
+        $queueAutoscale->allows('isRunning')->andReturnFalse();
+        $queueAutoscale->allows('workerProcessIds')->andReturn([]);
+        $protector->expects('release')->never();
+
+        $coordinator->check();
+
+        expect($state->isProtectionReleaseStarted())->toBeFalse();
     });
 });
 
@@ -538,6 +1145,28 @@ describe('stuck drains', function () use ($drainFixture, $directory, $wasLogged)
         Exceptions::assertReported(WorkerDrainOverdueException::class);
 
         expect($wasLogged(WorkerDrainOverdueException::make(WorkerDrainReason::ScaleIn, 30, false)->getMessage()))->toBeTrue();
+    });
+
+    it('reports a later drain that becomes overdue too, when the drains were started and cancelled by another process', function () use ($drainFixture, $directory): void {
+        Exceptions::fake();
+
+        [$coordinator, $state, , $queueAutoscale] = $drainFixture();
+        $queueAutoscale->allows('isRunning')->andReturnTrue();
+
+        // As `ecs:worker-drain` would, in its own process: drain, cancel, then drain again.
+        $state->start(WorkerDrainReason::Manual);
+        touch($directory . '/' . WorkerDrainState::FILENAME, now()->subMinutes(40)->getTimestamp());
+
+        $coordinator->check();
+
+        $state->clear();
+        $state->start(WorkerDrainReason::Manual);
+        touch($directory . '/' . WorkerDrainState::FILENAME, now()->subMinutes(31)->getTimestamp());
+
+        $coordinator->check();
+        $coordinator->check();
+
+        Exceptions::assertReportedCount(2);
     });
 });
 
@@ -601,21 +1230,78 @@ describe('manual drain', function () use ($drainFixture, $directory, $serviceSta
         expect($coordinator->resume())->toBeTrue();
     });
 
-    it('does not start an automatic drain over a drain started by hand while it was deciding', function () use ($drainFixture, $directory, $holdDrainLock, $writeDrainFile): void {
+    it('does not start the workers again when the drain file cannot be removed', function () use ($drainFixture, $directory): void {
+        [$coordinator, $state, , $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::Manual);
+        $queueAutoscale->expects('start')->never();
+
+        // The drain lock file must already exist, as it does once any drain has started.
+        touch($directory . '/' . WorkerDrainState::LOCK_FILENAME);
+        chmod($directory, 0555);
+
+        try {
+            expect(fn (): bool => $coordinator->resume())->toThrow(RuntimeException::class);
+        } finally {
+            chmod($directory, 0755);
+        }
+
+        expect($state->reason())->toBe(WorkerDrainReason::Manual);
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only directory.');
+
+    it('keeps the drain, with its start time, when the workers cannot be started again', function () use ($drainFixture, $directory): void {
+        [$coordinator, $state, , $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::Manual);
+
+        $startedAt = now()->subMinutes(10)->getTimestamp();
+        touch($directory . '/' . WorkerDrainState::FILENAME, $startedAt);
+
+        $queueAutoscale->expects('start')->andThrow(new RuntimeException('s6-svc failed'));
+
+        expect(fn (): bool => $coordinator->resume())->toThrow(RuntimeException::class, 's6-svc failed')
+            ->and($state->reason())->toBe(WorkerDrainReason::Manual)
+            ->and($state->startedAt()?->getTimestamp())->toBe($startedAt);
+    });
+
+    it('surfaces the start failure when the drain cannot be put back either', function () use ($drainFixture, $directory): void {
+        [$coordinator, $state, , $queueAutoscale] = $drainFixture();
+        $state->start(WorkerDrainReason::Manual);
+
+        $queueAutoscale->expects('start')->andReturnUsing(function () use ($directory): never {
+            chmod($directory, 0555);
+
+            throw new RuntimeException('s6-svc failed');
+        });
+
+        try {
+            expect(fn (): bool => $coordinator->resume())->toThrow(RuntimeException::class, 's6-svc failed');
+        } finally {
+            chmod($directory, 0755);
+        }
+
+        expect($state->isDraining())->toBeFalse();
+    })->skip(fn (): bool => posix_geteuid() === 0, 'Root can write to a read-only directory.');
+
+    it('does not start an automatic drain over a drain started by hand while it was deciding', function () use ($drainFixture, $serviceState, $directory, $holdDrainLock, $writeDrainFile): void {
         [$coordinator, $state, $ecs, $queueAutoscale] = $drainFixture();
         $queueAutoscale->expects('stop')->never();
         $queueAutoscale->allows('isRunning')->andReturnTrue();
 
         $readMarker = "{$directory}/read";
+        $reads = 0;
 
-        $ecs->allows('describeService')->andReturnUsing(function () use ($readMarker): EcsServiceState {
-            touch($readMarker);
+        // The second check would start the deployment drain, so that is the one `ecs:worker-drain` lands in.
+        $ecs->allows('describeService')->andReturnUsing(function () use ($readMarker, $serviceState, &$reads): EcsServiceState {
+            if (++$reads === 2) {
+                touch($readMarker);
+            }
 
-            return new EcsServiceState('ecs-svc/newer', 2, 2, 2);
+            return $serviceState(primaryDeploymentId: 'ecs-svc/newer', deploymentCount: 2);
         });
 
         // Stands in for `ecs:worker-drain`: once the check has read the drain state, it records a manual drain under the lock.
         $command = $holdDrainLock($writeDrainFile(['reason' => WorkerDrainReason::Manual->value, 'protection_released' => false]), afterMarker: $readMarker);
+
+        $coordinator->check();
 
         expect($state->isDraining())->toBeFalse();
 
@@ -623,6 +1309,13 @@ describe('manual drain', function () use ($drainFixture, $directory, $serviceSta
 
         expect($command->wait()->successful())->toBeTrue()
             ->and($state->reason())->toBe(WorkerDrainReason::Manual);
+
+        // As when that drain is cancelled straight away: the next check alone must not start a deployment drain.
+        $state->clear();
+
+        $coordinator->check();
+
+        expect($state->isDraining())->toBeFalse();
     });
 
     it('does not cancel a drain started by hand while it was deciding to cancel a scale-in drain', function () use ($drainFixture, $directory, $serviceState, $holdDrainLock, $writeDrainFile): void {

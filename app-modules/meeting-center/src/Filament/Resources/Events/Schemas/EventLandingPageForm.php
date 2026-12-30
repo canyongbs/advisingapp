@@ -37,6 +37,7 @@
 namespace AdvisingApp\MeetingCenter\Filament\Resources\Events\Schemas;
 
 use AdvisingApp\MeetingCenter\Models\Event;
+use AdvisingApp\StockMedia\Filament\Forms\RichContentPlugins\InsertImagePlugin;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -72,6 +73,9 @@ class EventLandingPageForm
                                 ['attachFiles'],
                                 ['clearFormatting'],
                                 ['undo', 'redo'],
+                            ])
+                            ->plugins([
+                                InsertImagePlugin::make(),
                             ])
                             ->extraInputAttributes(['style' => 'min-height: 12rem;'])
                             ->columnSpanFull(),

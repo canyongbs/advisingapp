@@ -78,7 +78,7 @@ it('reports a drain that cannot be cancelled', function (): void {
     app()->instance(WorkerDrainCoordinator::class, $coordinator);
 
     artisan('ecs:worker-drain', ['--cancel' => true])
-        ->expectsOutput('This drain cannot be cancelled: a deployment is replacing the task, or it has already released its ECS protection.')
+        ->expectsOutput('This drain cannot be cancelled: a deployment is replacing the task, or it has already started releasing its ECS protection.')
         ->assertFailed();
 });
 
