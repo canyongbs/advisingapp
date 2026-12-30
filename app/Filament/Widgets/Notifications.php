@@ -81,7 +81,15 @@ class Notifications extends Widget
 
     public function getNotifications(): Paginator
     {
-        return $this->getNotificationsQuery()->simplePaginate(10);
+        $notifications = $this->getNotificationsQuery()->simplePaginate(10);
+
+        if ($notifications->isEmpty() && $this->getPage() > 1) {
+            $this->previousPage();
+
+            return $this->getNotifications();
+        }
+
+        return $notifications;
     }
 
     public function getNotificationsQuery(): Builder | Relation
