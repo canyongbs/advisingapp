@@ -110,14 +110,14 @@ class PromptTypePolicy implements PerformsChecksBeforeAuthorization
     }
 
     /**
-     * Reuses a `prompts_count` loaded by the prompt types table's `->counts('prompts')` column,
+     * Reuses the `prompts_including_confidential_exists` attribute loaded by the prompt types table,
      * so checking each table row or bulk-selected record does not run an extra query.
      */
     public function delete(Authenticatable $authenticatable, PromptType $promptType): Response
     {
-        $hasAssociatedPrompts = array_key_exists('prompts_count', $promptType->getAttributes())
-            ? ((int) $promptType->getAttribute('prompts_count') > 0)
-            : $promptType->prompts()->exists();
+        $hasAssociatedPrompts = array_key_exists('prompts_including_confidential_exists', $promptType->getAttributes())
+            ? (bool) $promptType->getAttribute('prompts_including_confidential_exists')
+            : $promptType->promptsIncludingConfidential()->exists();
 
         if ($hasAssociatedPrompts) {
             return DenyResponse::make('associated_with_prompt', message: fn (int $failureCount, int $totalCount): string => match (true) {
@@ -168,7 +168,7 @@ class PromptTypePolicy implements PerformsChecksBeforeAuthorization
 
     public function forceDelete(Authenticatable $authenticatable, PromptType $promptType): Response
     {
-        if ($promptType->prompts()->exists()) {
+        if ($promptType->promptsIncludingConfidential()->exists()) {
             return Response::deny('The prompt type cannot be deleted because it is associated with a prompt.');
         }
 
