@@ -56,7 +56,6 @@ use AdvisingApp\MeetingCenter\Models\EventAttendee;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationFormField;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationFormSubmission;
 use AdvisingApp\StudentDataModel\Models\Student;
-use App\Features\PasswordFormFieldFeature;
 use App\Models\Media;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
@@ -126,9 +125,7 @@ $processUpload = function (Submission $submission, SubmissibleField $field, stri
     );
 };
 
-it('attaches and re-encrypts a password secret when the feature is active', function () use ($createSubmissionWithField): void {
-    PasswordFormFieldFeature::activate();
-
+it('attaches and re-encrypts a password secret', function () use ($createSubmissionWithField): void {
     [$submission, $field] = $createSubmissionWithField('form', PasswordFormFieldBlock::type());
     $password = 'secret-password';
     $secret = Secret::factory()->create(['value' => EncryptedSecretValue::encrypt($password)]);
@@ -159,35 +156,6 @@ it('attaches and re-encrypts a password secret when the feature is active', func
         ->and($submissionSecretEncrypter->decryptString($secret->value))->toBe($password);
 });
 
-it('does not consume a password secret when the feature is inactive', function () use ($createSubmissionWithField): void {
-    PasswordFormFieldFeature::deactivate();
-
-    [$submission, $field] = $createSubmissionWithField('form', PasswordFormFieldBlock::type());
-    $password = 'secret-password';
-    $secret = Secret::factory()->create(['value' => EncryptedSecretValue::encrypt($password)]);
-    $originalEncryptedValue = $secret->value;
-
-    app(ProcessSubmissionField::class)(
-        $submission,
-        $field->getKey(),
-        $secret->getKey(),
-        [$field->getKey() => PasswordFormFieldBlock::type()],
-    );
-
-    $submission->refresh();
-    $secret->refresh();
-    $fieldSubmission = $submission->fields()->findOrFail($field->getKey())->pivot;
-    $storedResponse = DB::table('form_field_submission')
-        ->where('id', $fieldSubmission->getKey())
-        ->value('response');
-
-    expect($submission->secret_key)->toBeNull()
-        ->and($secret->related_id)->toBeNull()
-        ->and($secret->value)->toBe($originalEncryptedValue)
-        ->and(Crypt::decryptString($secret->value))->toBe($password)
-        ->and(json_decode((string) $storedResponse, true, flags: JSON_THROW_ON_ERROR))->toBe($secret->getKey());
-});
-
 it('attaches a temporary upload to the submission for an educatable upload field without creating an engagement file', function (string $submissionKind) use ($createSubmissionWithField, $processUpload): void {
     Storage::fake('s3');
 
@@ -215,7 +183,6 @@ it('attaches a temporary upload to the submission for an educatable upload field
 
 it('preserves temporary uploads after a failed submission so they can be retried', function () use ($createSubmissionWithField): void {
     Storage::fake('s3');
-    PasswordFormFieldFeature::activate();
 
     [$submission, $uploadField] = $createSubmissionWithField('form', UploadFormFieldBlock::type());
     $passwordField = FormField::factory()->create([

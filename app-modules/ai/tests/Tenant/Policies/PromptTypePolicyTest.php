@@ -34,17 +34,29 @@
 </COPYRIGHT>
 */
 
-use App\Features\PasswordFormFieldFeature;
-use Illuminate\Database\Migrations\Migration;
+use AdvisingApp\Ai\Models\Prompt;
+use AdvisingApp\Ai\Models\PromptType;
+use AdvisingApp\Authorization\Enums\LicenseType;
 
-return new class () extends Migration {
-    public function up(): void
-    {
-        PasswordFormFieldFeature::activate();
-    }
+use function Pest\Laravel\actingAs;
 
-    public function down(): void
-    {
-        PasswordFormFieldFeature::deactivate();
-    }
-};
+it('denies force deleting a prompt type used by an invisible confidential prompt', function (): void {
+    actingAs(user(licenses: LicenseType::ConversationalAi));
+
+    $promptType = PromptType::factory()->create();
+    $confidentialPrompt = Prompt::factory()->create([
+        'type_id' => $promptType->getKey(),
+        'is_confidential' => true,
+    ]);
+
+    $user = user(
+        licenses: LicenseType::ConversationalAi,
+        permissions: 'settings.*.force-delete',
+    );
+
+    actingAs($user);
+
+    expect(Prompt::query()->whereKey($confidentialPrompt->getKey())->exists())->toBeFalse()
+        ->and($user->can('forceDelete', $promptType))->toBeFalse()
+        ->and($user->can('forceDelete', PromptType::factory()->create()))->toBeTrue();
+});

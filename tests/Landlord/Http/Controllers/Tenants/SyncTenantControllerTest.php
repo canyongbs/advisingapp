@@ -76,6 +76,7 @@ $syncTenantControllerRequest = function (array $addons = [], array $omittedAddon
             'enterpriseAi' => false,
             'unifiedInbox' => false,
             'organizationSupport' => false,
+            'prospectManagement' => false,
         ], $addons), array_flip($omittedAddons)),
         'subscription' => [
             'clientName' => 'Updated Client',
@@ -306,7 +307,7 @@ describe('organization support addon', function () use ($syncTenantControllerReq
 });
 
 describe('prospect management', function () use ($syncTenantControllerRequest): void {
-    it('resolves the `prospectManagement` addon from recruitment seats when it is omitted, and keeps a provided value', function (array $addons, int $recruitmentCrmSeats, bool $expected) use ($syncTenantControllerRequest): void {
+    it('passes the `prospectManagement` addon through to the tenant license data', function (array $addons, bool $expected) use ($syncTenantControllerRequest): void {
         Bus::fake();
 
         $tenant = Tenant::query()->firstOrFail();
@@ -319,7 +320,7 @@ describe('prospect management', function () use ($syncTenantControllerRequest): 
         assert($syncTenantSmartPrompts instanceof SyncTenantSmartPrompts);
 
         $response = app(SyncTenantController::class)(
-            $syncTenantControllerRequest($addons, limits: ['recruitmentCrmSeats' => $recruitmentCrmSeats]),
+            $syncTenantControllerRequest($addons),
             $tenant,
             $syncTenantSmartPrompts,
         );
@@ -331,14 +332,21 @@ describe('prospect management', function () use ($syncTenantControllerRequest): 
             fn (UpdateTenantLicenseData $job): bool => $job->data->addons->prospectManagement === $expected,
         );
     })->with([
-        'omitted with seats' => [[], 1, true],
-        'omitted without seats' => [[], 0, false],
-        'provided false with seats' => [['prospectManagement' => false], 1, false],
-        'provided true without seats' => [['prospectManagement' => true], 0, true],
+        'explicitly disabled' => [['prospectManagement' => false], false],
+        'explicitly enabled' => [['prospectManagement' => true], true],
     ]);
 
-    it('accepts an omitted `prospectManagement` addon', function () use ($syncTenantControllerRequest): void {
-        expect($syncTenantControllerRequest())->toBeInstanceOf(SyncTenantRequest::class);
+    it('rejects a missing `prospectManagement` addon', function () use ($syncTenantControllerRequest): void {
+        $thrownException = null;
+
+        try {
+            $syncTenantControllerRequest(omittedAddons: ['prospectManagement']);
+        } catch (ValidationException $exception) {
+            $thrownException = $exception;
+        }
+
+        expect($thrownException)->toBeInstanceOf(ValidationException::class)
+            ->and($thrownException?->errors())->toHaveKey('addons.prospectManagement');
     });
 
     it('rejects an invalid `prospectManagement` addon', function (mixed $value) use ($syncTenantControllerRequest): void {

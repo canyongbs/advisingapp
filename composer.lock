@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7d9d32be4632ef892f5ea67855580cd0",
+    "content-hash": "22474021223b33e269b741bb869f1493",
     "packages": [
         {
             "name": "ably/ably-php",
@@ -2055,16 +2055,16 @@
         },
         {
             "name": "canyongbs/common",
-            "version": "2.58.0",
+            "version": "2.59.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/canyongbs/common.git",
-                "reference": "b3893a37e6662e875074e91d883c50a7ee3fae3c"
+                "reference": "ec43dab96e9a2ffd85fd8aa86b248776cbd3a73a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/canyongbs/common/zipball/b3893a37e6662e875074e91d883c50a7ee3fae3c",
-                "reference": "b3893a37e6662e875074e91d883c50a7ee3fae3c",
+                "url": "https://api.github.com/repos/canyongbs/common/zipball/ec43dab96e9a2ffd85fd8aa86b248776cbd3a73a",
+                "reference": "ec43dab96e9a2ffd85fd8aa86b248776cbd3a73a",
                 "shasum": ""
             },
             "require": {
@@ -2124,10 +2124,10 @@
             ],
             "support": {
                 "issues": "https://github.com/canyongbs/common/issues",
-                "source": "https://github.com/canyongbs/common/tree/2.58.0"
+                "source": "https://github.com/canyongbs/common/tree/2.59.0"
             },
-            "time": "2026-12-23T16:55:41+00:00",
-            "published-time": "2026-12-23T16:56:12+00:00"
+            "time": "2026-12-28T16:52:27+00:00",
+            "published-time": "2026-12-28T16:56:13+00:00"
         },
         {
             "name": "canyongbs/model-state-machine",
@@ -8235,16 +8235,16 @@
         },
         {
             "name": "livewire/livewire",
-            "version": "v4.4.13",
+            "version": "v4.4.14",
             "source": {
                 "type": "git",
                 "url": "https://github.com/livewire/livewire.git",
-                "reference": "d51410aeccd61d16cf00ec584ca474ceb87195a9"
+                "reference": "bc405ddd36eea5f08a60113ea79d3030ba3b9911"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/livewire/livewire/zipball/d51410aeccd61d16cf00ec584ca474ceb87195a9",
-                "reference": "d51410aeccd61d16cf00ec584ca474ceb87195a9",
+                "url": "https://api.github.com/repos/livewire/livewire/zipball/bc405ddd36eea5f08a60113ea79d3030ba3b9911",
+                "reference": "bc405ddd36eea5f08a60113ea79d3030ba3b9911",
                 "shasum": ""
             },
             "require": {
@@ -8299,7 +8299,7 @@
             "description": "A front-end framework for Laravel.",
             "support": {
                 "issues": "https://github.com/livewire/livewire/issues",
-                "source": "https://github.com/livewire/livewire/tree/v4.4.13"
+                "source": "https://github.com/livewire/livewire/tree/v4.4.14"
             },
             "funding": [
                 {
@@ -8307,8 +8307,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-14T16:10:01+00:00",
-            "published-time": "2026-12-14T16:12:11+00:00"
+            "time": "2026-12-29T02:38:59+00:00",
+            "published-time": "2026-12-29T02:40:10+00:00"
         },
         {
             "name": "lorisleiva/cron-translator",

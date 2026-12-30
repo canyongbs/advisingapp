@@ -124,11 +124,11 @@ trait HasEventRegistrationForm
                                             $stepContent = json_decode($stepContent, true);
                                         }
 
-                                        if ($isExistingStep && ((! is_array($stepContent)) || empty($stepContent))) {
+                                        if ($isExistingStep && ((! is_array($stepContent)) || $stepContent === [])) {
                                             $stepContent = $record->steps()->find($mapKey)?->content;
                                         }
 
-                                        if (is_array($stepContent) && ! empty($stepContent)) {
+                                        if (is_array($stepContent) && $stepContent !== []) {
                                             $stepContent['content'] = $this->saveFieldsFromComponents($newVersion, $stepContent['content'] ?? [], $newStep);
                                             $newStep->content = $stepContent;
                                             $newStep->save();
@@ -356,7 +356,7 @@ trait HasEventRegistrationForm
             $content = json_decode($content, true);
         }
 
-        if (! is_array($content) || empty($content)) {
+        if (! is_array($content) || $content === []) {
             $content = $fallbackContent ?? [];
         }
 

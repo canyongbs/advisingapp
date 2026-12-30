@@ -49,7 +49,7 @@ class GenerateTableOfContents
 
         $headings = static::extractHeadings($content['content'], $maxDepth);
 
-        if (empty($headings)) {
+        if ($headings === []) {
             return '';
         }
 

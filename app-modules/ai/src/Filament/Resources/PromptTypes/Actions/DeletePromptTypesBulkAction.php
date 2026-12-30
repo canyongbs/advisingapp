@@ -51,7 +51,7 @@ class DeletePromptTypesBulkAction
                 $deletedCount = PromptType::query()
                     ->whereKey($records->pluck('id')->all())
                     // Checked again at delete time, in case a prompt was linked after the policy check.
-                    ->whereDoesntHave('prompts')
+                    ->whereDoesntHave('promptsIncludingConfidential')
                     ->delete();
                 $action->reportBulkProcessingSuccessfulRecordsCount($deletedCount);
             });

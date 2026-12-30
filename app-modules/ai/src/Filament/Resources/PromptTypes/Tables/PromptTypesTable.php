@@ -53,7 +53,7 @@ class PromptTypesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->query(PromptType::query())
+            ->query(PromptType::query()->withExists('promptsIncludingConfidential'))
             ->columns([
                 IdColumn::make(),
                 TextColumn::make('title')

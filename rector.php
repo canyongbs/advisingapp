@@ -39,6 +39,7 @@ declare(strict_types = 1);
 use App\Rector\AddInteractsWithMediaUseTagRector;
 use CanyonGBS\Common\Rector\CommonSetList;
 use CanyonGBS\Common\Rector\ScopePestTestHelpersRector;
+use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
 use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Assign\RemoveUnusedVariableAssignRector;
@@ -95,5 +96,6 @@ return static function (RectorConfig $rectorConfig): void {
         RemoveDeadTryCatchRector::class,
         RemoveNullPropertyInitializationRector::class,
         RecastingRemovalRector::class,
+        SimplifyEmptyCheckOnEmptyArrayRector::class,
     ]);
 };

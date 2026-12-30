@@ -53,7 +53,6 @@ use AdvisingApp\Form\Models\Submission;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationForm;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationFormFieldSubmission;
 use AdvisingApp\Prospect\Models\Prospect;
-use App\Features\PasswordFormFieldFeature;
 use App\Settings\ImportSettings;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
@@ -89,8 +88,7 @@ class ProcessSubmissionField
         }
 
         if (
-            PasswordFormFieldFeature::active()
-            && $field
+            $field
             && $field->type === PasswordFormFieldBlock::type()
             && is_string($response)
             && filled($response)
@@ -407,7 +405,7 @@ class ProcessSubmissionField
             }
         }
 
-        if (! empty($updates)) {
+        if ($updates !== []) {
             $prospect->update($updates);
         }
     }

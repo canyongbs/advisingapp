@@ -87,7 +87,7 @@ class UserSelect extends Select
                     $query->where(function (Builder $query) use ($alreadySelected): void {
                         $query->tap(new WithoutAnyAdmin());
 
-                        if (! empty($alreadySelected)) {
+                        if ($alreadySelected !== []) {
                             $query->orWhereIn($query->getModel()->getQualifiedKeyName(), $alreadySelected);
                         }
                     });

@@ -77,7 +77,7 @@ class GroupAppointmentCalendarWidget extends FullCalendarWidget
                     $query->orWhereHas('departments', fn (Builder $query) => $query->where('teams.id', $user->team_id));
                 }
             });
-        } elseif (! empty($this->selectedGroupIds)) {
+        } elseif ($this->selectedGroupIds !== []) {
             $query->whereIn('booking_group_id', $this->selectedGroupIds);
         }
 

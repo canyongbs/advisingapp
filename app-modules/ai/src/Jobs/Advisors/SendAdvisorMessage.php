@@ -189,7 +189,7 @@ class SendAdvisorMessage implements ShouldQueue
                 continue;
             }
 
-            if (! empty($reasoningBuffer)) {
+            if ($reasoningBuffer !== []) {
                 event(new AdvisorReasoningChunk(
                     $this->thread,
                     content: implode('', $reasoningBuffer),
@@ -235,7 +235,7 @@ class SendAdvisorMessage implements ShouldQueue
             $chunkCount++;
         }
 
-        if (! empty($chunkBuffer)) {
+        if ($chunkBuffer !== []) {
             event(new AdvisorMessageChunk(
                 $this->thread,
                 content: implode('', $chunkBuffer),

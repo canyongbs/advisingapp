@@ -34,6 +34,7 @@
 </COPYRIGHT>
 */
 
+use AdvisingApp\Authorization\Models\Role;
 use AdvisingApp\Campaign\Models\CampaignAction;
 use AdvisingApp\Engagement\Models\Engagement;
 use AdvisingApp\Notification\Models\EmailMessage;
@@ -42,9 +43,11 @@ use AdvisingApp\Notification\Models\SmsMessage;
 use AdvisingApp\Notification\Models\SmsMessageEvent;
 use AdvisingApp\StudentDataModel\Models\Enrollment;
 use AdvisingApp\StudentDataModel\Models\Term;
+use App\Models\SystemUser;
 use App\Settings\LicenseSettings;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -525,141 +528,38 @@ describe('2026_12_14_153235_tmp_backfill_student_management_addon', function ():
     });
 });
 
-describe('2026_12_14_210356_tmp_backfill_prospect_management_addon', function (): void {
-    $migrationName = '2026_12_14_210356_tmp_backfill_prospect_management_addon';
-    $path = 'database/migrations/2026_12_14_210356_tmp_backfill_prospect_management_addon.php';
+test('2026_12_29_144959_remove_unused_permission_groups_and_drop_permission_system_user_table removes the unused permissions and groups and drops the permission_system_user table', function (): void {
+    isolatedMigration(
+        '2026_12_29_144959_remove_unused_permission_groups_and_drop_permission_system_user_table',
+        function (): void {
+            $role = Role::create(['name' => 'Test Role', 'guard_name' => 'web']);
+            $role->givePermissionTo(['calendar.view-any', 'user.view-any']);
 
-    it('sets prospectManagement from recruitment seats', function () use ($migrationName, $path): void {
-        isolatedMigration($migrationName, function () use ($path): void {
-            foreach ([0 => false, 5 => true] as $seats => $expected) {
-                storeLicenseSettingsPayload(['addons' => ['onlineForms' => true], 'limits' => ['recruitmentCrmSeats' => $seats]]);
+            $systemUser = SystemUser::factory()->create();
+            $systemUser->givePermissionTo(['engagement_batch.view-any', 'prospect.view-any']);
 
-                expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
+            expect(Schema::hasTable('permission_system_user'))->toBeTrue();
 
-                $data = readLicenseSettingsPayload();
-
-                expect($data['addons']['prospectManagement'])->toBe($expected)
-                    ->and($data['addons']['onlineForms'])->toBeTrue();
-
-                DB::table('migrations')->where('migration', 'like', '%tmp_backfill_prospect_management_addon')->delete();
-            }
-        });
-    });
-
-    it('reads recruitment seats from the original snake_case shape', function () use ($migrationName, $path): void {
-        isolatedMigration($migrationName, function () use ($path): void {
-            storeLicenseSettingsPayload([
-                'updated_at' => now()->toIso8601String(),
-                'subscription' => ['client_name' => null, 'partner_name' => null, 'start_date' => null, 'end_date' => null],
-                'addons' => ['online_forms' => true],
-                'limits' => ['recruitment_crm_seats' => 5],
-            ]);
-
-            expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
-
-            expect(readLicenseSettingsPayload()['addons']['prospectManagement'])->toBeTrue()
-                ->and(app(LicenseSettings::class)->data->addons->prospectManagement)->toBeTrue();
-        });
-    });
-
-    it('leaves an existing prospectManagement value', function () use ($migrationName, $path): void {
-        isolatedMigration($migrationName, function () use ($path): void {
-            storeLicenseSettingsPayload(['addons' => ['prospectManagement' => false], 'limits' => ['recruitmentCrmSeats' => 5]]);
-
-            expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
-
-            expect(readLicenseSettingsPayload()['addons']['prospectManagement'])->toBeFalse();
-
-            DB::table('migrations')->where('migration', 'like', '%tmp_backfill_prospect_management_addon')->delete();
-
-            storeLicenseSettingsPayload(['addons' => ['prospect_management' => false], 'limits' => ['recruitment_crm_seats' => 5]]);
-
-            expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
-
-            expect(readLicenseSettingsPayload()['addons'])->toBe(['prospect_management' => false]);
-        });
-    });
-
-    it('keeps studentManagement while adding prospectManagement', function () use ($migrationName, $path): void {
-        isolatedMigration($migrationName, function () use ($path): void {
-            $rows = [
-                ['studentManagement', ['addons' => ['studentManagement' => false], 'limits' => ['recruitmentCrmSeats' => 5]]],
-                ['student_management', ['addons' => ['student_management' => false], 'limits' => ['recruitment_crm_seats' => 5]]],
-            ];
-
-            foreach ($rows as [$studentKey, $payload]) {
-                storeLicenseSettingsPayload($payload);
-
-                expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
-
-                $addons = readLicenseSettingsPayload()['addons'];
-
-                expect($addons[$studentKey])->toBeFalse()
-                    ->and($addons)->not->toHaveKey($studentKey === 'student_management' ? 'studentManagement' : 'student_management')
-                    ->and($addons['prospectManagement'])->toBeTrue();
-
-                DB::table('migrations')->where('migration', 'like', '%tmp_backfill_prospect_management_addon')->delete();
-            }
-        });
-    });
-
-    it('is a no-op on the second run', function () use ($migrationName, $path): void {
-        isolatedMigration($migrationName, function () use ($path): void {
-            storeLicenseSettingsPayload(['addons' => ['onlineForms' => true], 'limits' => ['recruitmentCrmSeats' => 5]]);
-
-            Artisan::call('migrate', ['--path' => $path]);
-
-            $afterFirst = readLicenseSettingsPayload();
-
-            DB::table('migrations')->where('migration', 'like', '%tmp_backfill_prospect_management_addon')->delete();
-
-            Artisan::call('migrate', ['--path' => $path]);
-
-            expect(readLicenseSettingsPayload())->toBe($afterFirst);
-        });
-    });
-
-    it('tolerates a payload without addons or limits', function () use ($migrationName, $path): void {
-        isolatedMigration($migrationName, function () use ($path): void {
-            storeLicenseSettingsPayload(['updatedAt' => now()->toIso8601String()]);
-
-            expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
-
-            expect(readLicenseSettingsPayload()['addons']['prospectManagement'])->toBeFalse();
-        });
-    });
-
-    it('leaves a null license.data untouched', function () use ($migrationName, $path): void {
-        isolatedMigration($migrationName, function () use ($path): void {
-            DB::table('settings')
-                ->where(['group' => 'license', 'name' => 'data'])
-                ->update(['payload' => json_encode(null)]);
-
-            expect(Artisan::call('migrate', ['--path' => $path]))->toBe(Command::SUCCESS);
-
-            expect(DB::table('settings')->where(['group' => 'license', 'name' => 'data'])->value('payload'))->toBe('null');
-        });
-    });
-
-    it('down removes only prospectManagement', function () use ($migrationName, $path): void {
-        isolatedMigration($migrationName, function () use ($path): void {
-            storeLicenseSettingsPayload(['addons' => ['onlineForms' => true, 'studentManagement' => true], 'limits' => ['recruitmentCrmSeats' => 5]]);
-
-            Artisan::call('migrate', ['--path' => $path]);
-
-            expect(readLicenseSettingsPayload()['addons'])->toHaveKey('prospectManagement');
-
-            expect(Artisan::call('migrate:rollback', ['--path' => $path]))->toBe(Command::SUCCESS);
-
-            expect(readLicenseSettingsPayload()['addons'])->toBe(['onlineForms' => true, 'studentManagement' => true]);
-
-            storeLicenseSettingsPayload(['addons' => ['prospect_management' => true, 'student_management' => true, 'online_forms' => true]]);
-
-            Artisan::call('migrate', ['--path' => $path]);
-
-            expect(Artisan::call('migrate:rollback', ['--path' => $path]))->toBe(Command::SUCCESS);
-
-            expect(readLicenseSettingsPayload()['addons'])->toBe(['student_management' => true, 'online_forms' => true]);
-        });
-    });
+            expect(Artisan::call('migrate', [
+                '--path' => 'database/migrations/2026_12_29_144959_remove_unused_permission_groups_and_drop_permission_system_user_table.php',
+            ]))->toBe(Command::SUCCESS)
+                ->and(Schema::hasTable('permission_system_user'))->toBeFalse()
+                ->and(DB::table('permissions')->where(function (Builder $query): void {
+                    foreach (['calendar', 'case_history', 'change_request', 'change_request_response', 'engagement_batch', 'event_registration_form', 'interaction_campaign'] as $prefix) {
+                        $query->orWhere('name', 'like', "{$prefix}.%");
+                    }
+                })->exists())->toBeFalse()
+                ->and(DB::table('permission_groups')->whereIn('name', [
+                    'Calendar',
+                    'Case History',
+                    'Change Request',
+                    'Change Request Response',
+                    'Engagement Batch',
+                    'Event Registration Form',
+                    'Interaction Campaign',
+                ])->exists())->toBeFalse()
+                ->and($role->permissions()->pluck('name')->all())->toBe(['user.view-any'])
+                ->and($systemUser->permissions()->pluck('name')->all())->toBe(['prospect.view-any']);
+        }
+    );
 });
