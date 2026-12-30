@@ -76,7 +76,6 @@ trait HasStudentHeader
                 ...($student->sap ? ['SAP'] : []),
                 ...(filled($student->dfw) ? ["DFW {$student->dfw->format('M j, Y')}"] : []),
             ],
-            'breadcrumbs' => $this->getBreadcrumbs(),
             'details' => [
                 ['Student', 'heroicon-m-user'],
                 ...(filled($student->preferred) ? [["Goes by \"{$student->preferred}\"", 'heroicon-m-heart']] : []),

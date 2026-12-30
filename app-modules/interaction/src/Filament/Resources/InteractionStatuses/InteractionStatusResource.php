@@ -42,6 +42,7 @@ use AdvisingApp\Interaction\Filament\Pages\InteractionManagement;
 use AdvisingApp\Interaction\Filament\Resources\InteractionStatuses\Pages\CreateInteractionStatus;
 use AdvisingApp\Interaction\Filament\Resources\InteractionStatuses\Pages\EditInteractionStatus;
 use AdvisingApp\Interaction\Models\InteractionStatus;
+use App\Enums\NavigationGroup;
 use CanyonGBS\Common\Filament\Forms\Components\ColorSelect;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -51,12 +52,15 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rules\Unique;
+use UnitEnum;
 
 class InteractionStatusResource extends Resource
 {
     protected static ?string $model = InteractionStatus::class;
 
     protected static bool $shouldRegisterNavigation = false;
+
+    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
 
     public static function form(Schema $schema): Schema
     {

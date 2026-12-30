@@ -42,8 +42,10 @@ use AdvisingApp\ResourceHub\Filament\Resources\ResourceHubCategories\Pages\Creat
 use AdvisingApp\ResourceHub\Filament\Resources\ResourceHubCategories\Pages\EditResourceHubCategory;
 use AdvisingApp\ResourceHub\Filament\Resources\ResourceHubCategories\Pages\ViewResourceHubCategory;
 use AdvisingApp\ResourceHub\Models\ResourceHubCategory;
+use App\Enums\NavigationGroup;
 use Filament\Resources\Resource;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 class ResourceHubCategoryResource extends Resource
 {
@@ -52,6 +54,8 @@ class ResourceHubCategoryResource extends Resource
     protected static ?string $modelLabel = 'resource hub category';
 
     protected static bool $shouldRegisterNavigation = false;
+
+    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
 
     public static function getPages(): array
     {

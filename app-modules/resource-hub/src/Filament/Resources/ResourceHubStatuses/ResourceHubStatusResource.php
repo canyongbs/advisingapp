@@ -42,8 +42,10 @@ use AdvisingApp\ResourceHub\Filament\Resources\ResourceHubStatuses\Pages\CreateR
 use AdvisingApp\ResourceHub\Filament\Resources\ResourceHubStatuses\Pages\EditResourceHubStatus;
 use AdvisingApp\ResourceHub\Filament\Resources\ResourceHubStatuses\Pages\ViewResourceHubStatus;
 use AdvisingApp\ResourceHub\Models\ResourceHubStatus;
+use App\Enums\NavigationGroup;
 use Filament\Resources\Resource;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 class ResourceHubStatusResource extends Resource
 {
@@ -52,6 +54,8 @@ class ResourceHubStatusResource extends Resource
     protected static ?string $modelLabel = 'resource hub status';
 
     protected static bool $shouldRegisterNavigation = false;
+
+    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
 
     public static function getPages(): array
     {

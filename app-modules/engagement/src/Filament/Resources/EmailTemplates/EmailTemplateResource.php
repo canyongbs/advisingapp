@@ -40,15 +40,19 @@ use AdvisingApp\Engagement\Filament\Resources\EmailTemplates\Pages\CreateEmailTe
 use AdvisingApp\Engagement\Filament\Resources\EmailTemplates\Pages\EditEmailTemplate;
 use AdvisingApp\Engagement\Models\EmailTemplate;
 use App\Enums\CommunicationSettingsTab;
+use App\Enums\NavigationGroup;
 use App\Filament\Pages\ManageCommunicationSettings;
 use Filament\Resources\Resource;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 class EmailTemplateResource extends Resource
 {
     protected static ?string $model = EmailTemplate::class;
 
     protected static bool $shouldRegisterNavigation = false;
+
+    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
 
     public static function getPages(): array
     {

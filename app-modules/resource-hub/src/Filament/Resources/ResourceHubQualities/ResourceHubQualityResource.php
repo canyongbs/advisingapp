@@ -42,8 +42,10 @@ use AdvisingApp\ResourceHub\Filament\Resources\ResourceHubQualities\Pages\Create
 use AdvisingApp\ResourceHub\Filament\Resources\ResourceHubQualities\Pages\EditResourceHubQuality;
 use AdvisingApp\ResourceHub\Filament\Resources\ResourceHubQualities\Pages\ViewResourceHubQuality;
 use AdvisingApp\ResourceHub\Models\ResourceHubQuality;
+use App\Enums\NavigationGroup;
 use Filament\Resources\Resource;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 class ResourceHubQualityResource extends Resource
 {
@@ -52,6 +54,8 @@ class ResourceHubQualityResource extends Resource
     protected static ?string $modelLabel = 'resource hub quality';
 
     protected static bool $shouldRegisterNavigation = false;
+
+    protected static string | UnitEnum | null $navigationGroup = NavigationGroup::Settings;
 
     public static function getPages(): array
     {
