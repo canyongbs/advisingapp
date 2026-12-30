@@ -43,6 +43,7 @@ use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 use Livewire\WithPagination;
 
@@ -54,13 +55,19 @@ class Notifications extends Widget
 
     protected int | string | array $columnSpan = 'full';
 
-    #[On('notificationClosed')]
-    public function removeNotification(string $id): void
+    /**
+     * @param  array<string>  $ids
+     */
+    #[On('notificationsClosed')]
+    public function removeNotifications(array $ids): void
     {
         $this->getNotificationsQuery()
-            ->where('id', $id)
+            ->whereIn('id', array_filter($ids, Str::isUuid(...)))
             ->delete();
     }
+
+    #[On('databaseNotificationsCleared')]
+    public function refreshNotifications(): void {}
 
     public function clearNotifications(): void
     {

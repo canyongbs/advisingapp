@@ -39,6 +39,7 @@ namespace AdvisingApp\Authorization;
 use AdvisingApp\Authorization\Filament\Pages\Auth\ConfirmOneTimeLoginCode;
 use AdvisingApp\Authorization\Filament\Pages\Auth\SetPassword;
 use AdvisingApp\Authorization\Http\Middleware\RedirectIfPasswordNotSet;
+use App\Livewire\DatabaseNotifications;
 use Filament\Actions\Action;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
@@ -67,7 +68,7 @@ class AuthorizationPlugin implements Plugin
                 in: __DIR__ . '/Filament/Pages',
                 for: 'AdvisingApp\\Authorization\\Filament\\Pages'
             )
-            ->databaseNotifications()
+            ->databaseNotifications(livewireComponent: DatabaseNotifications::class)
             ->databaseNotificationsPolling('10s')
             ->authMiddleware([
                 RedirectIfPasswordNotSet::class,
