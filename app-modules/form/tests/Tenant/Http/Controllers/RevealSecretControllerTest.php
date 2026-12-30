@@ -47,7 +47,6 @@ use AdvisingApp\Form\Models\FormSubmission;
 use AdvisingApp\Form\Models\Secret;
 use AdvisingApp\Form\Support\EncryptedSecretValue;
 use AdvisingApp\Prospect\Models\Prospect;
-use App\Features\PasswordFormFieldFeature;
 use App\Settings\LicenseSettings;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
@@ -86,14 +85,6 @@ $attachedApplicationPasswordSecret = function (string $password = 'hunter2'): Se
 
     return $secret->refresh();
 };
-
-// TODO: Cleanup Task (password-form-field-feature): remove this inactive endpoint test after rollout.
-it('returns 404 before validating reveal requests before release', function (): void {
-    PasswordFormFieldFeature::deactivate();
-    actingAs(user(licenses: LicenseType::cases(), permissions: ['form.*.view']));
-
-    postJson(route('submission-secrets.reveal'), [])->assertNotFound();
-});
 
 it('returns 404 when the submission is outside the licensed scope', function () use ($attachedApplicationPasswordSecret): void {
     seed(ApplicationSubmissionStateSeeder::class);

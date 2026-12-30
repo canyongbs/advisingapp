@@ -42,7 +42,6 @@ use AdvisingApp\Form\Models\FormFieldSubmission;
 use AdvisingApp\Form\Models\Secret;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationForm;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationFormFieldSubmission;
-use App\Features\PasswordFormFieldFeature;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,8 +52,6 @@ class RevealSecretController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
-        abort_unless(PasswordFormFieldFeature::active(), Response::HTTP_NOT_FOUND);
-
         $data = $request->validate([
             'secret_id' => ['required', 'uuid'],
         ]);
