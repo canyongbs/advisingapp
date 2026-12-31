@@ -37,6 +37,7 @@
 namespace AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors;
 
 use AdvisingApp\Ai\Actions\CanAccessEmployeeAdvisor;
+use AdvisingApp\Ai\Actions\GetAiConsentAgreement;
 use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorSignInCode;
 use AdvisingApp\Ai\Models\AiAssistant;
 use App\Models\User;
@@ -51,6 +52,7 @@ class AuthorizeEmbedController
         Request $request,
         AiAssistant $advisor,
         CanAccessEmployeeAdvisor $canAccessEmployeeAdvisor,
+        GetAiConsentAgreement $getAiConsentAgreement,
         IssueEmployeeAdvisorSignInCode $issueEmployeeAdvisorSignInCode,
     ): Response | RedirectResponse {
         $user = auth()->guard('web')->user();
@@ -73,6 +75,20 @@ class AuthorizeEmbedController
 
         if (! $canAccessEmployeeAdvisor($advisor)) {
             return $this->respond($advisor, $targetOrigin, error: 'You do not have access to this advisor.');
+        }
+
+        $consentAgreement = $getAiConsentAgreement();
+
+        if ($user->hasNotConsentedTo($consentAgreement)) {
+            if ($request->boolean('has_declined')) {
+                return $this->respond($advisor, $targetOrigin, error: 'You must accept the AI usage agreement to chat with this advisor. Sign in again to review it.');
+            }
+
+            return response()->view('ai::employee-advisor-embed-consent', [
+                'advisor' => $advisor,
+                'consentAgreement' => $consentAgreement,
+                'targetOrigin' => $targetOrigin,
+            ]);
         }
 
         $signInCode = $issueEmployeeAdvisorSignInCode($user, $advisor);

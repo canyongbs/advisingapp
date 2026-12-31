@@ -44,15 +44,16 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\withHeader;
+use function Tests\withAiConsent;
 
 beforeEach(function (): void {
     withHeader('Origin', 'https://intranet.example.edu');
 });
 
-$permittedUser = fn (): User => user(
+$permittedUser = fn (): User => withAiConsent(user(
     licenses: LicenseType::ConversationalAi,
     permissions: ['assistant.view-any', 'assistant.*.view'],
-);
+));
 
 /**
  * @param array<string, mixed> $data

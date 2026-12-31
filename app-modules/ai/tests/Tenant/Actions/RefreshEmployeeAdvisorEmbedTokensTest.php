@@ -36,6 +36,7 @@
 
 use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorEmbedTokens;
 use AdvisingApp\Ai\Actions\RefreshEmployeeAdvisorEmbedTokens;
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\AiConsentRequiredException;
 use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\EmployeeAdvisorAccessDeniedException;
 use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenAbilityMissingException;
 use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenAlreadyUsedException;
@@ -47,14 +48,17 @@ use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Authorization\Enums\TokenAbility;
+use AdvisingApp\Consent\Models\ConsentAgreement;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Models\User;
 use Laravel\Sanctum\PersonalAccessToken;
 
-$permittedUser = fn (): User => user(
+use function Tests\withAiConsent;
+
+$permittedUser = fn (): User => withAiConsent(user(
     licenses: LicenseType::ConversationalAi,
     permissions: ['assistant.view-any', 'assistant.*.view'],
-);
+));
 
 it('rotates the tokens and authenticates the user', function () use ($permittedUser): void {
     $user = $permittedUser();
@@ -145,6 +149,18 @@ it('does not refresh, or change any tokens, once the user may no longer use the 
     $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor);
 
     expect(fn () => app(RefreshEmployeeAdvisorEmbedTokens::class)($tokens['refresh_token']->plainTextToken, $advisor))->toThrow(EmployeeAdvisorAccessDeniedException::class)
+        ->and(auth()->guard('web')->check())->toBeFalse()
+        ->and(PersonalAccessToken::findToken($tokens['refresh_token']->plainTextToken))->not->toBeNull()
+        ->and(PersonalAccessToken::findToken($tokens['access_token']->plainTextToken))->not->toBeNull();
+});
+
+it('does not refresh, or change any tokens, until the user has accepted the AI consent agreement', function (): void {
+    $user = user(licenses: LicenseType::ConversationalAi, permissions: ['assistant.view-any', 'assistant.*.view']);
+    $advisor = AiAssistant::factory()->create();
+    $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor);
+    ConsentAgreement::factory()->azureOpenAi()->create();
+
+    expect(fn () => app(RefreshEmployeeAdvisorEmbedTokens::class)($tokens['refresh_token']->plainTextToken, $advisor))->toThrow(AiConsentRequiredException::class)
         ->and(auth()->guard('web')->check())->toBeFalse()
         ->and(PersonalAccessToken::findToken($tokens['refresh_token']->plainTextToken))->not->toBeNull()
         ->and(PersonalAccessToken::findToken($tokens['access_token']->plainTextToken))->not->toBeNull();

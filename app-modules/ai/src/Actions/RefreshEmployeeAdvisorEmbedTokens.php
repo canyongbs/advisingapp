@@ -36,6 +36,7 @@
 
 namespace AdvisingApp\Ai\Actions;
 
+use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\AiConsentRequiredException;
 use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\EmployeeAdvisorAccessDeniedException;
 use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\EmployeeAdvisorRefreshFailedException;
 use AdvisingApp\Ai\Exceptions\EmployeeAdvisorEmbed\RefreshTokenAbilityMissingException;
@@ -56,6 +57,7 @@ class RefreshEmployeeAdvisorEmbedTokens
 {
     public function __construct(
         protected CanAccessEmployeeAdvisor $canAccessEmployeeAdvisor,
+        protected GetAiConsentAgreement $getAiConsentAgreement,
         protected IssueEmployeeAdvisorEmbedTokens $issueEmployeeAdvisorEmbedTokens,
     ) {}
 
@@ -99,6 +101,12 @@ class RefreshEmployeeAdvisorEmbedTokens
             auth()->guard('web')->forgetUser();
 
             throw new EmployeeAdvisorAccessDeniedException();
+        }
+
+        if ($user->hasNotConsentedTo(($this->getAiConsentAgreement)())) {
+            auth()->guard('web')->forgetUser();
+
+            throw new AiConsentRequiredException();
         }
 
         // Only the request that actually deletes the refresh token may use it, so that two

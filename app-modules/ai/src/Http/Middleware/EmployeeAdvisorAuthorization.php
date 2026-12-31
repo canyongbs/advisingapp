@@ -37,6 +37,7 @@
 namespace AdvisingApp\Ai\Http\Middleware;
 
 use AdvisingApp\Ai\Actions\CanAccessEmployeeAdvisor;
+use AdvisingApp\Ai\Actions\GetAiConsentAgreement;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
 use AdvisingApp\Authorization\Enums\TokenAbility;
@@ -48,12 +49,14 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Authenticates the staff user of an embedded Employee Advisor from the widget's access token,
- * on the `web` guard for this request only, and checks that they may still use the advisor.
+ * on the `web` guard for this request only, and checks that they may still use the advisor and have
+ * accepted the current AI consent agreement.
  */
 class EmployeeAdvisorAuthorization
 {
     public function __construct(
         protected CanAccessEmployeeAdvisor $canAccessEmployeeAdvisor,
+        protected GetAiConsentAgreement $getAiConsentAgreement,
     ) {}
 
     /**
@@ -86,6 +89,14 @@ class EmployeeAdvisorAuthorization
             auth()->guard('web')->forgetUser();
 
             return response()->json(['error' => 'You do not have access to this advisor.'], Response::HTTP_FORBIDDEN);
+        }
+
+        // The widget responds to a 401 by ending the session, since refreshing fails for the same
+        // reason. Signing in again then shows the user the agreement.
+        if ($accessToken->tokenable->hasNotConsentedTo(($this->getAiConsentAgreement)())) {
+            auth()->guard('web')->forgetUser();
+
+            return response()->json(['error' => 'Unauthorized'], Response::HTTP_UNAUTHORIZED);
         }
 
         return $next($request);

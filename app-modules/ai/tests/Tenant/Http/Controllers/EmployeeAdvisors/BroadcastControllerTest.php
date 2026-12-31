@@ -42,15 +42,16 @@ use App\Models\User;
 use Illuminate\Support\Facades\Broadcast;
 
 use function Pest\Laravel\withHeader;
+use function Tests\withAiConsent;
 
 beforeEach(function (): void {
     withHeader('Origin', 'https://intranet.example.edu');
 });
 
-$permittedUser = fn (): User => user(
+$permittedUser = fn (): User => withAiConsent(user(
     licenses: LicenseType::ConversationalAi,
     permissions: ['assistant.view-any', 'assistant.*.view'],
-);
+));
 
 $authorizeChannel = fn (User $user, AiAssistant $advisor, string $channelName) => withHeader('Authorization', 'Bearer ' . app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor)['access_token']->plainTextToken)
     ->postJson(route('widgets.ai.employee-advisors.api.broadcasting.auth', ['advisor' => $advisor]), [
