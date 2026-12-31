@@ -81,7 +81,6 @@ Route::middleware(['web', 'auth', EnsureEnterpriseAiFeatureIsActive::class])
     });
 
 // Guests are sent to the login page by the controller, so that they return here once signed in.
-// The panel is set up so that these pages use the tenant's colors and dark mode setting.
 Route::middleware(['web', 'panel:admin', AuthenticateEmployeeAdvisorEmbedSession::class, EnsureEnterpriseAiFeatureIsActive::class])
     ->name('ai.')
     ->group(function (): void {

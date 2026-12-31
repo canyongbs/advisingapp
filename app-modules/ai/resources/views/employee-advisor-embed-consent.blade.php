@@ -55,6 +55,7 @@
             @csrf
 
             <input name="origin" type="hidden" value="{{ $targetOrigin }}" />
+            <input name="agreement_hash" type="hidden" value="{{ $consentAgreement->contentHash() }}" />
 
             <div>
                 <label>

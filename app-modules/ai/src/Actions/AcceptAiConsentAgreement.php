@@ -46,13 +46,13 @@ class AcceptAiConsentAgreement
         protected GetAiConsentAgreement $getAiConsentAgreement,
     ) {}
 
-    /**
-     * Records the user's consent and creates their default chat folders. The app and the embedded
-     * Employee Advisor both use this, so accepting the agreement in either counts for both.
-     */
     public function __invoke(User $user): void
     {
         DB::transaction(function () use ($user): void {
+            // Accepting twice at once must not record the consent or create the folders twice.
+            User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            $user->refresh();
+
             $user->consentTo(($this->getAiConsentAgreement)());
 
             if ($user->defaultAssistantChatFoldersHaveBeenCreated()) {

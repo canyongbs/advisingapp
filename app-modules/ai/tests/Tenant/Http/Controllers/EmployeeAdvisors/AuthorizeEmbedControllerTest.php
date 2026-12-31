@@ -199,6 +199,7 @@ it('shows the AI consent agreement instead of issuing a sign-in code to a user w
         ->and($main?->querySelector('script'))->toBeNull()
         ->and($main?->querySelector('form')?->getAttribute('action'))->toBe(route('ai.employee-advisors.embed.consent', ['advisor' => $advisor]))
         ->and($main?->querySelector('input[name="origin"]')?->getAttribute('value'))->toBe('https://intranet.example.edu:8443')
+        ->and($main?->querySelector('input[name="agreement_hash"]')?->getAttribute('value'))->toBe($consentAgreement->contentHash())
         ->and($main?->querySelector('input[name="is_agreed"]')?->hasAttribute('required'))->toBeTrue()
         ->and($main?->querySelector('form a')?->getAttribute('href'))->toBe(route('ai.employee-advisors.embed.authorize', [
             'advisor' => $advisor,

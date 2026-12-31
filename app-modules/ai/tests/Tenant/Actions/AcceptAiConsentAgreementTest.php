@@ -58,8 +58,11 @@ it('does not record consent or create the default chat folders twice', function 
     $user = User::factory()->create();
     $consentAgreement = ConsentAgreement::factory()->azureOpenAi()->create();
 
-    app(AcceptAiConsentAgreement::class)($user);
-    app(AcceptAiConsentAgreement::class)($user);
+    $firstUser = User::query()->findOrFail($user->getKey());
+    $secondUser = User::query()->findOrFail($user->getKey());
+
+    app(AcceptAiConsentAgreement::class)($firstUser);
+    app(AcceptAiConsentAgreement::class)($secondUser);
 
     expect($consentAgreement->userConsentAgreements()->count())->toBe(1)
         ->and($user->aiThreadFolders()->count())->toBe(count(AiThreadFolder::defaults()));

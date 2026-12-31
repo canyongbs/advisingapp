@@ -92,4 +92,9 @@ class ConsentAgreement extends Model implements Auditable
     {
         return $this->hasMany(UserConsentAgreement::class, 'consent_agreement_id');
     }
+
+    public function contentHash(): string
+    {
+        return hash('sha256', json_encode([$this->title, $this->description, $this->body], JSON_THROW_ON_ERROR));
+    }
 }

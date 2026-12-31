@@ -39,6 +39,7 @@ use AdvisingApp\Ai\Models\AiThreadFolder;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Consent\Models\ConsentAgreement;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Filament\Facades\Filament;
 
 use function Pest\Laravel\actingAs;
@@ -65,7 +66,7 @@ it('records consent, creates the default chat folders and returns to the authori
         ->and($user->aiThreadFolders()->count())->toBe(0);
 
     actingAs($user)
-        ->post($consentUrl($advisor), ['origin' => 'https://intranet.example.edu', 'is_agreed' => '1'])
+        ->post($consentUrl($advisor), ['origin' => 'https://intranet.example.edu', 'agreement_hash' => $consentAgreement->contentHash(), 'is_agreed' => '1'])
         ->assertRedirect($authorizeUrl($advisor));
 
     expect($user->hasConsentedTo($consentAgreement))->toBeTrue()
@@ -75,14 +76,14 @@ it('records consent, creates the default chat folders and returns to the authori
 it('issues a sign-in code once the user has accepted', function () use ($unconsentedUser, $consentUrl): void {
     $user = $unconsentedUser();
     $advisor = AiAssistant::factory()->embedEnabled()->create();
-    ConsentAgreement::factory()->azureOpenAi()->create();
+    $consentAgreement = ConsentAgreement::factory()->azureOpenAi()->create();
 
     expect($user->tokens()->count())->toBe(0);
 
     actingAs($user);
 
     followingRedirects()
-        ->post($consentUrl($advisor), ['origin' => 'https://intranet.example.edu', 'is_agreed' => '1'])
+        ->post($consentUrl($advisor), ['origin' => 'https://intranet.example.edu', 'agreement_hash' => $consentAgreement->contentHash(), 'is_agreed' => '1'])
         ->assertSuccessful()
         ->assertViewIs('ai::employee-advisor-embed-authorization')
         ->assertViewHas('targetOrigin', 'https://intranet.example.edu');
@@ -97,7 +98,7 @@ it('does not record consent unless the user agrees', function (array $data) use 
 
     actingAs($user)
         ->from($authorizeUrl($advisor))
-        ->post($consentUrl($advisor), ['origin' => 'https://intranet.example.edu', ...$data])
+        ->post($consentUrl($advisor), ['origin' => 'https://intranet.example.edu', 'agreement_hash' => $consentAgreement->contentHash(), ...$data])
         ->assertRedirect($authorizeUrl($advisor))
         ->assertSessionHasErrors(['is_agreed' => 'You must agree to the terms and conditions to continue.']);
 
@@ -107,13 +108,40 @@ it('does not record consent unless the user agrees', function (array $data) use 
     'is_agreed false' => [['is_agreed' => '0']],
 ]);
 
+it('shows the agreement again instead of recording consent when it was edited after the user opened it', function (string $attribute) use ($unconsentedUser, $consentUrl, $authorizeUrl): void {
+    $user = $unconsentedUser();
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
+    $consentAgreement = ConsentAgreement::factory()->azureOpenAi()->create();
+    $shownHash = $consentAgreement->contentHash();
+
+    $consentAgreement->update([$attribute => 'These are the new terms.']);
+
+    actingAs($user)
+        ->post($consentUrl($advisor), ['origin' => 'https://intranet.example.edu', 'agreement_hash' => $shownHash, 'is_agreed' => '1'])
+        ->assertRedirect($authorizeUrl($advisor))
+        ->assertSessionHasErrors(['is_agreed' => 'This agreement has changed since you opened it. Review it again to continue.']);
+
+    expect($user->hasConsentedTo($consentAgreement))->toBeFalse()
+        ->and($user->aiThreadFolders()->count())->toBe(0);
+
+    $response = actingAs($user)
+        ->get($authorizeUrl($advisor))
+        ->assertSuccessful()
+        ->assertViewIs('ai::employee-advisor-embed-consent');
+
+    $form = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR)->querySelector('main form');
+
+    expect($form?->querySelector('input[name="agreement_hash"]')?->getAttribute('value'))->toBe($consentAgreement->contentHash())
+        ->and($form?->querySelector('p')?->textContent)->toBe('This agreement has changed since you opened it. Review it again to continue.');
+})->with(['title', 'description', 'body']);
+
 it('does not record consent when the advisor cannot be used from the embedding page', function (Closure $makeUser, array $advisorAttributes, string $origin) use ($consentUrl, $authorizeUrl): void {
     $user = $makeUser();
     $advisor = AiAssistant::factory()->embedEnabled()->create($advisorAttributes);
     $consentAgreement = ConsentAgreement::factory()->azureOpenAi()->create();
 
     actingAs($user)
-        ->post($consentUrl($advisor), ['origin' => $origin, 'is_agreed' => '1'])
+        ->post($consentUrl($advisor), ['origin' => $origin, 'agreement_hash' => $consentAgreement->contentHash(), 'is_agreed' => '1'])
         ->assertRedirect($authorizeUrl($advisor, $origin));
 
     expect($user->hasConsentedTo($consentAgreement))->toBeFalse();
@@ -125,9 +153,10 @@ it('does not record consent when the advisor cannot be used from the embedding p
 
 it('sends a guest to the login page and returns them to the agreement afterwards', function () use ($consentUrl, $authorizeUrl): void {
     $advisor = AiAssistant::factory()->embedEnabled()->create();
+    $consentAgreement = ConsentAgreement::factory()->azureOpenAi()->create();
 
     followingRedirects()
-        ->post($consentUrl($advisor), ['origin' => 'https://intranet.example.edu', 'is_agreed' => '1'])
+        ->post($consentUrl($advisor), ['origin' => 'https://intranet.example.edu', 'agreement_hash' => $consentAgreement->contentHash(), 'is_agreed' => '1'])
         ->assertSuccessful();
 
     expect(url()->current())->toBe(Filament::getLoginUrl())

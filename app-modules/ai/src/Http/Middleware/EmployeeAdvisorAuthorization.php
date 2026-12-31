@@ -49,8 +49,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Authenticates the staff user of an embedded Employee Advisor from the widget's access token,
- * on the `web` guard for this request only, and checks that they may still use the advisor and have
- * accepted the current AI consent agreement.
+ * on the `web` guard for this request only, and checks that they may still use the advisor.
  */
 class EmployeeAdvisorAuthorization
 {
@@ -91,8 +90,7 @@ class EmployeeAdvisorAuthorization
             return response()->json(['error' => 'You do not have access to this advisor.'], Response::HTTP_FORBIDDEN);
         }
 
-        // The widget responds to a 401 by ending the session, since refreshing fails for the same
-        // reason. Signing in again then shows the user the agreement.
+        // A 401 makes the widget ask the user to sign in again, which shows them the agreement.
         if ($accessToken->tokenable->hasNotConsentedTo(($this->getAiConsentAgreement)())) {
             auth()->guard('web')->forgetUser();
 

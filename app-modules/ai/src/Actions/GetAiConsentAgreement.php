@@ -41,10 +41,6 @@ use AdvisingApp\Consent\Models\ConsentAgreement;
 
 class GetAiConsentAgreement
 {
-    /**
-     * Returns the agreement that staff must accept before they can chat with an advisor. Every
-     * tenant is created with one.
-     */
     public function __invoke(): ConsentAgreement
     {
         $consentAgreement = ConsentAgreement::query()

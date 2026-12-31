@@ -60,9 +60,6 @@ function asSuperAdmin(?User $user = null): TestCase
     return actingAs($superAdmin);
 }
 
-/**
- * Records the user's consent to the AI consent agreement, creating the agreement if the test has not.
- */
 function withAiConsent(User $user): User
 {
     $consentAgreement = ConsentAgreement::query()

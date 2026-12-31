@@ -38,44 +38,53 @@ namespace AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors;
 
 use AdvisingApp\Ai\Actions\AcceptAiConsentAgreement;
 use AdvisingApp\Ai\Actions\CanAccessEmployeeAdvisor;
+use AdvisingApp\Ai\Actions\GetAiConsentAgreement;
 use AdvisingApp\Ai\Models\AiAssistant;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/**
- * Accepts the AI consent agreement shown in the sign-in popup, then returns to the authorize page.
- * That page issues the sign-in code, or explains why the user cannot use the advisor.
- */
 class AcceptEmbedConsentController
 {
     public function __invoke(
         Request $request,
         AiAssistant $advisor,
         CanAccessEmployeeAdvisor $canAccessEmployeeAdvisor,
+        GetAiConsentAgreement $getAiConsentAgreement,
         AcceptAiConsentAgreement $acceptAiConsentAgreement,
     ): RedirectResponse {
         $data = $request->validate([
             'origin' => ['required', 'string'],
+            'agreement_hash' => ['required', 'string'],
             'is_agreed' => ['accepted'],
         ], [
             'is_agreed.accepted' => 'You must agree to the terms and conditions to continue.',
         ]);
 
-        $user = auth()->guard('web')->user();
-
-        if (
-            $user instanceof User
-            && $advisor->isAuthorizedEmbedOrigin($data['origin'])
-            && $advisor->canBeEmbedded()
-            && $canAccessEmployeeAdvisor($advisor)
-        ) {
-            $acceptAiConsentAgreement($user);
-        }
-
-        return redirect()->route('ai.employee-advisors.embed.authorize', [
+        $redirect = redirect()->route('ai.employee-advisors.embed.authorize', [
             'advisor' => $advisor,
             'origin' => $data['origin'],
         ]);
+
+        $user = auth()->guard('web')->user();
+
+        if (
+            ! $user instanceof User
+            || ! $advisor->isAuthorizedEmbedOrigin($data['origin'])
+            || ! $advisor->canBeEmbedded()
+            || ! $canAccessEmployeeAdvisor($advisor)
+        ) {
+            return $redirect;
+        }
+
+        if (! hash_equals($getAiConsentAgreement()->contentHash(), $data['agreement_hash'])) {
+            return $redirect->withErrors([
+                'is_agreed' => 'This agreement has changed since you opened it. Review it again to continue.',
+            ]);
+        }
+
+        $acceptAiConsentAgreement($user);
+
+        return $redirect;
     }
 }
