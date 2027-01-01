@@ -43,6 +43,9 @@ use Spatie\LaravelData\Optional;
 
 class SesBounceData extends Data
 {
+    /**
+     * @param DataCollection<int, SesBouncedRecipients> $bouncedRecipients
+     */
     public function __construct(
         public string $bounceType,
         public string $bounceSubType,

@@ -55,6 +55,9 @@ trait MultifactorAuthenticatable
         return ! is_null($this->multifactor_secret) && ! is_null($this->multifactor_confirmed_at);
     }
 
+    /**
+     * @return Attribute<array<int, string>|null, never>
+     */
     public function multifactorRecoveryCodes(): Attribute
     {
         return Attribute::make(

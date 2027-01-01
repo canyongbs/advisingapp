@@ -38,6 +38,7 @@ namespace App\Models\Scopes;
 
 use AdvisingApp\Authorization\Enums\LicenseType;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Arr;
 
@@ -50,6 +51,11 @@ class HasLicense
         protected LicenseType | string | array | null $type,
     ) {}
 
+    /**
+     * @template TModel of Model
+     *
+     * @param Builder<TModel>|Relation<TModel, *, *> $query
+     */
     public function __invoke(Builder | Relation $query): void
     {
         if (blank($this->type)) {

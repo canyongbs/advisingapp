@@ -72,6 +72,9 @@ class PortalAuthentication extends Model
         return $this->created_at->addDay()->isPast();
     }
 
+    /**
+     * @return Builder<static>
+     */
     public function prunable(): Builder
     {
         return static::query()

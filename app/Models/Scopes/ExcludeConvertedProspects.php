@@ -39,9 +39,15 @@ namespace App\Models\Scopes;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Prospect\Models\Prospect;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class ExcludeConvertedProspects
 {
+    /**
+     * @template TModel of Model
+     *
+     * @param Builder<TModel> $query
+     */
     public function __invoke(Builder $query): void
     {
         if (! LicenseType::RetentionCrm->isEnabled()) {

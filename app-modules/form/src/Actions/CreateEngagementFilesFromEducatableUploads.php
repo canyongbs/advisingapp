@@ -40,7 +40,6 @@ use AdvisingApp\Application\Models\ApplicationFieldSubmission;
 use AdvisingApp\Engagement\Models\EngagementFile;
 use AdvisingApp\Form\Filament\Blocks\EducatableUploadFormFieldBlock;
 use AdvisingApp\Form\Models\FormFieldSubmission;
-use AdvisingApp\Form\Models\SubmissibleField;
 use AdvisingApp\Form\Models\Submission;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationFormFieldSubmission;
 use AdvisingApp\MeetingCenter\Models\EventRegistrationFormSubmission;
@@ -58,8 +57,6 @@ class CreateEngagementFilesFromEducatableUploads
         $submissible = $submission->submissible;
 
         foreach ($submission->fields()->get() as $field) {
-            assert($field instanceof SubmissibleField);
-
             if ($field->type !== EducatableUploadFormFieldBlock::type()) {
                 continue;
             }

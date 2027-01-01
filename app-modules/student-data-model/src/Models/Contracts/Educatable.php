@@ -59,6 +59,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 
 /**
  * @phpstan-require-extends Model
@@ -82,6 +83,9 @@ interface Educatable extends Identifiable, CanBeNotified
 
     public static function displayEmailKey(): string;
 
+    /**
+     * @return MorphToMany<User, covariant Model, covariant Pivot>
+     */
     public function careTeam(): MorphToMany;
 
     public static function getLicenseType(): LicenseType;

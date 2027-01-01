@@ -39,6 +39,7 @@ namespace AdvisingApp\StudentDataModel\Models\Scopes;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 class EducatableSearch
@@ -48,6 +49,9 @@ class EducatableSearch
         protected string $search
     ) {}
 
+    /**
+     * @param Builder<Model> $query
+     */
     public function __invoke(Builder $query): void
     {
         $search = strtolower($this->search);

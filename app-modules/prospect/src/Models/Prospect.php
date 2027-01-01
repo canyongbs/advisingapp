@@ -307,6 +307,9 @@ class Prospect extends BaseAuthenticatable implements Auditable, Subscribable, E
         return $this->hasManyDeepFromRelations($this->concerns(), (new Concern())->histories());
     }
 
+    /**
+     * @return HasManyDeep<Model, $this>
+     */
     public function taskHistories(): HasManyDeep
     {
         return $this->hasManyDeepFromRelations($this->tasks(), (new Task())->histories());
@@ -418,16 +421,25 @@ class Prospect extends BaseAuthenticatable implements Auditable, Subscribable, E
         return $this->belongsTo(ProspectAddress::class, 'primary_address_id');
     }
 
+    /**
+     * @return HasMany<ProspectEmailAddress, $this>
+     */
     public function additionalEmailAddresses(): HasMany
     {
         return $this->emailAddresses()->whereKeyNot($this->primary_email_id);
     }
 
+    /**
+     * @return HasMany<ProspectPhoneNumber, $this>
+     */
     public function additionalPhoneNumbers(): HasMany
     {
         return $this->phoneNumbers()->whereKeyNot($this->primary_phone_id);
     }
 
+    /**
+     * @return HasMany<ProspectAddress, $this>
+     */
     public function additionalAddresses(): HasMany
     {
         return $this->addresses()->whereKeyNot($this->primary_address_id);
@@ -545,6 +557,9 @@ class Prospect extends BaseAuthenticatable implements Auditable, Subscribable, E
         });
     }
 
+    /**
+     * @return Attribute<string, never>
+     */
     protected function displayName(): Attribute
     {
         return Attribute::make(
@@ -552,6 +567,9 @@ class Prospect extends BaseAuthenticatable implements Auditable, Subscribable, E
         );
     }
 
+    /**
+     * @return Attribute<string|null, never>
+     */
     protected function fullAddress(): Attribute
     {
         return Attribute::make(

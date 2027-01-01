@@ -37,6 +37,7 @@
 namespace AdvisingApp\Application\Models\Scopes;
 
 use AdvisingApp\Application\Enums\ApplicationSubmissionStateClassification;
+use AdvisingApp\Application\Models\ApplicationSubmissionState;
 use Illuminate\Database\Eloquent\Builder;
 
 class ClassifiedAs
@@ -45,6 +46,9 @@ class ClassifiedAs
         protected ApplicationSubmissionStateClassification $classification,
     ) {}
 
+    /**
+     * @param Builder<ApplicationSubmissionState> $query
+     */
     public function __invoke(Builder $query): void
     {
         $query->where('classification', $this->classification);

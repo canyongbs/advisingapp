@@ -43,6 +43,9 @@ use ReflectionClass;
 
 class AuditableModels
 {
+    /**
+     * @return Collection<string, non-empty-string>
+     */
     public static function all(): Collection
     {
         return collect(Relation::morphMap())

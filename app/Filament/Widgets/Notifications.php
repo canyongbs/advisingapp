@@ -79,6 +79,9 @@ class Notifications extends Widget
         $this->getUnreadNotificationsQuery()->update(['read_at' => now()]);
     }
 
+    /**
+     * @return Paginator<int, DatabaseNotification>
+     */
     public function getNotifications(): Paginator
     {
         $notifications = $this->getNotificationsQuery()->simplePaginate(10);
@@ -92,11 +95,17 @@ class Notifications extends Widget
         return $notifications;
     }
 
+    /**
+     * @return Builder<DatabaseNotification>|Relation<DatabaseNotification, *, *>
+     */
     public function getNotificationsQuery(): Builder | Relation
     {
         return auth()->user()->notifications()->where('data->format', 'filament');
     }
 
+    /**
+     * @return Builder<DatabaseNotification>|Relation<DatabaseNotification, *, *>
+     */
     public function getUnreadNotificationsQuery(): Builder | Relation
     {
         return $this->getNotificationsQuery()->unread();

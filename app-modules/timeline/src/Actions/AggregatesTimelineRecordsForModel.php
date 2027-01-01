@@ -47,6 +47,9 @@ class AggregatesTimelineRecordsForModel
     /** @var Collection<int, mixed> */
     public Collection $aggregateRecords;
 
+    /**
+     * @return Collection<int, Model>
+     */
     public function handle(Model $record, array $modelsToTimeline): Collection
     {
         $aggregateRecords = collect();

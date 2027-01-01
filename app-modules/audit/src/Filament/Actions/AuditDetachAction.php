@@ -49,7 +49,7 @@ class AuditDetachAction extends DetachAction
         parent::setUp();
 
         $this->using(function (Model $record, Table $table): void {
-            /** @var BelongsToMany $relationship */
+            /** @var BelongsToMany<Model, Model> $relationship */
             $relationship = $table->getRelationship();
 
             /** @var Auditable $parent */

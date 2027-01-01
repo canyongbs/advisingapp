@@ -107,6 +107,9 @@ class Group extends Model
         return $this->hasMany(Campaign::class, 'segment_id');
     }
 
+    /**
+     * @param Builder<Group> $query
+     */
     public function scopeModel(Builder $query, GroupModel $model): void
     {
         $query->where('model', $model);

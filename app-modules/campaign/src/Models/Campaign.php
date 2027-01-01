@@ -97,6 +97,9 @@ class Campaign extends Model implements Auditable
         return $this->hasMany(CampaignAction::class);
     }
 
+    /**
+     * @param Builder<Campaign> $query
+     */
     public function scopeHasNotBeenExecuted(Builder $query): void
     {
         $query->whereDoesntHave('actions', function (Builder $query): void {

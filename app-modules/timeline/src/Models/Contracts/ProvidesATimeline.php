@@ -44,5 +44,8 @@ interface ProvidesATimeline
 {
     public function timeline(): CustomTimeline;
 
+    /**
+     * @return Collection<int, Model>
+     */
     public static function getTimelineData(Model $forModel): Collection;
 }

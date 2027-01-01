@@ -44,13 +44,19 @@ use Illuminate\Database\Eloquent\Model;
 trait AuditableManyToMany
 {
     /**
-     * @param Builder<Model> $query
+     * @template TRelatedModel of Model
+     * @template TDeclaringModel of Model
+     *
+     * @param Builder<TRelatedModel> $query
+     * @param TDeclaringModel $parent
      * @param mixed $table
      * @param mixed $foreignPivotKey
      * @param mixed $relatedPivotKey
      * @param mixed $parentKey
      * @param mixed $relatedKey
      * @param null|mixed $relationName
+     *
+     * @return BelongsToMany<TRelatedModel, TDeclaringModel>
      */
     protected function newBelongsToMany(
         Builder $query,

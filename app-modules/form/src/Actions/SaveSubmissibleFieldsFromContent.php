@@ -57,8 +57,6 @@ class SaveSubmissibleFieldsFromContent
                     'sort' => $sort++,
                 ]);
 
-                assert($step instanceof SubmissibleStep);
-
                 $content = $this->decodeContent($stepData['content'] ?? []);
 
                 if ($content !== []) {

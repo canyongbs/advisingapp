@@ -46,6 +46,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
 
 /**
@@ -67,10 +68,19 @@ abstract class Submission extends Model
         'secret_key',
     ];
 
+    /**
+     * @return BelongsTo<covariant Submissible, $this>
+     */
     abstract public function submissible(): BelongsTo;
 
+    /**
+     * @return BelongsToMany<covariant SubmissibleField, $this, covariant Pivot>
+     */
     abstract public function fields(): BelongsToMany;
 
+    /**
+     * @return BelongsTo<covariant Model, $this>
+     */
     public function author(): BelongsTo
     {
         return $this

@@ -36,9 +36,14 @@
 
 namespace AdvisingApp\Timeline\Models\Contracts;
 
+use AdvisingApp\Timeline\Models\History;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 interface HasHistory
 {
+    /**
+     * @return MorphMany<covariant History, covariant Model>
+     */
     public function histories(): MorphMany;
 }

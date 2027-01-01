@@ -142,6 +142,9 @@ class Interaction extends Model implements Auditable, CanTriggerAutoSubscription
         return new InteractionTimeline($this);
     }
 
+    /**
+     * @return Collection<int, Interaction>
+     */
     public static function getTimelineData(Model $forModel): Collection
     {
         return $forModel->orderedInteractions()->get();

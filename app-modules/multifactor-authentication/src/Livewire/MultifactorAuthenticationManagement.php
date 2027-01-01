@@ -54,7 +54,7 @@ use Illuminate\Support\Collection;
 use Livewire\Component;
 
 /**
- * @property-read Collection $recoveryCodes
+ * @property-read Collection<int, string> $recoveryCodes
  */
 class MultifactorAuthenticationManagement extends Component implements HasActions, HasForms
 {

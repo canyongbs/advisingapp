@@ -57,11 +57,17 @@ class StateMachine
         $this->config = ConfigLoader::load($enumClass);
     }
 
+    /**
+     * @return Collection<int, string>
+     */
     public function getAllStates(): Collection
     {
         return $this->config->states->keys();
     }
 
+    /**
+     * @return Collection<int, string>
+     */
     public function getStateTransitions(BackedEnum|string|null $state = null): Collection
     {
         $state ??= $this->currentState();

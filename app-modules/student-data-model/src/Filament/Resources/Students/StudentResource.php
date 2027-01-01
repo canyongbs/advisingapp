@@ -102,6 +102,9 @@ class StudentResource extends Resource
             ->with(['emailAddresses:id,address', 'phoneNumbers:id,number', 'primaryEmailAddress:id,address', 'primaryPhoneNumber:id,number']);
     }
 
+    /**
+     * @param Builder<Model> $query
+     */
     public static function modifyGlobalSearchQuery(Builder $query, string $search): void
     {
         $query->leftJoinRelationship('primaryEmailAddress');

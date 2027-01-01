@@ -227,6 +227,9 @@ class ListStudents extends ListRecords
             ]);
     }
 
+    /**
+     * @param Builder<Student> $query
+     */
     protected function groupFilter(Builder $query, array $data): void
     {
         if (blank($data['value'])) {
