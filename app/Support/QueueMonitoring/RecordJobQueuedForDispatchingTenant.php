@@ -49,8 +49,8 @@ use Illuminate\Queue\Events\JobQueued;
 class RecordJobQueuedForDispatchingTenant
 {
     public function __construct(
-        private RecordJobQueuedAction $recordJobQueued,
-        private DispatchingTenant $dispatchingTenant,
+        private readonly RecordJobQueuedAction $recordJobQueued,
+        private readonly DispatchingTenant $dispatchingTenant,
     ) {}
 
     public function execute(JobQueued $event): ?JobMonitor

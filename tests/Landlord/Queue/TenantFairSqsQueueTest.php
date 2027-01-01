@@ -392,7 +392,7 @@ it('keeps a daemon worker running when a popped message has no readable payload'
     config(['queue.connections.tenant-fair-sqs-daemon' => ['driver' => 'tenant-fair-sqs-daemon']]);
 
     app('queue')->addConnector('tenant-fair-sqs-daemon', fn (): ConnectorInterface => new class ($queue) implements ConnectorInterface {
-        public function __construct(private TenantFairSqsQueue $queue) {}
+        public function __construct(private readonly TenantFairSqsQueue $queue) {}
 
         /**
          * @param array<string, mixed> $config

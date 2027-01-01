@@ -82,14 +82,14 @@ class WorkerDrainCoordinator
     // The start time of the drain last reported overdue, so each drain is reported once.
     private ?int $reportedOverdueDrainStartedAt = null;
 
-    private CarbonImmutable $startedAt;
+    private readonly CarbonImmutable $startedAt;
 
     public function __construct(
-        private EcsWorkerServiceClient $ecs,
-        private WorkerDrainState $state,
-        private QueueAutoscaleService $queueAutoscale,
-        private EcsTaskProtector $protector,
-        private ScaleInDrainClaims $claims,
+        private readonly EcsWorkerServiceClient $ecs,
+        private readonly WorkerDrainState $state,
+        private readonly QueueAutoscaleService $queueAutoscale,
+        private readonly EcsTaskProtector $protector,
+        private readonly ScaleInDrainClaims $claims,
     ) {
         $this->startedAt = CarbonImmutable::now();
     }

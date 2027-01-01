@@ -63,7 +63,7 @@ function recordFailedJobRetriesInto(array &$sentMessages): void
     assert($sqs instanceof SqsClient);
 
     QueueFacade::extend('recording-sqs', fn (): ConnectorInterface => new class ($sqs) implements ConnectorInterface {
-        public function __construct(private SqsClient $sqs) {}
+        public function __construct(private readonly SqsClient $sqs) {}
 
         /**
          * @param  array<string, mixed>  $config

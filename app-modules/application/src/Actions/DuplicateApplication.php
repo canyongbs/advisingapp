@@ -44,9 +44,9 @@ use AdvisingApp\Form\Actions\RemapContentFieldIds;
 class DuplicateApplication
 {
     public function __construct(
-        private Application $original,
-        private Application $replica,
-        private RemapContentFieldIds $remapContentFieldIds,
+        private readonly Application $original,
+        private readonly Application $replica,
+        private readonly RemapContentFieldIds $remapContentFieldIds,
     ) {}
 
     public function __invoke(): void

@@ -53,7 +53,7 @@ class EcsWorkerServiceClient
     private const int DESCRIBE_TASKS_BATCH_SIZE = 100;
 
     public function __construct(
-        private EcsClient $ecs,
+        private readonly EcsClient $ecs,
     ) {}
 
     /**

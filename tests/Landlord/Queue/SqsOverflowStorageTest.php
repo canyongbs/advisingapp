@@ -76,7 +76,7 @@ function sqsOverflowStorageOnS3(Closure $respond, array &$requests = []): SqsOve
     $disk = new AwsS3V3Adapter(new Flysystem($adapter), $adapter, ['bucket' => 'overflow-bucket', 'root' => 'tenant-root'], $client);
 
     return new class ($disk) extends SqsOverflowStorage {
-        public function __construct(private Filesystem $s3Disk) {}
+        public function __construct(private readonly Filesystem $s3Disk) {}
 
         public function disk(?string $tenantId): Filesystem
         {

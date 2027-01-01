@@ -44,9 +44,9 @@ use AdvisingApp\Survey\Models\SurveyStep;
 class DuplicateSurvey
 {
     public function __construct(
-        private Survey $original,
-        private Survey $replica,
-        private RemapContentFieldIds $remapContentFieldIds,
+        private readonly Survey $original,
+        private readonly Survey $replica,
+        private readonly RemapContentFieldIds $remapContentFieldIds,
     ) {}
 
     public function __invoke(): void

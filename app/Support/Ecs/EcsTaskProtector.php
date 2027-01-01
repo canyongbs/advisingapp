@@ -69,7 +69,7 @@ class EcsTaskProtector
     private const string DEPLOYMENT_BLOCKED = 'DEPLOYMENT_BLOCKED';
 
     public function __construct(
-        private ?string $stateDirectory = null,
+        private readonly ?string $stateDirectory = null,
     ) {}
 
     public function protectForJobTimeout(int $jobTimeoutSeconds): void

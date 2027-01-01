@@ -46,7 +46,7 @@ use Illuminate\Support\Facades\Config;
 class KnownQueues
 {
     public function __construct(
-        private WorkerCountHistory $workerCountHistory,
+        private readonly WorkerCountHistory $workerCountHistory,
     ) {}
 
     /**

@@ -52,8 +52,8 @@ use Illuminate\Support\Facades\Config;
 class BaselineRecalculationIsNotDue
 {
     public function __construct(
-        private QueueMetricsRepository $queues,
-        private BaselineRepository $baselines,
+        private readonly QueueMetricsRepository $queues,
+        private readonly BaselineRepository $baselines,
     ) {}
 
     public function __invoke(): bool
