@@ -124,4 +124,9 @@ return [
     'ecs' => [
         'region' => env('AWS_ECS_REGION', 'us-west-2'),
     ],
+
+    // Connection codes pasted into the Apidapter settings page are only ever sent to this URL.
+    'apidapter' => [
+        'url' => env('APIDAPTER_URL'),
+    ],
 ];

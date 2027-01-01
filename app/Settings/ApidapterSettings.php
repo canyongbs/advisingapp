@@ -72,6 +72,22 @@ class ApidapterSettings extends Settings
         return hash('sha512', $key);
     }
 
+    public function isConnected(): bool
+    {
+        return filled($this->key_hash);
+    }
+
+    /**
+     * Forgets the connection, so the key Apidapter holds stops working.
+     */
+    public function disconnect(): void
+    {
+        $this->connector_id = null;
+        $this->key_hash = null;
+        $this->connected_at = null;
+        $this->save();
+    }
+
     /**
      * Whether a key is the one Apidapter issued to this tenant.
      */
