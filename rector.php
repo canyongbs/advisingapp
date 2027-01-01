@@ -54,8 +54,8 @@ use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
 
 require_once __DIR__ . '/rector-rules/AddInteractsWithMediaUseTagRector.php';
 
-return static function (RectorConfig $rectorConfig): void {
-    $rectorConfig->paths([
+return RectorConfig::configure()
+    ->withPaths([
         __DIR__ . '/tests/*.php',
         __DIR__ . '/tests/Helpers',
         __DIR__ . '/tests/Tenant',
@@ -65,9 +65,8 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__ . '/app-modules',
         __DIR__ . '/database',
         __DIR__ . '/routes',
-    ]);
-
-    $rectorConfig->skip([
+    ])
+    ->withSkip([
         __DIR__ . '/app-modules/*/vendor',
         // keep the global helper functions
         ScopePestTestHelpersRector::class => [
@@ -77,19 +76,14 @@ return static function (RectorConfig $rectorConfig): void {
         RemoveUnusedVariableAssignRector::class => [
             __DIR__ . '/app/Http/Middleware/AuthGates.php',
         ],
-    ]);
-
-    $rectorConfig->sets([
+    ])
+    ->withSets([
         CommonSetList::COMMON,
-    ]);
-
-    $rectorConfig->rule(RemoveUnusedVariableInCatchRector::class);
-
-    $rectorConfig->rule(AddInteractsWithMediaUseTagRector::class);
-
-    $rectorConfig->rule(SimplifyUselessVariableRector::class);
-
-    $rectorConfig->rules([
+    ])
+    ->withRules([
+        RemoveUnusedVariableInCatchRector::class,
+        AddInteractsWithMediaUseTagRector::class,
+        SimplifyUselessVariableRector::class,
         RemoveUnusedVariableAssignRector::class,
         RemoveNullArgOnNullDefaultParamRector::class,
         RemoveUselessTernaryRector::class,
@@ -100,4 +94,3 @@ return static function (RectorConfig $rectorConfig): void {
         SimplifyEmptyCheckOnEmptyArrayRector::class,
         ReadOnlyPropertyRector::class,
     ]);
-};
