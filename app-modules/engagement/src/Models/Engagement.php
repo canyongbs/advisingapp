@@ -141,6 +141,9 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
     ];
 
     // TODO Consider changing this relationship if we ever needed to timeline something else where records might be shared across entities
+    /**
+     * @return MorphOne<Timeline, $this>
+     */
     public function timelineRecord(): MorphOne
     {
         return $this->morphOne(Timeline::class, 'timelineable');
@@ -183,6 +186,9 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
         );
     }
 
+    /**
+     * @return MorphOne<EmailMessage, $this>
+     */
     public function latestEmailMessage(): MorphOne
     {
         return $this->morphOne(EmailMessage::class, 'related')->latestOfMany();
@@ -202,6 +208,9 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
         );
     }
 
+    /**
+     * @return MorphOne<SmsMessage, $this>
+     */
     public function latestSmsMessage(): MorphOne
     {
         return $this->morphOne(SmsMessage::class, 'related')->latestOfMany();

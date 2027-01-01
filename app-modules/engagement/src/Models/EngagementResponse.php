@@ -110,6 +110,9 @@ class EngagementResponse extends Model implements Auditable, ProvidesATimeline, 
         $this->addMediaCollection('inline_attachments');
     }
 
+    /**
+     * @return MorphOne<Timeline, $this>
+     */
     public function timelineRecord(): MorphOne
     {
         return $this->morphOne(Timeline::class, 'timelineable');
