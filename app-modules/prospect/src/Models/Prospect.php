@@ -348,6 +348,9 @@ class Prospect extends BaseAuthenticatable implements Auditable, Subscribable, E
         return LicenseType::RecruitmentCrm;
     }
 
+    /**
+     * @return MorphOne<Timeline, $this>
+     */
     public function timeline(): MorphOne
     {
         return $this->morphOne(Timeline::class, 'entity');

@@ -129,6 +129,9 @@ class Interaction extends Model implements Auditable, CanTriggerAutoSubscription
         );
     }
 
+    /**
+     * @return MorphOne<Timeline, $this>
+     */
     public function timelineRecord(): MorphOne
     {
         return $this->morphOne(Timeline::class, 'timelineable');
