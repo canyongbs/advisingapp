@@ -136,8 +136,8 @@ it('correctly edits the Amazon S3 settings for the Tenant', function (): void {
         ->and($tenant->config->s3Filesystem->bucket)->toBe('new-bucket')
         ->and($tenant->config->s3Filesystem->url)->toBe('new-url')
         ->and($tenant->config->s3Filesystem->endpoint)->toBe('new-endpoint')
-        ->and($tenant->config->s3Filesystem->usePathStyleEndpoint)->toBe(true)
-        ->and($tenant->config->s3Filesystem->throw)->toBe(true)
+        ->and($tenant->config->s3Filesystem->usePathStyleEndpoint)->toBeTrue()
+        ->and($tenant->config->s3Filesystem->throw)->toBeTrue()
         ->and($tenant->config->s3Filesystem->root)->toBe('new-root')
         ->and($tenant->config->s3PublicFilesystem->key)->toBe('new-public-key')
         ->and($tenant->config->s3PublicFilesystem->secret)->toBe('new-public-secret')
@@ -145,7 +145,7 @@ it('correctly edits the Amazon S3 settings for the Tenant', function (): void {
         ->and($tenant->config->s3PublicFilesystem->bucket)->toBe('new-public-bucket')
         ->and($tenant->config->s3PublicFilesystem->url)->toBe('new-public-url')
         ->and($tenant->config->s3PublicFilesystem->endpoint)->toBe('new-public-endpoint')
-        ->and($tenant->config->s3PublicFilesystem->usePathStyleEndpoint)->toBe(true)
-        ->and($tenant->config->s3PublicFilesystem->throw)->toBe(true)
+        ->and($tenant->config->s3PublicFilesystem->usePathStyleEndpoint)->toBeTrue()
+        ->and($tenant->config->s3PublicFilesystem->throw)->toBeTrue()
         ->and($tenant->config->s3PublicFilesystem->root)->toBe('new-public-root');
 });

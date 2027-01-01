@@ -66,7 +66,7 @@ it('rolls back the disable when archiving fails, leaving the campaign enabled an
     // Force a failure after the archiving event has disabled the campaign and the
     // archived_at write has run, but before archive() returns — both writes share the
     // transaction, so both must roll back.
-    Campaign::archived(function (): void {
+    Campaign::archived(function (): never {
         throw new RuntimeException('Archiving failed.');
     });
 

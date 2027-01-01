@@ -96,7 +96,7 @@ it('does not push to the provider when the surrounding transaction rolls back', 
     $driver->shouldNotReceive('createEvent'); // @phpstan-ignore method.notFound
 
     rescue(function () use ($calendar): void {
-        DB::transaction(function () use ($calendar): void {
+        DB::transaction(function () use ($calendar): never {
             CalendarEvent::factory()->create(['calendar_id' => $calendar->id]);
 
             throw new RuntimeException('Booking failed after the event was created.');

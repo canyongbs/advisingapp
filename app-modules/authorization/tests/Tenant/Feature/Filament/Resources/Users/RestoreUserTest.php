@@ -132,7 +132,7 @@ it('check if restore feature works as expected', function (): void {
         ->assertCanSeeTableRecords($softDeletedUserRecord)
         ->callTableAction(RestoreAction::class, $trashedUserRecord);
 
-    expect($user->refresh())->deleted_at->toBe(null);
+    expect($user->refresh())->deleted_at->toBeNull();
 });
 
 it('check if email EmailNotInUseOrSoftDeleted validations works properly while creating new user with email that is deleted', function (): void {
