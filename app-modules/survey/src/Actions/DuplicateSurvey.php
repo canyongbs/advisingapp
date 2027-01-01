@@ -3,7 +3,7 @@
 /*
 <COPYRIGHT>
 
-    Copyright © 2016-2026, Canyon GBS Inc. All rights reserved.
+    Copyright © 2016-2027, Canyon GBS Inc. All rights reserved.
 
     Advising App® is licensed under the Elastic License 2.0. For more details,
     see https://github.com/canyongbs/advisingapp/blob/main/LICENSE.
@@ -44,9 +44,9 @@ use AdvisingApp\Survey\Models\SurveyStep;
 class DuplicateSurvey
 {
     public function __construct(
-        private Survey $original,
-        private Survey $replica,
-        private RemapContentFieldIds $remapContentFieldIds,
+        private readonly Survey $original,
+        private readonly Survey $replica,
+        private readonly RemapContentFieldIds $remapContentFieldIds,
     ) {}
 
     public function __invoke(): void

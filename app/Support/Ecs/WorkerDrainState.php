@@ -3,7 +3,7 @@
 /*
 <COPYRIGHT>
 
-    Copyright © 2016-2026, Canyon GBS Inc. All rights reserved.
+    Copyright © 2016-2027, Canyon GBS Inc. All rights reserved.
 
     Advising App® is licensed under the Elastic License 2.0. For more details,
     see https://github.com/canyongbs/advisingapp/blob/main/LICENSE.
@@ -55,7 +55,7 @@ class WorkerDrainState
     public const int MAX_DRAIN_MINUTES = 30;
 
     public function __construct(
-        private ?string $directory = null,
+        private readonly ?string $directory = null,
     ) {}
 
     public function isDraining(): bool

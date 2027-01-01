@@ -3,7 +3,7 @@
 /*
 <COPYRIGHT>
 
-    Copyright © 2016-2026, Canyon GBS Inc. All rights reserved.
+    Copyright © 2016-2027, Canyon GBS Inc. All rights reserved.
 
     Advising App® is licensed under the Elastic License 2.0. For more details,
     see https://github.com/canyongbs/advisingapp/blob/main/LICENSE.
@@ -44,9 +44,9 @@ use AdvisingApp\Form\Models\FormStep;
 class DuplicateForm
 {
     public function __construct(
-        private Form $original,
-        private Form $replica,
-        private RemapContentFieldIds $remapContentFieldIds,
+        private readonly Form $original,
+        private readonly Form $replica,
+        private readonly RemapContentFieldIds $remapContentFieldIds,
     ) {}
 
     public function __invoke(): void

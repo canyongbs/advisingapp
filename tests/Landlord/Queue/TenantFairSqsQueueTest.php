@@ -3,7 +3,7 @@
 /*
 <COPYRIGHT>
 
-    Copyright © 2016-2026, Canyon GBS Inc. All rights reserved.
+    Copyright © 2016-2027, Canyon GBS Inc. All rights reserved.
 
     Advising App® is licensed under the Elastic License 2.0. For more details,
     see https://github.com/canyongbs/advisingapp/blob/main/LICENSE.
@@ -392,7 +392,7 @@ it('keeps a daemon worker running when a popped message has no readable payload'
     config(['queue.connections.tenant-fair-sqs-daemon' => ['driver' => 'tenant-fair-sqs-daemon']]);
 
     app('queue')->addConnector('tenant-fair-sqs-daemon', fn (): ConnectorInterface => new class ($queue) implements ConnectorInterface {
-        public function __construct(private TenantFairSqsQueue $queue) {}
+        public function __construct(private readonly TenantFairSqsQueue $queue) {}
 
         /**
          * @param array<string, mixed> $config

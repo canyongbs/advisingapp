@@ -3,7 +3,7 @@
 /*
 <COPYRIGHT>
 
-    Copyright © 2016-2026, Canyon GBS Inc. All rights reserved.
+    Copyright © 2016-2027, Canyon GBS Inc. All rights reserved.
 
     Advising App® is licensed under the Elastic License 2.0. For more details,
     see https://github.com/canyongbs/advisingapp/blob/main/LICENSE.
@@ -54,8 +54,8 @@ class JoinMatchedTerm
      * @param string $enrollmentsTable The name or alias of the enrollments table in the query.
      */
     public function __construct(
-        private bool $includeUnmatched = false,
-        private string $enrollmentsTable = 'enrollments',
+        private readonly bool $includeUnmatched = false,
+        private readonly string $enrollmentsTable = 'enrollments',
     ) {}
 
     /**

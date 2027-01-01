@@ -3,7 +3,7 @@
 /*
 <COPYRIGHT>
 
-    Copyright © 2016-2026, Canyon GBS Inc. All rights reserved.
+    Copyright © 2016-2027, Canyon GBS Inc. All rights reserved.
 
     Advising App® is licensed under the Elastic License 2.0. For more details,
     see https://github.com/canyongbs/advisingapp/blob/main/LICENSE.
@@ -50,11 +50,12 @@ use Rector\DeadCode\Rector\Ternary\RemoveUselessTernaryRector;
 use Rector\DeadCode\Rector\Ternary\TernaryToBooleanOrFalseToBooleanAndRector;
 use Rector\DeadCode\Rector\TryCatch\RemoveDeadTryCatchRector;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
+use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
 
 require_once __DIR__ . '/rector-rules/AddInteractsWithMediaUseTagRector.php';
 
-return static function (RectorConfig $rectorConfig): void {
-    $rectorConfig->paths([
+return RectorConfig::configure()
+    ->withPaths([
         __DIR__ . '/tests/*.php',
         __DIR__ . '/tests/Helpers',
         __DIR__ . '/tests/Tenant',
@@ -64,9 +65,8 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__ . '/app-modules',
         __DIR__ . '/database',
         __DIR__ . '/routes',
-    ]);
-
-    $rectorConfig->skip([
+    ])
+    ->withSkip([
         __DIR__ . '/app-modules/*/vendor',
         // keep the global helper functions
         ScopePestTestHelpersRector::class => [
@@ -76,19 +76,14 @@ return static function (RectorConfig $rectorConfig): void {
         RemoveUnusedVariableAssignRector::class => [
             __DIR__ . '/app/Http/Middleware/AuthGates.php',
         ],
-    ]);
-
-    $rectorConfig->sets([
+    ])
+    ->withSets([
         CommonSetList::COMMON,
-    ]);
-
-    $rectorConfig->rule(RemoveUnusedVariableInCatchRector::class);
-
-    $rectorConfig->rule(AddInteractsWithMediaUseTagRector::class);
-
-    $rectorConfig->rule(SimplifyUselessVariableRector::class);
-
-    $rectorConfig->rules([
+    ])
+    ->withRules([
+        RemoveUnusedVariableInCatchRector::class,
+        AddInteractsWithMediaUseTagRector::class,
+        SimplifyUselessVariableRector::class,
         RemoveUnusedVariableAssignRector::class,
         RemoveNullArgOnNullDefaultParamRector::class,
         RemoveUselessTernaryRector::class,
@@ -97,5 +92,5 @@ return static function (RectorConfig $rectorConfig): void {
         RemoveNullPropertyInitializationRector::class,
         RecastingRemovalRector::class,
         SimplifyEmptyCheckOnEmptyArrayRector::class,
+        ReadOnlyPropertyRector::class,
     ]);
-};

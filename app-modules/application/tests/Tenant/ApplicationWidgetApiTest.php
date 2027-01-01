@@ -3,7 +3,7 @@
 /*
 <COPYRIGHT>
 
-    Copyright © 2016-2026, Canyon GBS Inc. All rights reserved.
+    Copyright © 2016-2027, Canyon GBS Inc. All rights reserved.
 
     Advising App® is licensed under the Elastic License 2.0. For more details,
     see https://github.com/canyongbs/advisingapp/blob/main/LICENSE.
@@ -279,8 +279,8 @@ test('submit rolls back the authentication and secret attachment when processing
 
     app()->instance(ProcessSubmissionField::class, new class ($processSubmissionField, $secret->getKey()) extends ProcessSubmissionField {
         public function __construct(
-            private ProcessSubmissionField $processSubmissionField,
-            private string $secretId,
+            private readonly ProcessSubmissionField $processSubmissionField,
+            private readonly string $secretId,
         ) {}
 
         /**

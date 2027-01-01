@@ -3,7 +3,7 @@
 /*
 <COPYRIGHT>
 
-    Copyright © 2016-2026, Canyon GBS Inc. All rights reserved.
+    Copyright © 2016-2027, Canyon GBS Inc. All rights reserved.
 
     Advising App® is licensed under the Elastic License 2.0. For more details,
     see https://github.com/canyongbs/advisingapp/blob/main/LICENSE.
@@ -44,9 +44,9 @@ use AdvisingApp\MeetingCenter\Models\EventRegistrationFormStep;
 class DuplicateEvent
 {
     public function __construct(
-        private Event $original,
-        private Event $replica,
-        private RemapContentFieldIds $remapContentFieldIds,
+        private readonly Event $original,
+        private readonly Event $replica,
+        private readonly RemapContentFieldIds $remapContentFieldIds,
     ) {}
 
     public function __invoke(): void

@@ -3,7 +3,7 @@
 /*
 <COPYRIGHT>
 
-    Copyright © 2016-2026, Canyon GBS Inc. All rights reserved.
+    Copyright © 2016-2027, Canyon GBS Inc. All rights reserved.
 
     Advising App® is licensed under the Elastic License 2.0. For more details,
     see https://github.com/canyongbs/advisingapp/blob/main/LICENSE.
@@ -63,7 +63,7 @@ function recordFailedJobRetriesInto(array &$sentMessages): void
     assert($sqs instanceof SqsClient);
 
     QueueFacade::extend('recording-sqs', fn (): ConnectorInterface => new class ($sqs) implements ConnectorInterface {
-        public function __construct(private SqsClient $sqs) {}
+        public function __construct(private readonly SqsClient $sqs) {}
 
         /**
          * @param  array<string, mixed>  $config

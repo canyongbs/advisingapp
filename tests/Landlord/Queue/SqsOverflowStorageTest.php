@@ -3,7 +3,7 @@
 /*
 <COPYRIGHT>
 
-    Copyright © 2016-2026, Canyon GBS Inc. All rights reserved.
+    Copyright © 2016-2027, Canyon GBS Inc. All rights reserved.
 
     Advising App® is licensed under the Elastic License 2.0. For more details,
     see https://github.com/canyongbs/advisingapp/blob/main/LICENSE.
@@ -76,7 +76,7 @@ function sqsOverflowStorageOnS3(Closure $respond, array &$requests = []): SqsOve
     $disk = new AwsS3V3Adapter(new Flysystem($adapter), $adapter, ['bucket' => 'overflow-bucket', 'root' => 'tenant-root'], $client);
 
     return new class ($disk) extends SqsOverflowStorage {
-        public function __construct(private Filesystem $s3Disk) {}
+        public function __construct(private readonly Filesystem $s3Disk) {}
 
         public function disk(?string $tenantId): Filesystem
         {

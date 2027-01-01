@@ -3,7 +3,7 @@
 /*
 <COPYRIGHT>
 
-    Copyright © 2016-2026, Canyon GBS Inc. All rights reserved.
+    Copyright © 2016-2027, Canyon GBS Inc. All rights reserved.
 
     Advising App® is licensed under the Elastic License 2.0. For more details,
     see https://github.com/canyongbs/advisingapp/blob/main/LICENSE.
@@ -69,7 +69,7 @@ class EcsTaskProtector
     private const string DEPLOYMENT_BLOCKED = 'DEPLOYMENT_BLOCKED';
 
     public function __construct(
-        private ?string $stateDirectory = null,
+        private readonly ?string $stateDirectory = null,
     ) {}
 
     public function protectForJobTimeout(int $jobTimeoutSeconds): void

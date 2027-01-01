@@ -3,7 +3,7 @@
 /*
 <COPYRIGHT>
 
-    Copyright © 2016-2026, Canyon GBS Inc. All rights reserved.
+    Copyright © 2016-2027, Canyon GBS Inc. All rights reserved.
 
     Advising App® is licensed under the Elastic License 2.0. For more details,
     see https://github.com/canyongbs/advisingapp/blob/main/LICENSE.
@@ -86,8 +86,8 @@ function sqsOverflowStorageWithTenantDisk(string $tenantId, Filesystem $disk): v
 {
     app()->instance(SqsOverflowStorage::class, new class ($tenantId, $disk) extends SqsOverflowStorage {
         public function __construct(
-            private string $tenantId,
-            private Filesystem $tenantDisk,
+            private readonly string $tenantId,
+            private readonly Filesystem $tenantDisk,
         ) {}
 
         public function disk(?string $tenantId): ?Filesystem
