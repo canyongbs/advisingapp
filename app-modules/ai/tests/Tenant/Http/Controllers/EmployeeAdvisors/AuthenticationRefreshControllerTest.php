@@ -38,11 +38,13 @@ use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorEmbedTokens;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
 use AdvisingApp\Authorization\Enums\LicenseType;
+use AdvisingApp\Consent\Models\ConsentAgreement;
 use Laravel\Sanctum\PersonalAccessToken;
 
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\withCookie;
 use function Pest\Laravel\withHeader;
+use function Tests\withAiConsent;
 
 beforeEach(function (): void {
     withHeader('Origin', 'https://intranet.example.edu');
@@ -51,10 +53,10 @@ beforeEach(function (): void {
 $refreshUrl = fn (AiAssistant $advisor): string => route('widgets.ai.employee-advisors.api.authentication.refresh', ['advisor' => $advisor]);
 
 it('issues a new access token and rotates the refresh token cookie', function () use ($refreshUrl): void {
-    $user = user(
+    $user = withAiConsent(user(
         licenses: LicenseType::ConversationalAi,
         permissions: ['assistant.view-any', 'assistant.*.view'],
-    );
+    ));
     $advisor = AiAssistant::factory()->embedEnabled()->create();
     $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor);
 
@@ -87,4 +89,20 @@ it('is unauthorized with a refresh token that cannot be refreshed', function () 
         ->assertUnauthorized()
         ->assertExactJson(['error' => 'Unauthorized'])
         ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
+});
+
+it('is unauthorized for a user who has not accepted the AI consent agreement', function () use ($refreshUrl): void {
+    $user = user(licenses: LicenseType::ConversationalAi, permissions: ['assistant.view-any', 'assistant.*.view']);
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
+    $refreshToken = app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor)['refresh_token']->plainTextToken;
+    ConsentAgreement::factory()->azureOpenAi()->create();
+
+    withCookie(EmployeeAdvisorRefreshTokenCookie::NAME, $refreshToken)
+        ->withCredentials()
+        ->postJson($refreshUrl($advisor))
+        ->assertUnauthorized()
+        ->assertExactJson(['error' => 'Unauthorized'])
+        ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
+
+    expect(PersonalAccessToken::findToken($refreshToken))->not->toBeNull();
 });

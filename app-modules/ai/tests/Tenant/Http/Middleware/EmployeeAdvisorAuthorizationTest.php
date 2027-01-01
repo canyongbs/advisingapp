@@ -35,24 +35,30 @@
 */
 
 use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorEmbedTokens;
+use AdvisingApp\Ai\Jobs\Advisors\RetryAdvisorMessage;
+use AdvisingApp\Ai\Jobs\Advisors\SendAdvisorMessage;
 use AdvisingApp\Ai\Models\AiAssistant;
+use AdvisingApp\Ai\Models\AiThread;
 use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Authorization\Enums\TokenAbility;
+use AdvisingApp\Consent\Models\ConsentAgreement;
 use AdvisingApp\StudentDataModel\Models\Student;
 use App\Models\User;
+use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\withHeader;
 use function Pest\Laravel\withToken;
+use function Tests\withAiConsent;
 
 beforeEach(function (): void {
     withHeader('Origin', 'https://intranet.example.edu');
 });
 
-$permittedUser = fn (): User => user(
+$permittedUser = fn (): User => withAiConsent(user(
     licenses: LicenseType::ConversationalAi,
     permissions: ['assistant.view-any', 'assistant.*.view'],
-);
+));
 
 $startThreadUrl = fn (AiAssistant $advisor): string => route('widgets.ai.employee-advisors.api.threads.start', ['advisor' => $advisor]);
 
@@ -112,4 +118,45 @@ it('is forbidden for a confidential advisor the user has not been given access t
     withToken(app(IssueEmployeeAdvisorEmbedTokens::class)($permittedUser(), $advisor)['access_token']->plainTextToken)
         ->postJson($startThreadUrl($advisor))
         ->assertForbidden();
+});
+
+it('is unauthorized for a user who has not accepted the AI consent agreement', function (string $route): void {
+    Queue::fake([SendAdvisorMessage::class, RetryAdvisorMessage::class]);
+
+    $user = user(licenses: LicenseType::ConversationalAi, permissions: ['assistant.view-any', 'assistant.*.view']);
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
+    $thread = AiThread::factory()->for($advisor, 'assistant')->for($user)->create();
+    ConsentAgreement::factory()->azureOpenAi()->create();
+
+    withToken(app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor)['access_token']->plainTextToken)
+        ->postJson(route("widgets.ai.employee-advisors.api.{$route}", ['advisor' => $advisor]), [
+            'thread_id' => $thread->getKey(),
+            'content' => 'Hello',
+            'socket_id' => '1234.5678',
+            'channel_name' => "private-advisor-thread-{$thread->getKey()}",
+        ])
+        ->assertUnauthorized()
+        ->assertExactJson(['error' => 'Unauthorized']);
+
+    expect(auth()->guard('web')->check())->toBeFalse()
+        ->and($user->aiThreads()->count())->toBe(1);
+
+    Queue::assertNothingPushed();
+})->with([
+    'starting a thread' => 'threads.start',
+    'sending a message' => 'messages.send',
+    'retrying a message' => 'messages.retry',
+    'listening to a thread' => 'broadcasting.auth',
+]);
+
+it('is unauthorized once the AI consent agreement the user accepted has been edited', function () use ($permittedUser, $startThreadUrl): void {
+    $user = $permittedUser();
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
+    $accessToken = app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor)['access_token']->plainTextToken;
+
+    withToken($accessToken)->postJson($startThreadUrl($advisor))->assertSuccessful();
+
+    ConsentAgreement::query()->sole()->update(['body' => 'These are the new terms.']);
+
+    withToken($accessToken)->postJson($startThreadUrl($advisor))->assertUnauthorized();
 });

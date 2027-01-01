@@ -36,10 +36,11 @@
 
 namespace AdvisingApp\Ai\Filament\Pages\Assistant\Concerns;
 
-use AdvisingApp\Ai\Models\AiThreadFolder;
-use AdvisingApp\Consent\Enums\ConsentAgreementType;
+use AdvisingApp\Ai\Actions\AcceptAiConsentAgreement;
+use AdvisingApp\Ai\Actions\GetAiConsentAgreement;
 use AdvisingApp\Consent\Models\ConsentAgreement;
 use App\Filament\Pages\Dashboard;
+use App\Models\User;
 use Livewire\Attributes\Computed;
 
 /**
@@ -51,9 +52,7 @@ trait CanManageConsent
     #[Computed]
     public function consentAgreement(): ConsentAgreement
     {
-        return ConsentAgreement::query()
-            ->where('type', ConsentAgreementType::AzureOpenAI)
-            ->first();
+        return app(GetAiConsentAgreement::class)();
     }
 
     #[Computed]
@@ -62,29 +61,19 @@ trait CanManageConsent
         return auth()->user()->hasConsentedTo($this->consentAgreement);
     }
 
-    public function confirmConsent(): void
+    public function confirmConsent(AcceptAiConsentAgreement $acceptAiConsentAgreement): void
     {
         $user = auth()->user();
+
+        assert($user instanceof User);
 
         if ($this->isConsented) {
             return;
         }
 
-        $user->consentTo($this->consentAgreement);
+        $acceptAiConsentAgreement($user);
 
         unset($this->isConsented);
-
-        if (! $user->defaultAssistantChatFoldersHaveBeenCreated()) {
-            foreach (AiThreadFolder::defaults() as $default) {
-                $user->aiThreadFolders()->create([
-                    'name' => $default,
-                ]);
-            }
-
-            $user->update([
-                'default_assistant_chat_folders_created' => true,
-            ]);
-        }
 
         $this->dispatch('close-modal', id: 'consent-agreement');
     }

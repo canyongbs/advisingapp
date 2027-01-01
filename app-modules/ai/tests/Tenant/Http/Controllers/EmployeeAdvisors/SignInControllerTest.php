@@ -47,15 +47,16 @@ use Laravel\Sanctum\PersonalAccessToken;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\travel;
 use function Pest\Laravel\withHeader;
+use function Tests\withAiConsent;
 
 beforeEach(function (): void {
     withHeader('Origin', 'https://intranet.example.edu');
 });
 
-$permittedUser = fn (): User => user(
+$permittedUser = fn (): User => withAiConsent(user(
     licenses: LicenseType::ConversationalAi,
     permissions: ['assistant.view-any', 'assistant.*.view'],
-);
+));
 
 $signInUrl = fn (AiAssistant $advisor): string => route('widgets.ai.employee-advisors.api.authentication.sign-in', ['advisor' => $advisor]);
 

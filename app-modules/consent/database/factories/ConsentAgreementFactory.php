@@ -54,4 +54,11 @@ class ConsentAgreementFactory extends Factory
             'body' => $this->faker->paragraphs(3, true),
         ];
     }
+
+    public function azureOpenAi(): static
+    {
+        return $this->state([
+            'type' => ConsentAgreementType::AzureOpenAI,
+        ]);
+    }
 }

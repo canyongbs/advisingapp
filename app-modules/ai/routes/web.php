@@ -40,6 +40,7 @@ use AdvisingApp\Ai\Http\Controllers\Advisors\RetryMessageController;
 use AdvisingApp\Ai\Http\Controllers\Advisors\SendMessageController;
 use AdvisingApp\Ai\Http\Controllers\Advisors\ShowThreadController;
 use AdvisingApp\Ai\Http\Controllers\CustomerAdvisors\PreviewAdvisorEmbedController;
+use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\AcceptEmbedConsentController;
 use AdvisingApp\Ai\Http\Controllers\EmployeeAdvisors\AuthorizeEmbedController;
 use AdvisingApp\Ai\Http\Controllers\LlamaParseInboundWebhookController;
 use AdvisingApp\Ai\Http\Middleware\AuthenticateEmployeeAdvisorEmbedSession;
@@ -80,9 +81,12 @@ Route::middleware(['web', 'auth', EnsureEnterpriseAiFeatureIsActive::class])
     });
 
 // Guests are sent to the login page by the controller, so that they return here once signed in.
-Route::middleware(['web', AuthenticateEmployeeAdvisorEmbedSession::class, EnsureEnterpriseAiFeatureIsActive::class])
+Route::middleware(['web', 'panel:admin', AuthenticateEmployeeAdvisorEmbedSession::class, EnsureEnterpriseAiFeatureIsActive::class])
     ->name('ai.')
     ->group(function (): void {
         Route::get('ai/employee-advisors/{advisor}/embed/authorize', AuthorizeEmbedController::class)
             ->name('employee-advisors.embed.authorize');
+
+        Route::post('ai/employee-advisors/{advisor}/embed/consent', AcceptEmbedConsentController::class)
+            ->name('employee-advisors.embed.consent');
     });

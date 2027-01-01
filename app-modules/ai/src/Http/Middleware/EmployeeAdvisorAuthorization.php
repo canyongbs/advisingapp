@@ -37,6 +37,7 @@
 namespace AdvisingApp\Ai\Http\Middleware;
 
 use AdvisingApp\Ai\Actions\CanAccessEmployeeAdvisor;
+use AdvisingApp\Ai\Actions\GetAiConsentAgreement;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
 use AdvisingApp\Authorization\Enums\TokenAbility;
@@ -54,6 +55,7 @@ class EmployeeAdvisorAuthorization
 {
     public function __construct(
         protected CanAccessEmployeeAdvisor $canAccessEmployeeAdvisor,
+        protected GetAiConsentAgreement $getAiConsentAgreement,
     ) {}
 
     /**
@@ -86,6 +88,13 @@ class EmployeeAdvisorAuthorization
             auth()->guard('web')->forgetUser();
 
             return response()->json(['error' => 'You do not have access to this advisor.'], Response::HTTP_FORBIDDEN);
+        }
+
+        // A 401 makes the widget ask the user to sign in again, which shows them the agreement.
+        if ($accessToken->tokenable->hasNotConsentedTo(($this->getAiConsentAgreement)())) {
+            auth()->guard('web')->forgetUser();
+
+            return response()->json(['error' => 'Unauthorized'], Response::HTTP_UNAUTHORIZED);
         }
 
         return $next($request);

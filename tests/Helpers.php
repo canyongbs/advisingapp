@@ -38,6 +38,8 @@ namespace Tests;
 
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Authorization\Models\Role;
+use AdvisingApp\Consent\Enums\ConsentAgreementType;
+use AdvisingApp\Consent\Models\ConsentAgreement;
 use App\Actions\Paths\ModulePath;
 use App\Models\User;
 use App\Settings\LicenseSettings;
@@ -56,6 +58,17 @@ function asSuperAdmin(?User $user = null): TestCase
     $superAdmin->assignRole($superAdminRoles);
 
     return actingAs($superAdmin);
+}
+
+function withAiConsent(User $user): User
+{
+    $consentAgreement = ConsentAgreement::query()
+        ->where('type', ConsentAgreementType::AzureOpenAI)
+        ->first();
+
+    $user->consentTo($consentAgreement ?? ConsentAgreement::factory()->azureOpenAi()->create());
+
+    return $user;
 }
 
 function setEnterpriseAiEnabled(bool $isEnabled): void

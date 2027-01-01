@@ -40,17 +40,20 @@ use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
 use AdvisingApp\Ai\Support\EmployeeAdvisorTokenAbility;
 use AdvisingApp\Authorization\Enums\LicenseType;
 use AdvisingApp\Authorization\Enums\TokenAbility;
+use AdvisingApp\Consent\Models\ConsentAgreement;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Filament\Facades\Filament;
 use Laravel\Sanctum\PersonalAccessToken;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Tests\withAiConsent;
 
-$permittedUser = fn (): User => user(
+$permittedUser = fn (): User => withAiConsent(user(
     licenses: LicenseType::ConversationalAi,
     permissions: ['assistant.view-any', 'assistant.*.view'],
-);
+));
 
 $authorizeUrl = fn (AiAssistant $advisor, ?string $origin = 'https://intranet.example.edu'): string => route(
     'ai.employee-advisors.embed.authorize',
@@ -173,4 +176,82 @@ it('does not issue tokens to a user who cannot use the advisor', function () use
         ->assertViewHas('error', 'You do not have access to this advisor.');
 
     expect($user->tokens()->count())->toBe(0);
+});
+
+it('shows the AI consent agreement instead of issuing a sign-in code to a user who has not accepted it', function () use ($authorizeUrl): void {
+    $user = user(licenses: LicenseType::ConversationalAi, permissions: ['assistant.view-any', 'assistant.*.view']);
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
+    $consentAgreement = ConsentAgreement::factory()->azureOpenAi()->create([
+        'description' => 'Please **review** this policy.',
+        'body' => 'Use it *responsibly*.<script>alert("unsafe")</script>',
+    ]);
+
+    $response = actingAs($user)
+        ->get($authorizeUrl($advisor, 'https://intranet.example.edu:8443/staff/home?tab=1'))
+        ->assertSuccessful()
+        ->assertViewIs('ai::employee-advisor-embed-consent');
+
+    $main = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR)->querySelector('main');
+
+    expect(trim((string) $main?->querySelector('h1')?->textContent))->toBe($consentAgreement->title)
+        ->and($main?->querySelector('.prose strong')?->textContent)->toBe('review')
+        ->and($main?->querySelector('.fi-section .prose em')?->textContent)->toBe('responsibly')
+        ->and($main?->querySelector('script'))->toBeNull()
+        ->and($main?->querySelector('form')?->getAttribute('action'))->toBe(route('ai.employee-advisors.embed.consent', ['advisor' => $advisor]))
+        ->and($main?->querySelector('input[name="origin"]')?->getAttribute('value'))->toBe('https://intranet.example.edu:8443')
+        ->and($main?->querySelector('input[name="agreement_hash"]')?->getAttribute('value'))->toBe($consentAgreement->contentHash())
+        ->and($main?->querySelector('input[name="is_agreed"]')?->hasAttribute('required'))->toBeTrue()
+        ->and($main?->querySelector('form a')?->getAttribute('href'))->toBe(route('ai.employee-advisors.embed.authorize', [
+            'advisor' => $advisor,
+            'origin' => 'https://intranet.example.edu:8443',
+            'has_declined' => true,
+        ]))
+        ->and($user->tokens()->count())->toBe(0)
+        ->and($user->hasConsentedTo($consentAgreement))->toBeFalse();
+});
+
+it('does not issue a sign-in code or record consent when the user declines the AI consent agreement', function (): void {
+    $user = user(licenses: LicenseType::ConversationalAi, permissions: ['assistant.view-any', 'assistant.*.view']);
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
+    $consentAgreement = ConsentAgreement::factory()->azureOpenAi()->create();
+
+    actingAs($user)
+        ->get(route('ai.employee-advisors.embed.authorize', [
+            'advisor' => $advisor,
+            'origin' => 'https://intranet.example.edu',
+            'has_declined' => true,
+        ]))
+        ->assertForbidden()
+        ->assertViewHas('targetOrigin', 'https://intranet.example.edu')
+        ->assertViewHas('signInCode', null)
+        ->assertViewHas('error', 'You must accept the AI usage agreement to chat with this advisor. Sign in again to review it.');
+
+    expect($user->tokens()->count())->toBe(0)
+        ->and($user->hasConsentedTo($consentAgreement))->toBeFalse();
+});
+
+it('asks the user to accept the AI consent agreement again once it has been edited', function () use ($permittedUser, $authorizeUrl): void {
+    $user = $permittedUser();
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
+
+    actingAs($user)
+        ->get($authorizeUrl($advisor))
+        ->assertViewIs('ai::employee-advisor-embed-authorization');
+
+    ConsentAgreement::query()->sole()->update(['body' => 'These are the new terms.']);
+
+    actingAs($user)
+        ->get($authorizeUrl($advisor))
+        ->assertSuccessful()
+        ->assertViewIs('ai::employee-advisor-embed-consent')
+        ->assertViewHas('consentAgreement', fn (ConsentAgreement $consentAgreement): bool => $consentAgreement->body === 'These are the new terms.');
+});
+
+it('does not show the AI consent agreement to a user who cannot use the advisor', function () use ($authorizeUrl): void {
+    ConsentAgreement::factory()->azureOpenAi()->create();
+
+    actingAs(user(permissions: ['assistant.view-any', 'assistant.*.view']))
+        ->get($authorizeUrl(AiAssistant::factory()->embedEnabled()->create()))
+        ->assertForbidden()
+        ->assertViewHas('error', 'You do not have access to this advisor.');
 });

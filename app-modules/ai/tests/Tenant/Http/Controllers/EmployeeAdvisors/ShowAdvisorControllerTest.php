@@ -38,11 +38,13 @@ use AdvisingApp\Ai\Actions\IssueEmployeeAdvisorEmbedTokens;
 use AdvisingApp\Ai\Models\AiAssistant;
 use AdvisingApp\Ai\Support\EmployeeAdvisorRefreshTokenCookie;
 use AdvisingApp\Authorization\Enums\LicenseType;
+use AdvisingApp\Consent\Models\ConsentAgreement;
 use Laravel\Sanctum\PersonalAccessToken;
 
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\withCookie;
 use function Pest\Laravel\withHeader;
+use function Tests\withAiConsent;
 
 beforeEach(function (): void {
     withHeader('Origin', 'https://intranet.example.edu');
@@ -81,10 +83,10 @@ it('returns the advisor and the sign-in URLs', function () use ($entryUrl): void
 });
 
 it('restores the sign-in from a valid refresh token cookie', function () use ($entryUrl): void {
-    $user = user(
+    $user = withAiConsent(user(
         licenses: LicenseType::ConversationalAi,
         permissions: ['assistant.view-any', 'assistant.*.view'],
-    );
+    ));
     $advisor = AiAssistant::factory()->embedEnabled()->create();
     $tokens = app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor);
 
@@ -131,3 +133,19 @@ it('rejects an advisor that cannot be embedded', function (array $attributes) us
     'default advisor' => [['is_default' => true]],
     'archived advisor' => [['archived_at' => now()]],
 ]);
+
+it('does not restore the sign-in of a user who has not accepted the AI consent agreement', function () use ($entryUrl): void {
+    $user = user(licenses: LicenseType::ConversationalAi, permissions: ['assistant.view-any', 'assistant.*.view']);
+    $advisor = AiAssistant::factory()->embedEnabled()->create();
+    $refreshToken = app(IssueEmployeeAdvisorEmbedTokens::class)($user, $advisor)['refresh_token']->plainTextToken;
+    ConsentAgreement::factory()->azureOpenAi()->create();
+
+    withCookie(EmployeeAdvisorRefreshTokenCookie::NAME, $refreshToken)
+        ->withCredentials()
+        ->postJson($entryUrl($advisor))
+        ->assertSuccessful()
+        ->assertJsonMissingPath('access_token')
+        ->assertCookieMissing(EmployeeAdvisorRefreshTokenCookie::NAME);
+
+    expect(PersonalAccessToken::findToken($refreshToken))->not->toBeNull();
+});
