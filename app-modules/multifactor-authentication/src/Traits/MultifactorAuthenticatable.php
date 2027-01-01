@@ -56,7 +56,7 @@ trait MultifactorAuthenticatable
     }
 
     /**
-     * @return Attribute<array<int, string>|null, never>
+     * @return Attribute<array<int, string>|null, string|null>
      */
     public function multifactorRecoveryCodes(): Attribute
     {
