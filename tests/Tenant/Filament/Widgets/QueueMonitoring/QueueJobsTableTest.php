@@ -90,6 +90,20 @@ it('filters by creation date in the user\'s timezone', function (): void {
         ->assertCanNotSeeTableRecords([$beforePickedTimeJob]);
 });
 
+it('ignores a date filter value that is not a date', function (): void {
+    asSuperAdmin();
+
+    $recentJob = JobMonitor::factory()->create(['created_at' => now()->subHour()]);
+    $oldJob = JobMonitor::factory()->create(['created_at' => now()->subDays(2)]);
+
+    $component = Livewire::test(QueueJobsTable::class)
+        ->filterTable('createdAfter', ['value' => 'not a date'])
+        ->assertSuccessful()
+        ->assertCanSeeTableRecords([$recentJob, $oldJob]);
+
+    expect($component->instance()->getTable()->getFilterIndicators())->toBeEmpty();
+});
+
 it('falls back to the job class when a job has no display name', function (): void {
     asSuperAdmin();
 
