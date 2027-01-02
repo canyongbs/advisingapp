@@ -282,18 +282,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/app-modules/ai/src/Models/AiThread.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AdvisingApp\\\\Ai\\\\Models\\\\Scopes\\\\AuditableAiMessages\\:\\:__invoke\\(\\) has parameter \\$query with generic class Illuminate\\\\Database\\\\Eloquent\\\\Builder but does not specify its types\\: TModel$#',
-    'identifier' => 'missingType.generics',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/ai/src/Models/Scopes/AuditableAiMessages.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method AdvisingApp\\\\Ai\\\\Models\\\\Scopes\\\\AuditableAiMessages\\:\\:__invoke\\(\\) has parameter \\$query with generic class Illuminate\\\\Database\\\\Eloquent\\\\Relations\\\\Relation but does not specify its types\\: TRelatedModel, TDeclaringModel, TResult$#',
-    'identifier' => 'missingType.generics',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/ai/src/Models/Scopes/AuditableAiMessages.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Property AdvisingApp\\\\Ai\\\\Providers\\\\AiServiceProvider\\:\\:\\$listen has no type specified\\.$#',
     'identifier' => 'missingType.property',
     'count' => 1,
@@ -498,12 +486,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/app-modules/application/src/Models/ApplicationSubmission.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AdvisingApp\\\\Application\\\\Models\\\\Scopes\\\\ClassifiedAs\\:\\:__invoke\\(\\) has parameter \\$query with generic class Illuminate\\\\Database\\\\Eloquent\\\\Builder but does not specify its types\\: TModel$#',
-    'identifier' => 'missingType.generics',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/application/src/Models/Scopes/ClassifiedAs.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method AdvisingApp\\\\Application\\\\Models\\\\State\\\\StateMachine\\:\\:accessNestedRelations\\(\\) has no return type specified\\.$#',
     'identifier' => 'missingType.return',
     'count' => 1,
@@ -610,24 +592,6 @@ $ignoreErrors[] = [
     'identifier' => 'missingType.generics',
     'count' => 1,
     'path' => __DIR__ . '/app-modules/audit/src/Actions/Finders/AuditableModels.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to an undefined method OwenIt\\\\Auditing\\\\Contracts\\\\Auditable\\:\\:auditAttach\\(\\)\\.$#',
-    'identifier' => 'method.notFound',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/audit/src/Filament/Actions/AuditAttachAction.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to an undefined method OwenIt\\\\Auditing\\\\Contracts\\\\Auditable\\:\\:auditDetach\\(\\)\\.$#',
-    'identifier' => 'method.notFound',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/audit/src/Filament/Actions/AuditDetachAction.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^PHPDoc tag @var for variable \\$relationship contains generic class Illuminate\\\\Database\\\\Eloquent\\\\Relations\\\\BelongsToMany but does not specify its types\\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \\(2\\-4 required\\)$#',
-    'identifier' => 'missingType.generics',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/audit/src/Filament/Actions/AuditDetachAction.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method AdvisingApp\\\\Audit\\\\Models\\\\Audit\\:\\:prunable\\(\\) return type with generic class Illuminate\\\\Database\\\\Eloquent\\\\Builder does not specify its types\\: TModel$#',
@@ -948,30 +912,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/app-modules/campaign/database/factories/CampaignFactory.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Action class "AdvisingApp\\\\Campaign\\\\Actions\\\\CreateActionsForCampaign" defines disallowed public method "from"\\. Only "__invoke" and "__construct" may be public on action classes\\.$#',
-    'identifier' => 'Common.actionClassHasDisallowedPublicMethod',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/campaign/src/Actions/CreateActionsForCampaign.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Action class "AdvisingApp\\\\Campaign\\\\Actions\\\\CreateActionsForCampaign" must define a public "__invoke" method\\. Action classes should be accessed via invocation and keep other behavior in private/protected helpers\\.$#',
-    'identifier' => 'Common.actionClassMustBeInvokable',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/campaign/src/Actions/CreateActionsForCampaign.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method AdvisingApp\\\\Campaign\\\\DataTransferObjects\\\\CampaignActionCreationData\\:\\:__construct\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#',
-    'identifier' => 'missingType.iterableValue',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/campaign/src/DataTransferObjects/CampaignActionCreationData.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method AdvisingApp\\\\Campaign\\\\DataTransferObjects\\\\CampaignActionsCreationData\\:\\:__construct\\(\\) has parameter \\$actions with generic class Spatie\\\\LaravelData\\\\DataCollection but does not specify its types\\: TKey, TValue$#',
-    'identifier' => 'missingType.generics',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/campaign/src/DataTransferObjects/CampaignActionsCreationData.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Parameter \\#2 \\$livewire of anonymous function has no typehint\\.$#',
     'identifier' => 'MeliorStan.closureParameterMissingTypehint',
     'count' => 1,
@@ -1044,30 +984,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/app-modules/care-team/src/Observers/CareTeamObserver.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AdvisingApp\\\\CareTeam\\\\Rules\\\\EducatableIdExistsRule\\:\\:setData\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#',
-    'identifier' => 'missingType.iterableValue',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/care-team/src/Rules/EducatableIdExistsRule.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property AdvisingApp\\\\CareTeam\\\\Rules\\\\EducatableIdExistsRule\\:\\:\\$data has no type specified\\.$#',
-    'identifier' => 'missingType.property',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/care-team/src/Rules/EducatableIdExistsRule.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method AdvisingApp\\\\CareTeam\\\\Rules\\\\UniqueCareTeamRule\\:\\:setData\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#',
-    'identifier' => 'missingType.iterableValue',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/care-team/src/Rules/UniqueCareTeamRule.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property AdvisingApp\\\\CareTeam\\\\Rules\\\\UniqueCareTeamRule\\:\\:\\$data has no type specified\\.$#',
-    'identifier' => 'missingType.property',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/care-team/src/Rules/UniqueCareTeamRule.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Avoid assertSee\\(\\) and its alternatives\\: they only prove the text appears somewhere in the rendered output, not that it appears where the test actually expects it, so they can pass even when the feature under test is broken\\. Prefer a more precise assertion \\(e\\.g\\. asserting component/view state, a scoped selector, or the specific structure produced\\)\\. If you are certain you specifically need this assertion, add an inline ignore for this rule \\(// @phpstan\\-ignore Common\\.noAssertSee\\)\\.$#',
     'identifier' => 'Common.noAssertSee',
     'count' => 1,
@@ -1096,12 +1012,6 @@ $ignoreErrors[] = [
     'identifier' => 'return.unusedType',
     'count' => 1,
     'path' => __DIR__ . '/app-modules/consent/src/Enums/ConsentAgreementType.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Cannot access property \\$title on Illuminate\\\\Database\\\\Eloquent\\\\Model\\|int\\|string\\.$#',
-    'identifier' => 'property.nonObject',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/consent/src/Filament/Resources/ConsentAgreements/Pages/EditConsentAgreement.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Unable to resolve the template type TNewPivotModel in call to method Illuminate\\\\Database\\\\Eloquent\\\\Relations\\\\BelongsToMany\\<App\\\\Models\\\\User,\\$this\\(AdvisingApp\\\\Consent\\\\Models\\\\ConsentAgreement\\),Illuminate\\\\Database\\\\Eloquent\\\\Relations\\\\Pivot,string\\>\\:\\:using\\(\\)$#',
@@ -3042,18 +2952,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/app-modules/interaction/src/Observers/InteractionObserver.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AdvisingApp\\\\Interaction\\\\Rules\\\\InteractableIdExistsRule\\:\\:setData\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#',
-    'identifier' => 'missingType.iterableValue',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/interaction/src/Rules/InteractableIdExistsRule.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property AdvisingApp\\\\Interaction\\\\Rules\\\\InteractableIdExistsRule\\:\\:\\$data has no type specified\\.$#',
-    'identifier' => 'missingType.property',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/interaction/src/Rules/InteractableIdExistsRule.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to an undefined method Faker\\\\Generator\\:\\:catchPhrase\\(\\)\\.$#',
     'identifier' => 'method.notFound',
     'count' => 1,
@@ -3492,12 +3390,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/app-modules/notification/src/Enums/NotificationChannel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AdvisingApp\\\\Notification\\\\Enums\\\\NotificationDeliveryStatus\\:\\:getLabel\\(\\) never returns null so it can be removed from the return type\\.$#',
-    'identifier' => 'return.unusedType',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/notification/src/Enums/NotificationDeliveryStatus.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method AdvisingApp\\\\Notification\\\\Enums\\\\SmsMessageEventType\\:\\:getLabel\\(\\) never returns null so it can be removed from the return type\\.$#',
     'identifier' => 'return.unusedType',
     'count' => 1,
@@ -3586,18 +3478,6 @@ $ignoreErrors[] = [
     'identifier' => 'missingType.iterableValue',
     'count' => 1,
     'path' => __DIR__ . '/app-modules/notification/src/Notifications/Messages/TwilioMessage.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method AdvisingApp\\\\Notification\\\\Rules\\\\SubscribableIdExistsRule\\:\\:setData\\(\\) has parameter \\$data with no value type specified in iterable type array\\.$#',
-    'identifier' => 'missingType.iterableValue',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/notification/src/Rules/SubscribableIdExistsRule.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property AdvisingApp\\\\Notification\\\\Rules\\\\SubscribableIdExistsRule\\:\\:\\$data has no type specified\\.$#',
-    'identifier' => 'missingType.property',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/notification/src/Rules/SubscribableIdExistsRule.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method AdvisingApp\\\\Notification\\\\Tests\\\\Fixtures\\\\TestDatabaseNotification\\:\\:toDatabase\\(\\) return type has no value type specified in iterable type array\\.$#',
@@ -4848,12 +4728,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/app-modules/task/src/Notifications/TaskAssignedToUserNotification.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:\\$concern\\.$#',
-    'identifier' => 'property.notFound',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/task/src/Observers/TaskHistoryObserver.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Access to an undefined property AdvisingApp\\\\Theme\\\\Settings\\\\ThemeSettings\\:\\:\\$tenant_id\\.$#',
     'identifier' => 'property.notFound',
     'count' => 1,
@@ -4864,36 +4738,6 @@ $ignoreErrors[] = [
     'identifier' => 'method.notFound',
     'count' => 1,
     'path' => __DIR__ . '/app-modules/theme/src/Settings/SettingsProperties/ThemeSettingsProperty.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Action class "AdvisingApp\\\\Timeline\\\\Actions\\\\AggregatesTimelineRecordsForModel" defines disallowed public method "handle"\\. Only "__invoke" and "__construct" may be public on action classes\\.$#',
-    'identifier' => 'Common.actionClassHasDisallowedPublicMethod',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/timeline/src/Actions/AggregatesTimelineRecordsForModel.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Action class "AdvisingApp\\\\Timeline\\\\Actions\\\\AggregatesTimelineRecordsForModel" must define a public "__invoke" method\\. Action classes should be accessed via invocation and keep other behavior in private/protected helpers\\.$#',
-    'identifier' => 'Common.actionClassMustBeInvokable',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/timeline/src/Actions/AggregatesTimelineRecordsForModel.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method AdvisingApp\\\\Timeline\\\\Actions\\\\AggregatesTimelineRecordsForModel\\:\\:handle\\(\\) has parameter \\$modelsToTimeline with no value type specified in iterable type array\\.$#',
-    'identifier' => 'missingType.iterableValue',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/timeline/src/Actions/AggregatesTimelineRecordsForModel.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method AdvisingApp\\\\Timeline\\\\Actions\\\\AggregatesTimelineRecordsForModel\\:\\:handle\\(\\) return type with generic class Illuminate\\\\Support\\\\Collection does not specify its types\\: TKey, TValue$#',
-    'identifier' => 'missingType.generics',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/timeline/src/Actions/AggregatesTimelineRecordsForModel.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$record of anonymous function has no typehint\\.$#',
-    'identifier' => 'MeliorStan.closureParameterMissingTypehint',
-    'count' => 1,
-    'path' => __DIR__ . '/app-modules/timeline/src/Actions/AggregatesTimelineRecordsForModel.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Action class "AdvisingApp\\\\Timeline\\\\Actions\\\\SyncTimelineData" defines disallowed public method "now"\\. Only "__invoke" and "__construct" may be public on action classes\\.$#',
