@@ -70,7 +70,7 @@ class FormSubmissionExport implements FromCollection, WithHeadings, WithMapping
     {
         return [
             $row->id,
-            $row->form_id,
+            $row->submissible->getKey(),
             ...$row->submissible->fields
                 ->map(fn (FormField|SurveyField $field) => $row->fields->where('id', $field->id)->first()?->pivot->response)
                 ->all(),
