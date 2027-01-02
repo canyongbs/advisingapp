@@ -151,6 +151,9 @@ class AiThread extends Model implements HasMedia, Wireable
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return Builder<static>
+     */
     public function prunable(): Builder
     {
         return static::query()
@@ -177,6 +180,9 @@ class AiThread extends Model implements HasMedia, Wireable
         $this->addMediaCollection('generated_images');
     }
 
+    /**
+     * @return Attribute<CarbonInterface|null, never>
+     */
     protected function lastEngagedAt(): Attribute
     {
         return Attribute::make(

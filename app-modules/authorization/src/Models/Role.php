@@ -42,8 +42,10 @@ use App\Models\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasVersion4Uuids as HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\Multitenancy\Models\Concerns\UsesTenantConnection;
 use Spatie\Permission\Models\Role as SpatieRole;
@@ -61,6 +63,9 @@ class Role extends SpatieRole implements Auditable
     use AuditableTrait;
     use UsesTenantConnection;
 
+    /**
+     * @return BelongsToMany<Model, $this, covariant Pivot>
+     */
     public function users(): BelongsToMany
     {
         return $this->morphedByMany(
@@ -86,16 +91,25 @@ class Role extends SpatieRole implements Auditable
         );
     }
 
+    /**
+     * @param Builder<Role> $query
+     */
     public function scopeApi(Builder $query): void
     {
         $query->where('guard_name', 'api');
     }
 
+    /**
+     * @param Builder<Role> $query
+     */
     public function scopeWeb(Builder $query): void
     {
         $query->where('guard_name', 'web');
     }
 
+    /**
+     * @param Builder<Role> $query
+     */
     public function scopeSuperAdmin(Builder $query): void
     {
         $query

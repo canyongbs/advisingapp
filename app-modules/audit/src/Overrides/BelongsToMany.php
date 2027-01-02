@@ -37,8 +37,15 @@
 namespace AdvisingApp\Audit\Overrides;
 
 use AdvisingApp\Audit\Overrides\Concerns\AttachOverrides;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany as IlluminateBelongsToMany;
 
+/**
+ * @template TRelatedModel of Model
+ * @template TDeclaringModel of Model
+ *
+ * @extends IlluminateBelongsToMany<TRelatedModel, TDeclaringModel>
+ */
 class BelongsToMany extends IlluminateBelongsToMany
 {
     use AttachOverrides;

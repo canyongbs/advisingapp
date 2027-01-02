@@ -61,6 +61,9 @@ abstract class SubmissibleAuthentication extends Model
     use UsesTenantConnection;
     use MassPrunable;
 
+    /**
+     * @return BelongsTo<covariant Submissible, $this>
+     */
     abstract public function submissible(): BelongsTo;
 
     public function isExpired(): bool
@@ -68,12 +71,18 @@ abstract class SubmissibleAuthentication extends Model
         return $this->created_at->addDay()->isPast();
     }
 
+    /**
+     * @return Builder<static>
+     */
     public function prunable(): Builder
     {
         return static::query()
             ->where('created_at', '<', now()->subMonth());
     }
 
+    /**
+     * @return BelongsTo<covariant Model, $this>
+     */
     public function author(): BelongsTo
     {
         return $this->morphTo();

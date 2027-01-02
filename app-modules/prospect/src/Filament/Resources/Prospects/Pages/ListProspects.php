@@ -303,6 +303,9 @@ class ListProspects extends ListRecords
             ]);
     }
 
+    /**
+     * @param Builder<Prospect> $query
+     */
     protected function groupFilter(Builder $query, array $data): void
     {
         if (blank($data['value'])) {

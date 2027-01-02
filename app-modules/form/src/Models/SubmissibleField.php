@@ -60,25 +60,43 @@ abstract class SubmissibleField extends Model
     use HasVersion4Uuids;
     use UsesTenantConnection;
 
+    /**
+     * @return BelongsTo<covariant Submissible, $this>
+     */
     abstract public function submissible(): BelongsTo;
 
+    /**
+     * @return BelongsTo<covariant SubmissibleStep, $this>
+     */
     abstract public function step(): BelongsTo;
 
+    /**
+     * @return Attribute<bool, bool>
+     */
     protected function isRequired(): Attribute
     {
         return Attribute::make(get: fn ($value) => $this->hasCast('is_required') ? $this->castAttribute('is_required', $value) : $value);
     }
 
+    /**
+     * @return Attribute<string, string>
+     */
     protected function type(): Attribute
     {
         return Attribute::make(get: fn ($value) => $this->hasCast('type') ? $this->castAttribute('type', $value) : $value);
     }
 
+    /**
+     * @return Attribute<string, string>
+     */
     protected function label(): Attribute
     {
         return Attribute::make(get: fn ($value) => $this->hasCast('label') ? $this->castAttribute('label', $value) : $value);
     }
 
+    /**
+     * @return Attribute<array<array-key, mixed>, array<array-key, mixed>>
+     */
     protected function config(): Attribute
     {
         return Attribute::make(get: fn ($value) => $this->hasCast('config') ? $this->castAttribute('config', $value) : $value);

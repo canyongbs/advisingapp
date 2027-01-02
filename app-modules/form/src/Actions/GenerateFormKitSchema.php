@@ -37,6 +37,7 @@
 namespace AdvisingApp\Form\Actions;
 
 use AdvisingApp\Form\Models\Submissible;
+use AdvisingApp\Form\Models\SubmissibleField;
 use AdvisingApp\Form\Models\SubmissibleStep;
 use AdvisingApp\Prospect\Models\Prospect;
 use AdvisingApp\StudentDataModel\Models\Student;
@@ -75,6 +76,9 @@ class GenerateFormKitSchema
         ];
     }
 
+    /**
+     * @param Collection<array-key, SubmissibleField>|null $fields
+     */
     public function content(array $blocks, array $content, Submissible|SubmissibleStep $submissible, ?Collection $fields = null): array
     {
         $actualSubmissible = $submissible instanceof SubmissibleStep ? $submissible->submissible : $submissible;
@@ -99,6 +103,9 @@ class GenerateFormKitSchema
         );
     }
 
+    /**
+     * @param Collection<array-key, SubmissibleField>|null $fields
+     */
     public function grid(array $blocks, array $component, ?Collection $fields, Submissible|SubmissibleStep $submissible): array
     {
         $children = $component['content'] ?? [];

@@ -43,6 +43,9 @@ use Spatie\LaravelData\Optional;
 
 class SesDeliveryDelayData extends Data
 {
+    /**
+     * @param DataCollection<int, SesDelayedRecipientsData> $delayedRecipients
+     */
     public function __construct(
         public string $delayType,
         #[DataCollectionOf(SesDelayedRecipientsData::class)]

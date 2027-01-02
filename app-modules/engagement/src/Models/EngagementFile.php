@@ -141,6 +141,9 @@ class EngagementFile extends Model implements HasMedia, Auditable
             ->withTimestamps();
     }
 
+    /**
+     * @return Builder<EngagementFile>
+     */
     public function prunable(): Builder
     {
         return static::where(

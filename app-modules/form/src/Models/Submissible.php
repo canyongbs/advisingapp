@@ -62,32 +62,56 @@ abstract class Submissible extends Model
     use HasUuids;
     use UsesTenantConnection;
 
+    /**
+     * @return HasMany<covariant SubmissibleField, $this>
+     */
     abstract public function fields(): HasMany;
 
+    /**
+     * @return HasMany<covariant SubmissibleStep, $this>
+     */
     abstract public function steps(): HasMany;
 
+    /**
+     * @return HasMany<covariant Submission, $this>
+     */
     abstract public function submissions(): HasMany;
 
+    /**
+     * @return Attribute<string, string>
+     */
     protected function name(): Attribute
     {
         return Attribute::make(get: fn ($value) => $this->hasCast('name') ? $this->castAttribute('name', $value) : $value);
     }
 
+    /**
+     * @return Attribute<array<array-key, mixed>|null, array<array-key, mixed>|null>
+     */
     protected function content(): Attribute
     {
         return Attribute::make(get: fn ($value) => $this->hasCast('content') ? $this->castAttribute('content', $value) : $value);
     }
 
+    /**
+     * @return Attribute<bool, bool>
+     */
     protected function embedEnabled(): Attribute
     {
         return Attribute::make(get: fn ($value) => $this->hasCast('embed_enabled') ? $this->castAttribute('embed_enabled', $value) : $value);
     }
 
+    /**
+     * @return Attribute<array<array-key, mixed>|null, array<array-key, mixed>|null>
+     */
     protected function allowedDomains(): Attribute
     {
         return Attribute::make(get: fn ($value) => $this->hasCast('allowed_domains') ? $this->castAttribute('allowed_domains', $value) : $value);
     }
 
+    /**
+     * @return Attribute<bool, bool>
+     */
     protected function isWizard(): Attribute
     {
         return Attribute::make(get: fn ($value) => $this->hasCast('is_wizard') ? $this->castAttribute('is_wizard', $value) : $value);

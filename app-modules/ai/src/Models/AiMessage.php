@@ -120,6 +120,9 @@ class AiMessage extends Model
         return $this->hasMany(AiMessageFile::class, 'message_id');
     }
 
+    /**
+     * @return Builder<static>
+     */
     public function prunable(): Builder
     {
         return static::query()

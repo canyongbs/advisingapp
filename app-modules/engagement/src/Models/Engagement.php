@@ -154,6 +154,9 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
         return new EngagementTimeline($this);
     }
 
+    /**
+     * @return Collection<int, Engagement>
+     */
     public static function getTimelineData(Model $forModel): Collection
     {
         return $forModel->orderedEngagements()->with(['latestEmailMessage', 'latestSmsMessage', 'batch'])->get();
@@ -167,6 +170,9 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function createdBy(): BelongsTo
     {
         return $this->user();
@@ -274,6 +280,9 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
         return $this->belongsTo(EngagementBatch::class);
     }
 
+    /**
+     * @return BelongsTo<EngagementBatch, $this>
+     */
     public function batch(): BelongsTo
     {
         return $this->engagementBatch();
@@ -292,16 +301,25 @@ class Engagement extends Model implements Auditable, CanTriggerAutoSubscription,
             ->orderBy((new Media())->qualifyColumn('order_column'));
     }
 
+    /**
+     * @param Builder<Engagement> $query
+     */
     public function scopeIsNotPartOfABatch(Builder $query): void
     {
         $query->whereNull('engagement_batch_id');
     }
 
+    /**
+     * @param Builder<Engagement> $query
+     */
     public function scopeSentToStudent(Builder $query): void
     {
         $query->where('recipient_type', resolve(Student::class)->getMorphClass());
     }
 
+    /**
+     * @param Builder<Engagement> $query
+     */
     public function scopeSentToProspect(Builder $query): void
     {
         $query->where('recipient_type', resolve(Prospect::class)->getMorphClass());

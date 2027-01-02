@@ -43,6 +43,9 @@ use Spatie\LaravelData\Optional;
 
 class SesComplaintData extends Data
 {
+    /**
+     * @param DataCollection<int, ComplainedRecipientsData> $complainedRecipients
+     */
     public function __construct(
         #[DataCollectionOf(ComplainedRecipientsData::class)]
         public DataCollection $complainedRecipients,

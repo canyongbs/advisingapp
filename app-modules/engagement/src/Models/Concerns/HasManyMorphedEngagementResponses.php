@@ -52,6 +52,9 @@ trait HasManyMorphedEngagementResponses
         );
     }
 
+    /**
+     * @return MorphMany<EngagementResponse, $this>
+     */
     public function orderedEngagementResponses(): MorphMany
     {
         return $this->engagementResponses()

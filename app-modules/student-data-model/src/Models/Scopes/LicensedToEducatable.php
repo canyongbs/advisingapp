@@ -41,6 +41,7 @@ use AdvisingApp\StudentDataModel\Models\Student;
 use App\Models\Authenticatable;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class LicensedToEducatable
@@ -49,6 +50,11 @@ class LicensedToEducatable
         protected string $relationship,
     ) {}
 
+    /**
+     * @template TModel of Model
+     *
+     * @param Builder<TModel> $query
+     */
     public function __invoke(Builder $query): void
     {
         /** @var ?Authenticatable $user */

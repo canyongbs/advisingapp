@@ -42,6 +42,9 @@ use Spatie\LaravelData\DataCollection;
 
 class CampaignActionsCreationData extends Data
 {
+    /**
+     * @param DataCollection<int, CampaignActionCreationData> $actions
+     */
     public function __construct(
         #[DataCollectionOf(CampaignActionCreationData::class)]
         public DataCollection $actions,

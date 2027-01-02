@@ -82,6 +82,9 @@ class ProspectAddress extends Model implements Auditable
         return $this->belongsTo(Prospect::class);
     }
 
+    /**
+     * @return Attribute<string, never>
+     */
     protected function full(): Attribute
     {
         return Attribute::make(

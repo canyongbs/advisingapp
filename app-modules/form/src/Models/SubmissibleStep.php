@@ -64,15 +64,27 @@ abstract class SubmissibleStep extends Model
     use HasVersion4Uuids;
     use UsesTenantConnection;
 
+    /**
+     * @return BelongsTo<covariant Submissible, $this>
+     */
     abstract public function submissible(): BelongsTo;
 
+    /**
+     * @return HasMany<covariant SubmissibleField, $this>
+     */
     abstract public function fields(): HasMany;
 
+    /**
+     * @return Attribute<string, string>
+     */
     protected function label(): Attribute
     {
         return Attribute::make(get: fn ($value) => $this->hasCast('label') ? $this->castAttribute('label', $value) : $value);
     }
 
+    /**
+     * @return Attribute<array<array-key, mixed>|null, array<array-key, mixed>|null>
+     */
     protected function content(): Attribute
     {
         return Attribute::make(get: fn ($value) => $this->hasCast('content') ? $this->castAttribute('content', $value) : $value);

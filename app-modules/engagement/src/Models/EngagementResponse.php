@@ -123,6 +123,9 @@ class EngagementResponse extends Model implements Auditable, ProvidesATimeline, 
         return new EngagementResponseTimeline($this);
     }
 
+    /**
+     * @return Collection<int, EngagementResponse>
+     */
     public static function getTimelineData(Model $forModel): Collection
     {
         return $forModel->orderedEngagementResponses()->get();
